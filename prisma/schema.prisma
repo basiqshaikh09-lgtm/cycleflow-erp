@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  email     String?  @unique
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  branches  Branch[]
+  products  Product[]
+  brands    Brand[]
+  categories Category[]
+}
+
+model Branch {
+  id             String   @id @default(cuid())
+  name           String
+  address        String?
+  phone          String?
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId])
+}
+
+model Category {
+  id             String   @id @default(cuid())
+  name           String
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  products        Product[]
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([organizationId, name])
+}
+
+model Brand {
+  id             String   @id @default(cuid())
+  name           String
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  products        Product[]
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([organizationId, name])
+}
+
+model Product {
+  id             String   @id @default(cuid())
+
+  name           String
+  sku            String   @unique
+  barcode        String?
+
+  costPrice      Float
+  sellingPrice   Float
+
+  minimumStock   Int      @default(0)
+
+  active         Boolean  @default(true)
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  categoryId     String?
+  category       Category? @relation(fields: [categoryId], references: [id])
+
+  brandId        String?
+  brand          Brand? @relation(fields: [brandId], references: [id])
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId])
+}

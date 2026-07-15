@@ -1,0 +1,78 @@
+"use client";
+
+import { useState } from "react";
+import { supabase } from "@/lib/supabase";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+export default function AuthPage() {
+  const [loading, setLoading] = useState(false);
+
+  async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    setLoading(true);
+
+    const form = new FormData(e.currentTarget);
+
+    const email = form.get("email") as string;
+    const password = form.get("password") as string;
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    setLoading(false);
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    alert("Login Successful!");
+  }
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-muted p-6">
+      <Card className="w-full max-w-md">
+        <CardHeader>
+          <CardTitle>CycleFlow ERP</CardTitle>
+        </CardHeader>
+
+        <CardContent>
+          <form onSubmit={handleLogin} className="space-y-5">
+            <div>
+              <Label>Email</Label>
+              <Input
+                name="email"
+                type="email"
+                placeholder="Enter your email"
+              />
+            </div>
+
+            <div>
+              <Label>Password</Label>
+              <Input
+                name="password"
+                type="password"
+                placeholder="Enter your password"
+              />
+            </div>
+
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={loading}
+            >
+              {loading ? "Signing In..." : "Sign In"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
