@@ -1,170 +1,146 @@
-"use client";
+import { notFound } from "next/navigation";
+import { getCurrentOrg } from "@/lib/get-current-org";
+import RepairActions from "./repair-actions";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
-import { createClient } from "@/lib/supabase/client";
-import { addRepairPart, updateRepairStatus } from "@/services/repair.service";
-
-interface Product {
-  id: string;
-  name: string;
-  sku: string;
-  purchase_price: number;
-  stock: number;
-}
-
-const STATUS_OPTIONS = [
-  "received",
-  "diagnosed",
-  "in_progress",
-  "waiting_for_parts",
-  "ready_for_delivery",
-  "delivered",
-  "cancelled",
-];
-
-export default function RepairActions({
-  repairId,
-  organizationId,
-  currentStatus,
-  products,
+export default async function RepairDetailPage({
+  params,
 }: {
-  repairId: string;
-  organizationId: string;
-  currentStatus: string;
-  products: Product[];
+  params: Promise<{ id: string }>;
 }) {
-  const router = useRouter();
-  const supabase = createClient();
+  const { id } = await params;
+  const { supabase, org } = await getCurrentOrg();
 
-  const [partProductId, setPartProductId] = useState("");
-  const [partQuantity, setPartQuantity] = useState(1);
-  const [partCost, setPartCost] = useState(0);
-  const [partLoading, setPartLoading] = useState(false);
+  const { data: ticket, error: ticketError } = await supabase
+    .from("repair_tickets")
+    .select("*, customers(name, phone), employees(name)")
+    .eq("id", id)
+    .eq("organization_id", org.id)
+    .single();
 
-  const [newStatus, setNewStatus] = useState(currentStatus);
-  const [statusNote, setStatusNote] = useState("");
-  const [statusLoading, setStatusLoading] = useState(false);
+  console.log("REPAIR DEBUG: id =", id, "orgId =", org.id);
+  console.log("REPAIR DEBUG: ticket =", ticket);
+  console.log("REPAIR DEBUG: error =", ticketError);
 
-  function handleProductSelect(productId: string) {
-    setPartProductId(productId);
-    const product = products.find((p) => p.id === productId);
-    setPartCost(product ? product.purchase_price : 0);
+  if (!ticket) {
+    notFound();
   }
 
-  async function handleAddPart() {
-    if (!partProductId || partQuantity <= 0) {
-      toast.error("Select a product and quantity.");
-      return;
-    }
+  const { data: parts } = await supabase
+    .from("repair_parts")
+    .select("*, products(name, sku)")
+    .eq("repair_id", id);
 
-    setPartLoading(true);
-    try {
-      await addRepairPart(supabase, {
-        organizationId,
-        repairId,
-        productId: partProductId,
-        quantity: partQuantity,
-        cost: partCost,
-      });
-      setPartProductId("");
-      setPartQuantity(1);
-      setPartCost(0);
-      toast.success("Part added.");
-      router.refresh();
-    } catch (err: any) {
-      toast.error(err.message ?? "Failed to add part.");
-    } finally {
-      setPartLoading(false);
-    }
-  }
+  const { data: logs } = await supabase
+    .from("repair_status_logs")
+    .select("*")
+    .eq("repair_id", id)
+    .order("created_at", { ascending: false });
 
-  async function handleUpdateStatus() {
-    setStatusLoading(true);
-    try {
-      await updateRepairStatus(supabase, {
-        repairId,
-        status: newStatus,
-        note: statusNote || undefined,
-      });
-      setStatusNote("");
-      toast.success("Status updated.");
-      router.refresh();
-    } catch (err: any) {
-      toast.error(err.message ?? "Failed to update status.");
-    } finally {
-      setStatusLoading(false);
-    }
-  }
+  const { data: products } = await supabase
+    .from("products")
+    .select("id, name, sku, purchase_price, stock")
+    .eq("organization_id", org.id)
+    .order("name");
+
+  const totalCost = (ticket.actual_cost ?? 0) + (ticket.labor_cost ?? 0);
 
   return (
-    <div className="grid grid-cols-2 gap-4">
-      <div className="bg-white rounded-2xl border p-4 space-y-3">
-        <h2 className="font-semibold">Add Part</h2>
-        <select
-          value={partProductId}
-          onChange={(e) => handleProductSelect(e.target.value)}
-          className="w-full border rounded-lg p-2 text-sm"
-        >
-          <option value="">Select product</option>
-          {products.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name} ({p.sku}) — stock: {p.stock}
-            </option>
-          ))}
-        </select>
-        <div className="flex gap-2">
-          <input
-            type="number"
-            min="1"
-            value={partQuantity}
-            onChange={(e) => setPartQuantity(Number(e.target.value))}
-            className="w-20 border rounded-lg p-2 text-sm"
-          />
-          <input
-            type="number"
-            step="0.01"
-            value={partCost}
-            onChange={(e) => setPartCost(Number(e.target.value))}
-            className="flex-1 border rounded-lg p-2 text-sm"
-          />
-        </div>
-        <button
-          onClick={handleAddPart}
-          disabled={partLoading}
-          className="w-full bg-black text-white rounded-lg p-2 text-sm font-medium"
-        >
-          {partLoading ? "Adding..." : "Add Part"}
-        </button>
+    <div className="max-w-3xl space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold">Repair Ticket</h1>
+        <p className="text-slate-500">
+          {ticket.customers?.name} • {ticket.customers?.phone}
+        </p>
       </div>
 
-      <div className="bg-white rounded-2xl border p-4 space-y-3">
-        <h2 className="font-semibold">Update Status</h2>
-        <select
-          value={newStatus}
-          onChange={(e) => setNewStatus(e.target.value)}
-          className="w-full border rounded-lg p-2 text-sm capitalize"
-        >
-          {STATUS_OPTIONS.map((s) => (
-            <option key={s} value={s} className="capitalize">
-              {s.replace(/_/g, " ")}
-            </option>
+      <div className="bg-white rounded-2xl border p-6 space-y-3">
+        <div className="grid grid-cols-2 gap-4 text-sm">
+          <div>
+            <span className="text-slate-500 block">Cycle Details</span>
+            <span>{ticket.cycle_details ?? "—"}</span>
+          </div>
+          <div>
+            <span className="text-slate-500 block">Mechanic</span>
+            <span>{ticket.employees?.name ?? "Unassigned"}</span>
+          </div>
+          <div>
+            <span className="text-slate-500 block">Estimated Cost</span>
+            <span>₹{ticket.estimated_cost ?? "—"}</span>
+          </div>
+          <div>
+            <span className="text-slate-500 block">Labor Cost</span>
+            <span>₹{ticket.labor_cost}</span>
+          </div>
+          <div>
+            <span className="text-slate-500 block">Parts Cost</span>
+            <span>₹{ticket.actual_cost}</span>
+          </div>
+          <div>
+            <span className="text-slate-500 block">Total Cost</span>
+            <span className="font-semibold">₹{totalCost}</span>
+          </div>
+        </div>
+        <div>
+          <span className="text-slate-500 block text-sm">Problem</span>
+          <p>{ticket.problem}</p>
+        </div>
+      </div>
+
+      <RepairActions
+        repairId={ticket.id}
+        organizationId={org.id}
+        currentStatus={ticket.status}
+        products={products ?? []}
+      />
+
+      <div className="bg-white rounded-2xl border overflow-hidden">
+        <h2 className="text-lg font-semibold p-4 border-b">Parts Used</h2>
+        {!parts || parts.length === 0 ? (
+          <p className="p-6 text-slate-500">No parts recorded yet.</p>
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-left">
+              <tr>
+                <th className="p-3">Product</th>
+                <th className="p-3">Qty</th>
+                <th className="p-3">Cost</th>
+              </tr>
+            </thead>
+            <tbody>
+              {parts.map((p: any) => (
+                <tr key={p.id} className="border-t">
+                  <td className="p-3">
+                    {p.products?.name}{" "}
+                    <span className="text-slate-400">({p.products?.sku})</span>
+                  </td>
+                  <td className="p-3">{p.quantity}</td>
+                  <td className="p-3">₹{p.cost}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      <div className="bg-white rounded-2xl border p-4">
+        <h2 className="text-lg font-semibold mb-3">Timeline</h2>
+        <div className="space-y-2">
+          {logs?.map((log) => (
+            <div key={log.id} className="text-sm flex justify-between border-b pb-2">
+              <div>
+                <span className="font-medium capitalize">
+                  {log.status.replace(/_/g, " ")}
+                </span>
+                {log.note && (
+                  <span className="text-slate-500"> — {log.note}</span>
+                )}
+              </div>
+              <span className="text-slate-400">
+                {new Date(log.created_at).toLocaleString()}
+              </span>
+            </div>
           ))}
-        </select>
-        <input
-          value={statusNote}
-          onChange={(e) => setStatusNote(e.target.value)}
-          placeholder="Note (optional)"
-          className="w-full border rounded-lg p-2 text-sm"
-        />
-        <button
-          onClick={handleUpdateStatus}
-          disabled={statusLoading}
-          className="w-full bg-black text-white rounded-lg p-2 text-sm font-medium"
-        >
-          {statusLoading ? "Updating..." : "Update Status"}
-        </button>
+        </div>
       </div>
     </div>
   );
