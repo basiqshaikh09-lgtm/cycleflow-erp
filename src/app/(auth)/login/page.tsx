@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 
@@ -76,6 +77,15 @@ export default function AuthPage() {
               {loading ? "Signing In..." : "Sign In"}
             </Button>
           </form>
+
+          <div className="mt-4 flex justify-between text-sm">
+            <Link href="/signup" className="text-blue-600">
+              Create an account
+            </Link>
+            <Link href="/forgot-password" className="text-blue-600">
+              Forgot password?
+            </Link>
+          </div>
         </CardContent>
       </Card>
     </div>

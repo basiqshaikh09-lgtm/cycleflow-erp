@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 
@@ -67,6 +68,13 @@ export default function SignupPage() {
         >
           {loading ? "Creating..." : "Create Account"}
         </button>
+
+        <p className="text-center text-sm">
+          Already have an account?{" "}
+          <Link href="/login" className="text-blue-600">
+            Sign in
+          </Link>
+        </p>
       </form>
     </div>
   );
