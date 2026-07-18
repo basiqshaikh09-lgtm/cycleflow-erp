@@ -1,0 +1,52 @@
+import { getCurrentOrg } from "@/lib/get-current-org";
+
+export default async function BrandsPage() {
+  const { supabase, org } = await getCurrentOrg();
+
+  const { data: products } = await supabase
+    .from("products")
+    .select("brand")
+    .eq("organization_id", org.id)
+    .not("brand", "is", null);
+
+  const brandCounts: Record<string, number> = {};
+  for (const p of products ?? []) {
+    if (!p.brand) continue;
+    brandCounts[p.brand] = (brandCounts[p.brand] ?? 0) + 1;
+  }
+  const brands = Object.entries(brandCounts).sort((a, b) => b[1] - a[1]);
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold">Brands</h1>
+        <p className="text-slate-500">Brands used across your product catalog.</p>
+      </div>
+
+      <div className="rounded-2xl border bg-white overflow-hidden">
+        {brands.length === 0 ? (
+          <p className="text-slate-600 p-8">
+            No brands yet. Add a brand when creating a product.
+          </p>
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-left">
+              <tr>
+                <th className="p-4">Brand</th>
+                <th className="p-4">Products</th>
+              </tr>
+            </thead>
+            <tbody>
+              {brands.map(([brand, count]) => (
+                <tr key={brand} className="border-t">
+                  <td className="p-4 font-medium">{brand}</td>
+                  <td className="p-4">{count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}
