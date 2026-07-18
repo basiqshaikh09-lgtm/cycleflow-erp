@@ -1,0 +1,17 @@
+import { createClient } from "@/lib/supabase/client";
+
+export interface CustomerInput {
+  organization_id: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  gst?: string;
+  credit_limit?: number;
+  notes?: string;
+}
+
+export async function createCustomer(data: CustomerInput) {
+  const supabase = createClient();
+  return await supabase.from("customers").insert(data).select().single();
+}

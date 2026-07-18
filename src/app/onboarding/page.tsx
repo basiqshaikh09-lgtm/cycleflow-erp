@@ -1,11 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 export default function OnboardingPage() {
- const router = useRouter();
+  const router = useRouter();
+  const supabase = createClient();
+
   const [form, setForm] = useState({
     name: "",
     owner_name: "",
@@ -30,43 +33,54 @@ export default function OnboardingPage() {
   }
 
   async function handleSubmit(
-  e: React.FormEvent<HTMLFormElement>
-) {
-  e.preventDefault();
+    e: React.FormEvent<HTMLFormElement>
+  ) {
+    e.preventDefault();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
-  if (!user) {
-    alert("Please login first.");
-    return;
+    if (!user) {
+      toast.error("Please login first.");
+      return;
+    }
+
+    const { data: existingOrg } = await supabase
+      .from("organizations")
+      .select("id")
+      .eq("owner_id", user.id)
+      .maybeSingle();
+
+    if (existingOrg) {
+      router.push("/dashboard");
+      router.refresh();
+      return;
+    }
+
+    const { error } = await supabase
+      .from("organizations")
+      .insert({
+        ...form,
+        owner_id: user.id,
+      });
+
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+
+    toast.success("Organization created!");
+    router.push("/dashboard");
+    router.refresh();
   }
-
-  const { error } = await supabase
-    .from("organizations")
-    .insert({
-      ...form,
-      owner_id: user.id,
-    });
-
- if (error) {
-  console.log("FULL ERROR:", JSON.stringify(error, null, 2));
-  alert(JSON.stringify(error, null, 2));
-  return;
-}
-
-  alert("Organization created successfully!");
-
-  router.push("/dashboard");
-}
 
   return (
     <div className="min-h-screen bg-gray-100 flex justify-center items-center p-8">
       <div className="bg-white rounded-xl shadow-lg p-8 w-full max-w-3xl">
 
         <h1 className="text-3xl font-bold">
-          Welcome to CycleFlow 🚴
+          Welcome to CycleStack 🚴
         </h1>
 
         <p className="text-gray-500 mt-2 mb-8">

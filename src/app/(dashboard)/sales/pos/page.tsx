@@ -1,0 +1,528 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { createClient } from "@/lib/supabase/client";
+import { createSalesInvoice } from "@/services/sales.service";
+
+interface Product {
+  id: string;
+  name: string;
+  sku: string;
+  barcode: string | null;
+  selling_price: number;
+  stock: number;
+}
+
+interface Customer {
+  id: string;
+  name: string;
+}
+
+interface CartItem {
+  product_id: string;
+  name: string;
+  sku: string;
+  quantity: number;
+  unit_price: number;
+  stock: number;
+}
+
+interface Cart {
+  id: string;
+  label: string;
+  customerId: string;
+  items: CartItem[];
+  discount: number;
+  taxPercent: number;
+  paymentMethod: string;
+  amountPaid: number;
+}
+
+function createEmptyCart(cartNumber: number): Cart {
+  return {
+    id: crypto.randomUUID(),
+    label: `Cart ${cartNumber}`,
+    customerId: "",
+    items: [],
+    discount: 0,
+    taxPercent: 0,
+    paymentMethod: "cash",
+    amountPaid: 0,
+  };
+}
+
+export default function POSPage() {
+  const router = useRouter();
+  const supabase = createClient();
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const [orgId, setOrgId] = useState<string | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [carts, setCarts] = useState<Cart[]>([createEmptyCart(1)]);
+  const [activeCartId, setActiveCartId] = useState<string>(carts[0].id);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    async function loadData() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data: org } = await supabase
+        .from("organizations")
+        .select("id")
+        .eq("owner_id", user.id)
+        .maybeSingle();
+      if (!org) return;
+
+      setOrgId(org.id);
+
+      const { data: productData } = await supabase
+        .from("products")
+        .select("id, name, sku, barcode, selling_price, stock")
+        .eq("organization_id", org.id)
+        .order("name");
+      setProducts(productData ?? []);
+
+      const { data: customerData } = await supabase
+        .from("customers")
+        .select("id, name")
+        .eq("organization_id", org.id)
+        .order("name");
+      setCustomers(customerData ?? []);
+    }
+    loadData();
+  }, []);
+
+  const activeCart = carts.find((c) => c.id === activeCartId) ?? carts[0];
+
+  function updateActiveCart(changes: Partial<Cart>) {
+    setCarts((prev) =>
+      prev.map((c) => (c.id === activeCart.id ? { ...c, ...changes } : c))
+    );
+  }
+
+  function addProductToCart(product: Product) {
+    const existing = activeCart.items.find((i) => i.product_id === product.id);
+
+    if (existing) {
+      updateActiveCart({
+        items: activeCart.items.map((i) =>
+          i.product_id === product.id ? { ...i, quantity: i.quantity + 1 } : i
+        ),
+      });
+    } else {
+      updateActiveCart({
+        items: [
+          ...activeCart.items,
+          {
+            product_id: product.id,
+            name: product.name,
+            sku: product.sku,
+            quantity: 1,
+            unit_price: product.selling_price,
+            stock: product.stock,
+          },
+        ],
+      });
+    }
+
+    setSearchTerm("");
+    searchInputRef.current?.focus();
+  }
+
+  function updateItemQuantity(productId: string, quantity: number) {
+    updateActiveCart({
+      items: activeCart.items.map((i) =>
+        i.product_id === productId ? { ...i, quantity } : i
+      ),
+    });
+  }
+
+  function updateItemPrice(productId: string, unit_price: number) {
+    updateActiveCart({
+      items: activeCart.items.map((i) =>
+        i.product_id === productId ? { ...i, unit_price } : i
+      ),
+    });
+  }
+
+  function removeItem(productId: string) {
+    updateActiveCart({
+      items: activeCart.items.filter((i) => i.product_id !== productId),
+    });
+  }
+
+  function handleNewCart() {
+    const cart = createEmptyCart(carts.length + 1);
+    setCarts((prev) => [...prev, cart]);
+    setActiveCartId(cart.id);
+    setSearchTerm("");
+  }
+
+  function handleDeleteCart(cartId: string) {
+    if (carts.length === 1) return;
+    const remaining = carts.filter((c) => c.id !== cartId);
+    setCarts(remaining);
+    if (activeCartId === cartId) {
+      setActiveCartId(remaining[0].id);
+    }
+  }
+
+  const filteredProducts =
+    searchTerm.trim() === ""
+      ? []
+      : products.filter(
+          (p) =>
+            p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            p.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            (p.barcode && p.barcode.toLowerCase() === searchTerm.toLowerCase())
+        );
+
+  function handleSearchKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+
+    const trimmed = searchTerm.trim();
+    if (!trimmed) return;
+
+    const exactBarcodeMatch = products.find(
+      (p) => p.barcode && p.barcode.toLowerCase() === trimmed.toLowerCase()
+    );
+
+    if (exactBarcodeMatch) {
+      addProductToCart(exactBarcodeMatch);
+      return;
+    }
+
+    if (filteredProducts.length === 1) {
+      addProductToCart(filteredProducts[0]);
+    }
+  }
+
+  const subtotal = activeCart.items.reduce(
+    (sum, item) => sum + item.quantity * item.unit_price,
+    0
+  );
+  const afterDiscount = subtotal - activeCart.discount;
+  const tax = (afterDiscount * activeCart.taxPercent) / 100;
+  const total = afterDiscount + tax;
+  const due = total - activeCart.amountPaid;
+
+  async function handleCompleteSale() {
+    if (!orgId) {
+      toast.error("No organization found.");
+      return;
+    }
+
+    if (activeCart.items.length === 0) {
+      toast.error("Cart is empty.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const invoice = await createSalesInvoice(supabase, {
+        organizationId: orgId,
+        customerId: activeCart.customerId || undefined,
+        items: activeCart.items.map((i) => ({
+          product_id: i.product_id,
+          quantity: i.quantity,
+          unit_price: i.unit_price,
+        })),
+        discount: activeCart.discount,
+        taxPercent: activeCart.taxPercent,
+        paymentMethod: activeCart.paymentMethod,
+        amountPaid: activeCart.amountPaid,
+      });
+
+      if (carts.length === 1) {
+        const freshCart = createEmptyCart(1);
+        setCarts([freshCart]);
+        setActiveCartId(freshCart.id);
+      } else {
+        const remaining = carts.filter((c) => c.id !== activeCart.id);
+        setCarts(remaining);
+        setActiveCartId(remaining[0].id);
+      }
+
+      toast.success("Sale completed.");
+      router.push(`/receipt/${invoice.id}`);
+    } catch (err: any) {
+      toast.error(err.message ?? "Failed to complete sale.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Point of Sale</h1>
+          <p className="text-slate-500">Scan or search products to build a sale.</p>
+        </div>
+      </div>
+
+      <div className="flex gap-2 flex-wrap items-center">
+        {carts.map((c) => (
+          <button
+            key={c.id}
+            onClick={() => setActiveCartId(c.id)}
+            className={
+              c.id === activeCart.id
+                ? "bg-black text-white rounded-lg px-4 py-2 text-sm font-medium flex items-center gap-2"
+                : "bg-white border rounded-lg px-4 py-2 text-sm font-medium flex items-center gap-2"
+            }
+          >
+            {c.label} ({c.items.length})
+            {carts.length > 1 && (
+              <span
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDeleteCart(c.id);
+                }}
+                className="text-xs opacity-60 hover:opacity-100"
+              >
+                ✕
+              </span>
+            )}
+          </button>
+        ))}
+        <button
+          onClick={handleNewCart}
+          className="border border-dashed rounded-lg px-4 py-2 text-sm font-medium text-slate-500"
+        >
+          + New Cart
+        </button>
+      </div>
+
+      <div className="grid grid-cols-3 gap-6">
+        <div className="col-span-2 space-y-4">
+          <div className="bg-white rounded-2xl border p-4">
+            <input
+              ref={searchInputRef}
+              autoFocus
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={handleSearchKeyDown}
+              placeholder="Scan barcode or search product name / SKU..."
+              className="w-full border rounded-lg p-3 text-lg"
+            />
+
+            {filteredProducts.length > 0 && (
+              <div className="mt-2 border rounded-lg divide-y max-h-64 overflow-y-auto">
+                {filteredProducts.map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => addProductToCart(p)}
+                    className="w-full text-left p-3 hover:bg-slate-50 flex justify-between"
+                  >
+                    <span>
+                      {p.name}{" "}
+                      <span className="text-slate-400 text-sm">({p.sku})</span>
+                    </span>
+                    <span className="text-slate-500 text-sm">
+                      ₹{p.selling_price} • stock: {p.stock}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white rounded-2xl border overflow-hidden">
+            {activeCart.items.length === 0 ? (
+              <p className="p-8 text-slate-500 text-center">
+                Cart is empty. Search or scan a product above.
+              </p>
+            ) : (
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 text-left">
+                  <tr>
+                    <th className="p-3">Product</th>
+                    <th className="p-3">Qty</th>
+                    <th className="p-3">Price</th>
+                    <th className="p-3">Total</th>
+                    <th className="p-3"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {activeCart.items.map((item) => (
+                    <tr key={item.product_id} className="border-t">
+                      <td className="p-3 font-medium">
+                        {item.name}
+                        <div className="text-xs text-slate-400">{item.sku}</div>
+                      </td>
+                      <td className="p-3">
+                        <input
+                          type="number"
+                          min="1"
+                          value={item.quantity}
+                          onChange={(e) =>
+                            updateItemQuantity(
+                              item.product_id,
+                              Math.max(1, Number(e.target.value))
+                            )
+                          }
+                          className="w-16 border rounded p-1"
+                        />
+                        {item.quantity > item.stock && (
+                          <div className="text-xs text-red-600">
+                            exceeds stock ({item.stock})
+                          </div>
+                        )}
+                      </td>
+                      <td className="p-3">
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={item.unit_price}
+                          onChange={(e) =>
+                            updateItemPrice(item.product_id, Number(e.target.value))
+                          }
+                          className="w-24 border rounded p-1"
+                        />
+                      </td>
+                      <td className="p-3">
+                        ₹{(item.quantity * item.unit_price).toFixed(2)}
+                      </td>
+                      <td className="p-3">
+                        <button
+                          onClick={() => removeItem(item.product_id)}
+                          className="text-red-600 text-xs"
+                        >
+                          Remove
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <div className="bg-white rounded-2xl border p-4 space-y-3">
+            <div>
+              <label className="text-sm font-medium block mb-1">Customer</label>
+              <select
+                value={activeCart.customerId}
+                onChange={(e) => updateActiveCart({ customerId: e.target.value })}
+                className="w-full border rounded-lg p-2"
+              >
+                <option value="">Walk-in Customer</option>
+                {customers.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-sm font-medium block mb-1">Discount (₹)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={activeCart.discount}
+                  onChange={(e) =>
+                    updateActiveCart({ discount: Number(e.target.value) })
+                  }
+                  className="w-full border rounded-lg p-2"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium block mb-1">Tax (%)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={activeCart.taxPercent}
+                  onChange={(e) =>
+                    updateActiveCart({ taxPercent: Number(e.target.value) })
+                  }
+                  className="w-full border rounded-lg p-2"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-sm font-medium block mb-1">Payment Method</label>
+              <select
+                value={activeCart.paymentMethod}
+                onChange={(e) =>
+                  updateActiveCart({ paymentMethod: e.target.value })
+                }
+                className="w-full border rounded-lg p-2"
+              >
+                <option value="cash">Cash</option>
+                <option value="upi">UPI</option>
+                <option value="card">Card</option>
+                <option value="credit">Credit</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="text-sm font-medium block mb-1">Amount Paid (₹)</label>
+              <input
+                type="number"
+                step="0.01"
+                value={activeCart.amountPaid}
+                onChange={(e) =>
+                  updateActiveCart({ amountPaid: Number(e.target.value) })
+                }
+                className="w-full border rounded-lg p-2"
+              />
+              <button
+                type="button"
+                onClick={() => updateActiveCart({ amountPaid: total })}
+                className="text-xs text-blue-600 mt-1"
+              >
+                Pay full amount (₹{total.toFixed(2)})
+              </button>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border p-4 space-y-1 text-sm">
+            <div className="flex justify-between">
+              <span className="text-slate-500">Subtotal</span>
+              <span>₹{subtotal.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Discount</span>
+              <span>-₹{activeCart.discount.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Tax</span>
+              <span>+₹{tax.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between font-semibold text-base border-t pt-2 mt-2">
+              <span>Total</span>
+              <span>₹{total.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between text-red-600 font-medium">
+              <span>Due</span>
+              <span>₹{due.toFixed(2)}</span>
+            </div>
+          </div>
+
+          <button
+            onClick={handleCompleteSale}
+            disabled={loading}
+            className="w-full bg-black text-white rounded-lg p-4 font-semibold text-lg"
+          >
+            {loading ? "Processing..." : "Complete Sale"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

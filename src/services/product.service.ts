@@ -1,0 +1,20 @@
+import { createClient } from "@/lib/supabase/client";
+
+export interface ProductInput {
+  organization_id: string;
+  name: string;
+  sku: string;
+  barcode?: string;
+  category: string;
+  brand?: string;
+  purchase_price: number;
+  selling_price: number;
+  mrp?: number;
+  stock: number;
+  min_stock: number;
+}
+
+export async function createProduct(data: ProductInput) {
+  const supabase = createClient();
+  return await supabase.from("products").insert(data).select().single();
+}

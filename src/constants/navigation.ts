@@ -7,6 +7,8 @@ import {
   Truck,
   ClipboardList,
   Wrench,
+  UserRound,
+  Receipt,
   BarChart3,
   Settings,
 } from "lucide-react";
@@ -51,6 +53,16 @@ export const navigation = [
     title: "Repairs",
     href: "/repairs",
     icon: Wrench,
+  },
+  {
+    title: "Employees",
+    href: "/employees",
+    icon: UserRound,
+  },
+  {
+    title: "Expenses",
+    href: "/expenses",
+    icon: Receipt,
   },
   {
     title: "Reports",

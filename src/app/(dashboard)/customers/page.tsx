@@ -1,0 +1,69 @@
+import Link from "next/link";
+import { getCurrentOrg } from "@/lib/get-current-org";
+
+export default async function CustomersPage() {
+  const { supabase, org } = await getCurrentOrg();
+
+  const { data: customers } = await supabase
+    .from("customers")
+    .select("*")
+    .eq("organization_id", org.id)
+    .order("created_at", { ascending: false });
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Customers</h1>
+          <p className="text-slate-500">Manage your customer relationships.</p>
+        </div>
+
+        <Link
+          href="/customers/add"
+          className="bg-black text-white rounded-lg px-4 py-2 text-sm font-medium"
+        >
+          + Add Customer
+        </Link>
+      </div>
+
+      <div className="rounded-2xl border bg-white overflow-hidden">
+        {!customers || customers.length === 0 ? (
+          <p className="text-slate-600 p-8">
+            No customers yet. Click "Add Customer" to create your first one.
+          </p>
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-left">
+              <tr>
+                <th className="p-4">Name</th>
+                <th className="p-4">Phone</th>
+                <th className="p-4">Email</th>
+                <th className="p-4">Pending Amount</th>
+                <th className="p-4">Loyalty Points</th>
+              </tr>
+            </thead>
+            <tbody>
+              {customers.map((c) => (
+                <tr key={c.id} className="border-t">
+                  <td className="p-4 font-medium">{c.name}</td>
+                  <td className="p-4">{c.phone ?? "—"}</td>
+                  <td className="p-4">{c.email ?? "—"}</td>
+                  <td className="p-4">
+                    {c.pending_amount > 0 ? (
+                      <span className="text-red-600 font-medium">
+                        ₹{c.pending_amount}
+                      </span>
+                    ) : (
+                      "₹0"
+                    )}
+                  </td>
+                  <td className="p-4">{c.loyalty_points}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/lib/supabase/client";
 
 export interface CreateOrganizationData {
   name: string;
@@ -18,6 +18,8 @@ export interface CreateOrganizationData {
 export async function createOrganization(
   data: CreateOrganizationData
 ) {
+  const supabase = createClient();
+
   return await supabase
     .from("organizations")
     .insert(data)
