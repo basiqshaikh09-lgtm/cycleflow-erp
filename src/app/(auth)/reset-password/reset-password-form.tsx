@@ -23,8 +23,9 @@ export default function ResetPasswordForm() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    alert("NEW CODE IS RUNNING - version 2");
     let resolved = false;
-
+    
     function markReady() {
       if (resolved) return;
       resolved = true;
