@@ -10,16 +10,13 @@ export default async function RepairDetailPage({
   const { id } = await params;
   const { supabase, org } = await getCurrentOrg();
 
-  const { data: ticket, error: ticketError } = await supabase
+  const { data: ticket } = await supabase
     .from("repair_tickets")
     .select("*, customers(name, phone), employees(name)")
     .eq("id", id)
     .eq("organization_id", org.id)
     .single();
 
-  console.log("REPAIR DEBUG: id =", id, "orgId =", org.id);
-  console.log("REPAIR DEBUG: ticket =", ticket);
-  console.log("REPAIR DEBUG: error =", ticketError);
 
   if (!ticket) {
     notFound();
