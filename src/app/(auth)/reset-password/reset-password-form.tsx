@@ -19,6 +19,7 @@ export default function ResetPasswordForm() {
   const [status, setStatus] = useState<"verifying" | "ready" | "failed">(
     "verifying"
   );
+  const [debugError, setDebugError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -30,17 +31,25 @@ export default function ResetPasswordForm() {
       setStatus("ready");
     }
 
-    // Path 1: newer link format — a ?code= query param
+    function markFailed(reason: string) {
+      if (resolved) return;
+      resolved = true;
+      setDebugError(reason);
+      setStatus("failed");
+    }
+
     async function tryCodeExchange() {
       const code = searchParams.get("code");
       if (!code) return;
 
       const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (!error) markReady();
+      if (error) {
+        markFailed(error.message);
+      } else {
+        markReady();
+      }
     }
 
-    // Path 2: older link format — tokens in the #hash, auto-detected by
-    // the Supabase client, which fires this event once it processes them
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
@@ -49,7 +58,6 @@ export default function ResetPasswordForm() {
       }
     });
 
-    // Path 3: a session already exists by the time we check
     async function checkExistingSession() {
       const { data } = await supabase.auth.getSession();
       if (data.session) markReady();
@@ -58,11 +66,10 @@ export default function ResetPasswordForm() {
     tryCodeExchange();
     checkExistingSession();
 
-    // Safety net: never hang forever. If nothing above worked within
-    // 6 seconds, show a real error instead of an infinite spinner.
     const timeout = setTimeout(() => {
       if (!resolved) {
         resolved = true;
+        setDebugError("Timed out waiting for verification.");
         setStatus("failed");
       }
     }, 6000);
@@ -120,6 +127,11 @@ export default function ResetPasswordForm() {
             <p className="text-slate-600">
               This reset link is invalid or has expired.
             </p>
+            {debugError && (
+              <p className="text-xs text-red-500 bg-red-50 rounded p-2 break-words">
+                Debug: {debugError}
+              </p>
+            )}
             <Link
               href="/forgot-password"
               className="text-black font-medium hover:underline"
