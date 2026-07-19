@@ -22,10 +22,10 @@ export default function ResetPasswordForm() {
   const [debugError, setDebugError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    alert("NEW CODE IS RUNNING - version 2");
+ useEffect(() => {
+    console.log("PROOF OF LIFE: new reset-password code is running");
     let resolved = false;
-    
+
     function markReady() {
       if (resolved) return;
       resolved = true;
