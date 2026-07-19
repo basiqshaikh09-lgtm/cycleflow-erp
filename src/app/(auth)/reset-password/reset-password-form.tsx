@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 
@@ -15,38 +16,61 @@ export default function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const supabase = createClient();
 
-  const [ready, setReady] = useState(false);
-  const [verifying, setVerifying] = useState(true);
+  const [status, setStatus] = useState<"verifying" | "ready" | "failed">(
+    "verifying"
+  );
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    async function verifyLink() {
-      const code = searchParams.get("code");
+    let resolved = false;
 
-      if (code) {
-        const { error } = await supabase.auth.exchangeCodeForSession(code);
-        if (error) {
-          toast.error("This reset link is invalid or has expired.");
-          router.push("/forgot-password");
-          return;
-        }
-        setReady(true);
-        setVerifying(false);
-        return;
-      }
-
-      // Fallback: maybe a session already exists (older link format)
-      const { data } = await supabase.auth.getSession();
-      if (data.session) {
-        setReady(true);
-      } else {
-        toast.error("This reset link is invalid or has expired.");
-        router.push("/forgot-password");
-      }
-      setVerifying(false);
+    function markReady() {
+      if (resolved) return;
+      resolved = true;
+      setStatus("ready");
     }
 
-    verifyLink();
+    // Path 1: newer link format — a ?code= query param
+    async function tryCodeExchange() {
+      const code = searchParams.get("code");
+      if (!code) return;
+
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      if (!error) markReady();
+    }
+
+    // Path 2: older link format — tokens in the #hash, auto-detected by
+    // the Supabase client, which fires this event once it processes them
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") {
+        markReady();
+      }
+    });
+
+    // Path 3: a session already exists by the time we check
+    async function checkExistingSession() {
+      const { data } = await supabase.auth.getSession();
+      if (data.session) markReady();
+    }
+
+    tryCodeExchange();
+    checkExistingSession();
+
+    // Safety net: never hang forever. If nothing above worked within
+    // 6 seconds, show a real error instead of an infinite spinner.
+    const timeout = setTimeout(() => {
+      if (!resolved) {
+        resolved = true;
+        setStatus("failed");
+      }
+    }, 6000);
+
+    return () => {
+      subscription.unsubscribe();
+      clearTimeout(timeout);
+    };
   }, []);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -76,12 +100,32 @@ export default function ResetPasswordForm() {
     router.push("/login");
   }
 
-  if (verifying || !ready) {
+  if (status === "verifying") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted p-6">
         <Card className="w-full max-w-md">
           <CardContent className="py-10 text-center text-slate-500">
             Verifying your reset link...
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (status === "failed") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-muted p-6">
+        <Card className="w-full max-w-md">
+          <CardContent className="py-10 text-center space-y-4">
+            <p className="text-slate-600">
+              This reset link is invalid or has expired.
+            </p>
+            <Link
+              href="/forgot-password"
+              className="text-black font-medium hover:underline"
+            >
+              Request a new link
+            </Link>
           </CardContent>
         </Card>
       </div>
