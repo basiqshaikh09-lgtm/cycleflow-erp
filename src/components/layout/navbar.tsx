@@ -19,13 +19,14 @@ export default function Navbar() {
       } = await supabase.auth.getUser();
       if (!user) return;
 
-      const { data: org } = await supabase
-        .from("organizations")
-        .select("name")
-        .eq("owner_id", user.id)
+      const { data: membership } = await supabase
+        .from("org_members")
+        .select("organizations(name)")
+        .eq("user_id", user.id)
         .maybeSingle();
 
-      if (org?.name) setOrgName(org.name);
+      const name = (membership?.organizations as any)?.name;
+      if (name) setOrgName(name);
     }
     loadOrgName();
   }, []);
@@ -58,10 +59,7 @@ export default function Navbar() {
 
           {menuOpen && (
             <>
-              <div
-                className="fixed inset-0 z-10"
-                onClick={() => setMenuOpen(false)}
-              />
+              <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
               <div className="absolute right-0 top-12 bg-white border rounded-xl shadow-lg py-2 w-44 z-20">
                 <button
                   onClick={handleSignOut}

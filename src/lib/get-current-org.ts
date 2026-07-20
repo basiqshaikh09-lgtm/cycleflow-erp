@@ -12,15 +12,20 @@ export async function getCurrentOrg() {
     redirect("/login");
   }
 
-  const { data: org } = await supabase
-    .from("organizations")
-    .select("*")
-    .eq("owner_id", user.id)
+  const { data: membership } = await supabase
+    .from("org_members")
+    .select("role, organizations(*)")
+    .eq("user_id", user.id)
     .maybeSingle();
 
-  if (!org) {
+  if (!membership || !membership.organizations) {
     redirect("/onboarding");
   }
 
-  return { supabase, user, org };
+  return {
+    supabase,
+    user,
+    org: membership.organizations as any,
+    role: membership.role as string,
+  };
 }

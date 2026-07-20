@@ -1,11 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// Pages that redirect a logged-in user straight to the dashboard
 const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password"];
-
-// Pages accessible without login, but that should NOT redirect away
-// even if a (possibly temporary/recovery) session exists
 const ALWAYS_ACCESSIBLE = ["/reset-password"];
 
 export async function middleware(request: NextRequest) {
@@ -40,34 +36,30 @@ export async function middleware(request: NextRequest) {
   const isPublicPath = PUBLIC_PATHS.some((p) => path.startsWith(p));
   const isAlwaysAccessible = ALWAYS_ACCESSIBLE.some((p) => path.startsWith(p));
 
-  // Reset-password is always allowed through, no redirects either way
   if (isAlwaysAccessible) {
     return supabaseResponse;
   }
 
-  // Not logged in, trying to reach a protected page -> send to login
   if (!user && !isPublicPath) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
   }
 
-  // Logged in, but visiting login/signup -> skip straight to dashboard
   if (user && isPublicPath) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     return NextResponse.redirect(url);
   }
 
-  // Logged in, no organization yet -> force onboarding
   if (user && path !== "/onboarding" && !isPublicPath) {
-    const { data: org } = await supabase
-      .from("organizations")
-      .select("id")
-      .eq("owner_id", user.id)
+    const { data: membership } = await supabase
+      .from("org_members")
+      .select("organization_id")
+      .eq("user_id", user.id)
       .maybeSingle();
 
-    if (!org) {
+    if (!membership) {
       const url = request.nextUrl.clone();
       url.pathname = "/onboarding";
       return NextResponse.redirect(url);

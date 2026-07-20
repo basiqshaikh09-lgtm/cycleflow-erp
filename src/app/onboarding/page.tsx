@@ -23,18 +23,11 @@ export default function OnboardingPage() {
     timezone: "Asia/Kolkata",
   });
 
-  function handleChange(
-    e: React.ChangeEvent<HTMLInputElement>
-  ) {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value,
-    });
+  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+    setForm({ ...form, [e.target.name]: e.target.value });
   }
 
-  async function handleSubmit(
-    e: React.FormEvent<HTMLFormElement>
-  ) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     const {
@@ -46,27 +39,40 @@ export default function OnboardingPage() {
       return;
     }
 
-    const { data: existingOrg } = await supabase
-      .from("organizations")
-      .select("id")
-      .eq("owner_id", user.id)
+    const { data: existingMembership } = await supabase
+      .from("org_members")
+      .select("organization_id")
+      .eq("user_id", user.id)
       .maybeSingle();
 
-    if (existingOrg) {
+    if (existingMembership) {
       router.push("/dashboard");
       router.refresh();
       return;
     }
 
-    const { error } = await supabase
+    const { data: newOrg, error } = await supabase
       .from("organizations")
       .insert({
         ...form,
         owner_id: user.id,
-      });
+      })
+      .select()
+      .single();
 
-    if (error) {
-      toast.error(error.message);
+    if (error || !newOrg) {
+      toast.error(error?.message ?? "Failed to create organization.");
+      return;
+    }
+
+    const { error: memberError } = await supabase.from("org_members").insert({
+      organization_id: newOrg.id,
+      user_id: user.id,
+      role: "owner",
+    });
+
+    if (memberError) {
+      toast.error(memberError.message);
       return;
     }
 
@@ -78,105 +84,27 @@ export default function OnboardingPage() {
   return (
     <div className="min-h-screen bg-gray-100 flex justify-center items-center p-8">
       <div className="bg-white rounded-xl shadow-lg p-8 w-full max-w-3xl">
+        <h1 className="text-3xl font-bold">Welcome to CycleFlow 🚴</h1>
+        <p className="text-gray-500 mt-2 mb-8">Create your organization.</p>
 
-        <h1 className="text-3xl font-bold">
-          Welcome to CycleStack 🚴
-        </h1>
-
-        <p className="text-gray-500 mt-2 mb-8">
-          Create your organization.
-        </p>
-
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-4"
-        >
-
-          <input
-            name="name"
-            value={form.name}
-            onChange={handleChange}
-            placeholder="Shop Name"
-            className="w-full border rounded-lg p-3"
-          />
-
-          <input
-            name="owner_name"
-            value={form.owner_name}
-            onChange={handleChange}
-            placeholder="Owner Name"
-            className="w-full border rounded-lg p-3"
-          />
-
-          <input
-            name="email"
-            value={form.email}
-            onChange={handleChange}
-            placeholder="Business Email"
-            className="w-full border rounded-lg p-3"
-          />
-
-          <input
-            name="phone"
-            value={form.phone}
-            onChange={handleChange}
-            placeholder="Phone Number"
-            className="w-full border rounded-lg p-3"
-          />
-
-          <input
-            name="gst_number"
-            value={form.gst_number}
-            onChange={handleChange}
-            placeholder="GST Number (Optional)"
-            className="w-full border rounded-lg p-3"
-          />
-
-          <input
-            name="address"
-            value={form.address}
-            onChange={handleChange}
-            placeholder="Address"
-            className="w-full border rounded-lg p-3"
-          />
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <input name="name" value={form.name} onChange={handleChange} placeholder="Shop Name" className="w-full border rounded-lg p-3" />
+          <input name="owner_name" value={form.owner_name} onChange={handleChange} placeholder="Owner Name" className="w-full border rounded-lg p-3" />
+          <input name="email" value={form.email} onChange={handleChange} placeholder="Business Email" className="w-full border rounded-lg p-3" />
+          <input name="phone" value={form.phone} onChange={handleChange} placeholder="Phone Number" className="w-full border rounded-lg p-3" />
+          <input name="gst_number" value={form.gst_number} onChange={handleChange} placeholder="GST Number (Optional)" className="w-full border rounded-lg p-3" />
+          <input name="address" value={form.address} onChange={handleChange} placeholder="Address" className="w-full border rounded-lg p-3" />
 
           <div className="grid grid-cols-3 gap-4">
-
-            <input
-              name="city"
-              value={form.city}
-              onChange={handleChange}
-              placeholder="City"
-              className="border rounded-lg p-3"
-            />
-
-            <input
-              name="state"
-              value={form.state}
-              onChange={handleChange}
-              placeholder="State"
-              className="border rounded-lg p-3"
-            />
-
-            <input
-              name="pincode"
-              value={form.pincode}
-              onChange={handleChange}
-              placeholder="Pincode"
-              className="border rounded-lg p-3"
-            />
-
+            <input name="city" value={form.city} onChange={handleChange} placeholder="City" className="border rounded-lg p-3" />
+            <input name="state" value={form.state} onChange={handleChange} placeholder="State" className="border rounded-lg p-3" />
+            <input name="pincode" value={form.pincode} onChange={handleChange} placeholder="Pincode" className="border rounded-lg p-3" />
           </div>
 
-          <button
-            type="submit"
-            className="w-full bg-green-600 text-white rounded-lg p-3"
-          >
+          <button type="submit" className="w-full bg-green-600 text-white rounded-lg p-3">
             Create Organization
           </button>
-
         </form>
-
       </div>
     </div>
   );
