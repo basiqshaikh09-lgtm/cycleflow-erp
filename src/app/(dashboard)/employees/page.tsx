@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
+import EmployeeRowActions from "./employee-row-actions";
 
 export default async function EmployeesPage() {
   const { supabase, org } = await getCurrentOrg();
@@ -39,6 +40,7 @@ export default async function EmployeesPage() {
                 <th className="p-4">Department</th>
                 <th className="p-4">Designation</th>
                 <th className="p-4">Status</th>
+                <th className="p-4"></th>
               </tr>
             </thead>
             <tbody>
@@ -48,6 +50,9 @@ export default async function EmployeesPage() {
                   <td className="p-4">{e.department ?? "—"}</td>
                   <td className="p-4">{e.designation ?? "—"}</td>
                   <td className="p-4 capitalize">{e.status}</td>
+                  <td className="p-4">
+                    <EmployeeRowActions employeeId={e.id} employeeName={e.name} />
+                  </td>
                 </tr>
               ))}
             </tbody>

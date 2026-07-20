@@ -18,3 +18,8 @@ export async function createSupplier(data: SupplierInput) {
   const supabase = createClient();
   return await supabase.from("suppliers").insert(data).select().single();
 }
+
+export async function deleteSupplier(supplierId: string) {
+  const supabase = createClient();
+  return await supabase.from("suppliers").delete().eq("id", supplierId);
+}

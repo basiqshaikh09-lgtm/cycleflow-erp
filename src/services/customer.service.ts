@@ -15,3 +15,8 @@ export async function createCustomer(data: CustomerInput) {
   const supabase = createClient();
   return await supabase.from("customers").insert(data).select().single();
 }
+
+export async function deleteCustomer(customerId: string) {
+  const supabase = createClient();
+  return await supabase.from("customers").delete().eq("id", customerId);
+}

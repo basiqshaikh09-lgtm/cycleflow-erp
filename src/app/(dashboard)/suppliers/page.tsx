@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
+import SupplierRowActions from "./supplier-row-actions";
 
 export default async function SuppliersPage() {
   const { supabase, org } = await getCurrentOrg();
@@ -39,6 +40,7 @@ export default async function SuppliersPage() {
                 <th className="p-4">Contact Person</th>
                 <th className="p-4">Phone</th>
                 <th className="p-4">Outstanding Amount</th>
+                <th className="p-4"></th>
               </tr>
             </thead>
             <tbody>
@@ -55,6 +57,9 @@ export default async function SuppliersPage() {
                     ) : (
                       "₹0"
                     )}
+                  </td>
+                  <td className="p-4">
+                    <SupplierRowActions supplierId={s.id} supplierName={s.name} />
                   </td>
                 </tr>
               ))}

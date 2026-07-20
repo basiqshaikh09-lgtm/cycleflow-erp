@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
+import CustomerRowActions from "./customer-row-actions";
 
 export default async function CustomersPage() {
   const { supabase, org } = await getCurrentOrg();
@@ -40,6 +41,7 @@ export default async function CustomersPage() {
                 <th className="p-4">Email</th>
                 <th className="p-4">Pending Amount</th>
                 <th className="p-4">Loyalty Points</th>
+                <th className="p-4"></th>
               </tr>
             </thead>
             <tbody>
@@ -58,6 +60,9 @@ export default async function CustomersPage() {
                     )}
                   </td>
                   <td className="p-4">{c.loyalty_points}</td>
+                  <td className="p-4">
+                    <CustomerRowActions customerId={c.id} customerName={c.name} />
+                  </td>
                 </tr>
               ))}
             </tbody>
