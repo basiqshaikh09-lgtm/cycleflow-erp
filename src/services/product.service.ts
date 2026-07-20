@@ -18,3 +18,8 @@ export async function createProduct(data: ProductInput) {
   const supabase = createClient();
   return await supabase.from("products").insert(data).select().single();
 }
+
+export async function deleteProduct(productId: string) {
+  const supabase = createClient();
+  return await supabase.from("products").delete().eq("id", productId);
+}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
+import ProductRowActions from "./product-row-actions";
 
 export default async function ProductsPage() {
   const { supabase, org } = await getCurrentOrg();
@@ -43,6 +44,7 @@ export default async function ProductsPage() {
                 <th className="p-4">Purchase Price</th>
                 <th className="p-4">Selling Price</th>
                 <th className="p-4">Stock</th>
+                <th className="p-4"></th>
               </tr>
             </thead>
             <tbody>
@@ -63,6 +65,9 @@ export default async function ProductsPage() {
                     >
                       {p.stock}
                     </span>
+                  </td>
+                  <td className="p-4">
+                    <ProductRowActions productId={p.id} productName={p.name} />
                   </td>
                 </tr>
               ))}
