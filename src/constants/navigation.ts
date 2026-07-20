@@ -11,6 +11,7 @@ import {
   Receipt,
   BarChart3,
   Settings,
+  Shield,
 } from "lucide-react";
 
 export const navigation = [
@@ -63,6 +64,11 @@ export const navigation = [
     title: "Expenses",
     href: "/expenses",
     icon: Receipt,
+  },
+  {
+    title: "Team",
+    href: "/team",
+    icon: Shield,
   },
   {
     title: "Reports",
