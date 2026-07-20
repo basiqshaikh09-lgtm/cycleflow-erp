@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, LogOut, User } from "lucide-react";
 import { toast } from "sonner";
@@ -10,6 +10,25 @@ export default function Navbar() {
   const router = useRouter();
   const supabase = createClient();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [orgName, setOrgName] = useState("CycleFlow ERP");
+
+  useEffect(() => {
+    async function loadOrgName() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data: org } = await supabase
+        .from("organizations")
+        .select("name")
+        .eq("owner_id", user.id)
+        .maybeSingle();
+
+      if (org?.name) setOrgName(org.name);
+    }
+    loadOrgName();
+  }, []);
 
   async function handleSignOut() {
     await supabase.auth.signOut();
@@ -20,9 +39,7 @@ export default function Navbar() {
 
   return (
     <header className="h-16 bg-white shadow px-8 flex items-center justify-between relative">
-      <h2 className="font-semibold text-xl">
-        CycleStack ERP
-      </h2>
+      <h2 className="font-semibold text-xl">{orgName}</h2>
 
       <div className="flex items-center gap-5">
         <button className="relative text-slate-600 hover:text-black">
@@ -41,7 +58,6 @@ export default function Navbar() {
 
           {menuOpen && (
             <>
-              {/* Click-away overlay */}
               <div
                 className="fixed inset-0 z-10"
                 onClick={() => setMenuOpen(false)}

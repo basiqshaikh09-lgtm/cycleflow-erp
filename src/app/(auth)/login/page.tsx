@@ -51,7 +51,7 @@ export default function AuthPage() {
           <div className="bg-black text-white rounded-2xl p-3">
             <Bike size={28} />
           </div>
-          <h1 className="text-2xl font-bold">CycleStack ERP</h1>
+          <h1 className="text-2xl font-bold">CycleFlow ERP</h1>
           <p className="text-slate-500 text-sm">Sign in to your workspace</p>
         </div>
 

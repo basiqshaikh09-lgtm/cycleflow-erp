@@ -119,7 +119,7 @@ export default async function DashboardPage() {
     <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-bold">Dashboard</h1>
-        <p className="text-slate-500 mt-2">Welcome back to CycleStack ERP</p>
+        <p className="text-slate-500 mt-2">Welcome back to {org.name}</p>
       </div>
 
       <div className="grid grid-cols-4 gap-4">
