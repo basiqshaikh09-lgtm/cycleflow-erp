@@ -1,37 +1,22 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import { Toaster } from "sonner";
-import "./globals.css";
+import Sidebar from "@/components/layout/sidebar";
+import Navbar from "@/components/layout/navbar";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-export const metadata: Metadata = {
-  title: "CycleFlow ERP",
-  description: "Cloud ERP for bicycle retailers, wholesalers, and service centers",
-};
-
-export default function RootLayout({
+export default function DashboardLayout({
   children,
-}: Readonly<{
+}: {
   children: React.ReactNode;
-}>) {
+}) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">
-        {children}
-        <Toaster richColors position="top-right" />
-      </body>
-    </html>
+    <div className="flex">
+      <Sidebar />
+
+      <div className="flex-1 bg-gray-100 min-h-screen">
+        <Navbar />
+
+        <main className="p-8">
+          {children}
+        </main>
+      </div>
+    </div>
   );
 }

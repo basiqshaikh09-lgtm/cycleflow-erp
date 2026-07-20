@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CycleStack ERP",
+  title: "CycleFlow ERP",
   description: "Cloud ERP for bicycle retailers, wholesalers, and service centers",
 };
 
