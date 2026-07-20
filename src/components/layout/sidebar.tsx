@@ -1,11 +1,33 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { navigation } from "@/constants/navigation";
+import { createClient } from "@/lib/supabase/client";
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const supabase = createClient();
+  const [orgName, setOrgName] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function loadOrgName() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data: org } = await supabase
+        .from("organizations")
+        .select("name")
+        .eq("owner_id", user.id)
+        .maybeSingle();
+
+      if (org?.name) setOrgName(org.name);
+    }
+    loadOrgName();
+  }, []);
 
   return (
     <aside className="w-72 min-h-screen bg-slate-900 text-white flex flex-col">
@@ -13,7 +35,7 @@ export default function Sidebar() {
       <div className="p-6 border-b border-slate-800">
         <h1 className="text-2xl font-bold">🚲 CycleFlow ERP</h1>
         <p className="text-slate-400 text-sm mt-1">
-          Godwin Cycles Trading Co.
+          {orgName ?? "Loading..."}
         </p>
       </div>
 
