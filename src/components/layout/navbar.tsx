@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, LogOut, User } from "lucide-react";
+import { Bell, LogOut, User, Menu } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 
-export default function Navbar() {
+export default function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
   const router = useRouter();
   const supabase = createClient();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -39,8 +39,16 @@ export default function Navbar() {
   }
 
   return (
-    <header className="h-16 bg-white shadow px-8 flex items-center justify-between relative">
-      <h2 className="font-semibold text-xl">{orgName}</h2>
+    <header className="h-16 bg-white shadow px-4 md:px-8 flex items-center justify-between relative">
+      <div className="flex items-center gap-3">
+        <button
+          onClick={onMenuClick}
+          className="md:hidden text-slate-600 hover:text-black"
+        >
+          <Menu size={22} />
+        </button>
+        <h2 className="font-semibold text-lg md:text-xl truncate">{orgName}</h2>
+      </div>
 
       <div className="flex items-center gap-5">
         <button className="relative text-slate-600 hover:text-black">

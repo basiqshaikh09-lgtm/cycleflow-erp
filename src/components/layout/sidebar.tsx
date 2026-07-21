@@ -3,10 +3,17 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { X } from "lucide-react";
 import { navigation } from "@/constants/navigation";
 import { createClient } from "@/lib/supabase/client";
 
-export default function Sidebar() {
+export default function Sidebar({
+  mobileOpen,
+  onClose,
+}: {
+  mobileOpen: boolean;
+  onClose: () => void;
+}) {
   const pathname = usePathname();
   const supabase = createClient();
   const [orgName, setOrgName] = useState<string | null>(null);
@@ -30,14 +37,24 @@ export default function Sidebar() {
     loadOrgName();
   }, []);
 
-  return (
-    <aside className="w-72 min-h-screen bg-slate-900 text-white flex flex-col">
-      <div className="p-6 border-b border-slate-800">
-        <h1 className="text-2xl font-bold">🚲 CycleFlow ERP</h1>
-        <p className="text-slate-400 text-sm mt-1">{orgName ?? "Loading..."}</p>
+  // Close the mobile menu automatically whenever the route changes
+  useEffect(() => {
+    onClose();
+  }, [pathname]);
+
+  const sidebarContent = (
+    <>
+      <div className="p-6 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">🚲 CycleFlow ERP</h1>
+          <p className="text-slate-400 text-sm mt-1">{orgName ?? "Loading..."}</p>
+        </div>
+        <button onClick={onClose} className="md:hidden text-slate-400 hover:text-white">
+          <X size={22} />
+        </button>
       </div>
 
-      <nav className="flex-1 p-4">
+      <nav className="flex-1 p-4 overflow-y-auto">
         <div className="space-y-2">
           {navigation.map((item) => {
             const Icon = item.icon;
@@ -61,6 +78,28 @@ export default function Sidebar() {
       <div className="border-t border-slate-800 p-4">
         <p className="text-xs text-slate-500">Version 1.0</p>
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      {/* Desktop: always visible, static */}
+      <aside className="hidden md:flex w-72 min-h-screen bg-slate-900 text-white flex-col">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile: slide-in overlay */}
+      {mobileOpen && (
+        <div className="md:hidden fixed inset-0 z-40 flex">
+          <div
+            className="fixed inset-0 bg-black/50"
+            onClick={onClose}
+          />
+          <aside className="relative w-72 min-h-screen bg-slate-900 text-white flex flex-col z-50">
+            {sidebarContent}
+          </aside>
+        </div>
+      )}
+    </>
   );
 }
