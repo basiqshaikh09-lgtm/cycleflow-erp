@@ -16,8 +16,10 @@ export default async function TeamPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Team</h1>
-        <p className="text-slate-500">Manage who has access to {org.name}.</p>
+        <h1 className="text-2xl md:text-3xl font-bold">Team</h1>
+        <p className="text-slate-500 text-sm md:text-base">
+          Manage who has access to {org.name}.
+        </p>
       </div>
 
       {!isAdmin ? (
@@ -30,34 +32,38 @@ export default async function TeamPage() {
         <>
           <AddMemberForm />
 
-          <div className="rounded-2xl border bg-white overflow-hidden">
-            <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left">
-                <tr>
-                  <th className="p-4">Name</th>
-                  <th className="p-4">Email</th>
-                  <th className="p-4">Role</th>
-                  <th className="p-4"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {members?.map((m) => (
-                  <tr key={m.id} className="border-t">
-                    <td className="p-4 font-medium">{m.full_name ?? "—"}</td>
-                    <td className="p-4">{m.email ?? "—"}</td>
-                    <td className="p-4 capitalize">{m.role}</td>
-                    <td className="p-4">
-                      {m.role !== "owner" && (
-                        <TeamRowActions
-                          memberId={m.id}
-                          memberName={m.full_name ?? m.email ?? "this member"}
-                        />
-                      )}
-                    </td>
+          <div className="rounded-2xl border bg-white">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 text-left">
+                  <tr>
+                    <th className="p-4 whitespace-nowrap">Name</th>
+                    <th className="p-4 whitespace-nowrap">Email</th>
+                    <th className="p-4 whitespace-nowrap">Role</th>
+                    <th className="p-4"></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {members?.map((m) => (
+                    <tr key={m.id} className="border-t">
+                      <td className="p-4 font-medium whitespace-nowrap">
+                        {m.full_name ?? "—"}
+                      </td>
+                      <td className="p-4 whitespace-nowrap">{m.email ?? "—"}</td>
+                      <td className="p-4 capitalize whitespace-nowrap">{m.role}</td>
+                      <td className="p-4">
+                        {m.role !== "owner" && (
+                          <TeamRowActions
+                            memberId={m.id}
+                            memberName={m.full_name ?? m.email ?? "this member"}
+                          />
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </>
       )}

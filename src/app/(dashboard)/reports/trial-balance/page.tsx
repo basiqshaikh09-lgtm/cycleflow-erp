@@ -27,61 +27,71 @@ export default async function TrialBalancePage() {
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Trial Balance</h1>
-        <p className="text-slate-500">All-time account balances.</p>
+        <h1 className="text-2xl md:text-3xl font-bold">Trial Balance</h1>
+        <p className="text-slate-500 text-sm md:text-base">
+          All-time account balances.
+        </p>
       </div>
 
-      <div className="bg-white rounded-2xl border overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left">
-            <tr>
-              <th className="p-3">Account</th>
-              <th className="p-3">Type</th>
-              <th className="p-3 text-right">Debit</th>
-              <th className="p-3 text-right">Credit</th>
-            </tr>
-          </thead>
-          <tbody>
-            {!accounts || accounts.length === 0 ? (
+      <div className="bg-white rounded-2xl border">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-left">
               <tr>
-                <td colSpan={4} className="p-6 text-slate-500 text-center">
-                  No accounting activity yet.
-                </td>
+                <th className="p-3 whitespace-nowrap">Account</th>
+                <th className="p-3 whitespace-nowrap">Type</th>
+                <th className="p-3 text-right whitespace-nowrap">Debit</th>
+                <th className="p-3 text-right whitespace-nowrap">Credit</th>
               </tr>
-            ) : (
-              accounts.map((acc) => {
-                const t = totals[acc.id] ?? { debit: 0, credit: 0 };
-                totalDebit += t.debit;
-                totalCredit += t.credit;
-                return (
-                  <tr key={acc.id} className="border-t">
-                    <td className="p-3">
-                      {acc.code} — {acc.name}
-                    </td>
-                    <td className="p-3 capitalize text-slate-500">{acc.type}</td>
-                    <td className="p-3 text-right">
-                      {t.debit > 0 ? `₹${t.debit.toFixed(2)}` : "—"}
-                    </td>
-                    <td className="p-3 text-right">
-                      {t.credit > 0 ? `₹${t.credit.toFixed(2)}` : "—"}
-                    </td>
-                  </tr>
-                );
-              })
+            </thead>
+            <tbody>
+              {!accounts || accounts.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="p-6 text-slate-500 text-center">
+                    No accounting activity yet.
+                  </td>
+                </tr>
+              ) : (
+                accounts.map((acc) => {
+                  const t = totals[acc.id] ?? { debit: 0, credit: 0 };
+                  totalDebit += t.debit;
+                  totalCredit += t.credit;
+                  return (
+                    <tr key={acc.id} className="border-t">
+                      <td className="p-3 whitespace-nowrap">
+                        {acc.code} — {acc.name}
+                      </td>
+                      <td className="p-3 capitalize text-slate-500 whitespace-nowrap">
+                        {acc.type}
+                      </td>
+                      <td className="p-3 text-right whitespace-nowrap">
+                        {t.debit > 0 ? `₹${t.debit.toFixed(2)}` : "—"}
+                      </td>
+                      <td className="p-3 text-right whitespace-nowrap">
+                        {t.credit > 0 ? `₹${t.credit.toFixed(2)}` : "—"}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+            {accounts && accounts.length > 0 && (
+              <tfoot>
+                <tr className="border-t font-semibold bg-slate-50">
+                  <td className="p-3 whitespace-nowrap" colSpan={2}>
+                    Total
+                  </td>
+                  <td className="p-3 text-right whitespace-nowrap">
+                    ₹{totalDebit.toFixed(2)}
+                  </td>
+                  <td className="p-3 text-right whitespace-nowrap">
+                    ₹{totalCredit.toFixed(2)}
+                  </td>
+                </tr>
+              </tfoot>
             )}
-          </tbody>
-          {accounts && accounts.length > 0 && (
-            <tfoot>
-              <tr className="border-t font-semibold bg-slate-50">
-                <td className="p-3" colSpan={2}>
-                  Total
-                </td>
-                <td className="p-3 text-right">₹{totalDebit.toFixed(2)}</td>
-                <td className="p-3 text-right">₹{totalCredit.toFixed(2)}</td>
-              </tr>
-            </tfoot>
-          )}
-        </table>
+          </table>
+        </div>
       </div>
     </div>
   );

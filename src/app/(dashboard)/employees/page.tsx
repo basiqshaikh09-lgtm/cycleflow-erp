@@ -13,50 +13,52 @@ export default async function EmployeesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Employees</h1>
-          <p className="text-slate-500">Manage your team.</p>
+          <h1 className="text-2xl md:text-3xl font-bold">Employees</h1>
+          <p className="text-slate-500 text-sm md:text-base">Manage your team.</p>
         </div>
 
         <Link
           href="/employees/add"
-          className="bg-black text-white rounded-lg px-4 py-2 text-sm font-medium"
+          className="bg-black text-white rounded-lg px-4 py-2 text-sm font-medium text-center"
         >
           + Add Employee
         </Link>
       </div>
 
-      <div className="rounded-2xl border bg-white overflow-hidden">
+      <div className="rounded-2xl border bg-white">
         {!employees || employees.length === 0 ? (
           <p className="text-slate-600 p-8">
             No employees yet. Click "Add Employee" to create your first one.
           </p>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left">
-              <tr>
-                <th className="p-4">Name</th>
-                <th className="p-4">Department</th>
-                <th className="p-4">Designation</th>
-                <th className="p-4">Status</th>
-                <th className="p-4"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {employees.map((e) => (
-                <tr key={e.id} className="border-t">
-                  <td className="p-4 font-medium">{e.name}</td>
-                  <td className="p-4">{e.department ?? "—"}</td>
-                  <td className="p-4">{e.designation ?? "—"}</td>
-                  <td className="p-4 capitalize">{e.status}</td>
-                  <td className="p-4">
-                    <EmployeeRowActions employeeId={e.id} employeeName={e.name} />
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-left">
+                <tr>
+                  <th className="p-4 whitespace-nowrap">Name</th>
+                  <th className="p-4 whitespace-nowrap">Department</th>
+                  <th className="p-4 whitespace-nowrap">Designation</th>
+                  <th className="p-4 whitespace-nowrap">Status</th>
+                  <th className="p-4"></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {employees.map((e) => (
+                  <tr key={e.id} className="border-t">
+                    <td className="p-4 font-medium whitespace-nowrap">{e.name}</td>
+                    <td className="p-4 whitespace-nowrap">{e.department ?? "—"}</td>
+                    <td className="p-4 whitespace-nowrap">{e.designation ?? "—"}</td>
+                    <td className="p-4 capitalize whitespace-nowrap">{e.status}</td>
+                    <td className="p-4">
+                      <EmployeeRowActions employeeId={e.id} employeeName={e.name} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </div>

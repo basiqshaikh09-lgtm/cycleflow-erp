@@ -22,65 +22,73 @@ export default async function RepairsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Repairs</h1>
-          <p className="text-slate-500">Track repair jobs from intake to delivery.</p>
+          <h1 className="text-2xl md:text-3xl font-bold">Repairs</h1>
+          <p className="text-slate-500 text-sm md:text-base">
+            Track repair jobs from intake to delivery.
+          </p>
         </div>
 
         <Link
           href="/repairs/add"
-          className="bg-black text-white rounded-lg px-4 py-2 text-sm font-medium"
+          className="bg-black text-white rounded-lg px-4 py-2 text-sm font-medium text-center"
         >
           + New Repair Ticket
         </Link>
       </div>
 
-      <div className="rounded-2xl border bg-white overflow-hidden">
+      <div className="rounded-2xl border bg-white">
         {!repairs || repairs.length === 0 ? (
           <p className="text-slate-600 p-8">
             No repair tickets yet. Click "New Repair Ticket" to create one.
           </p>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left">
-              <tr>
-                <th className="p-4">Customer</th>
-                <th className="p-4">Problem</th>
-                <th className="p-4">Mechanic</th>
-                <th className="p-4">Status</th>
-                <th className="p-4">Est. Cost</th>
-                <th className="p-4"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {repairs.map((r: any) => (
-                <tr key={r.id} className="border-t">
-                  <td className="p-4 font-medium">{r.customers?.name}</td>
-                  <td className="p-4">{r.problem}</td>
-                  <td className="p-4">{r.employees?.name ?? "Unassigned"}</td>
-                  <td className="p-4">
-                    <span
-                      className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${
-                        STATUS_COLORS[r.status] ?? "bg-slate-100 text-slate-700"
-                      }`}
-                    >
-                      {r.status.replace(/_/g, " ")}
-                    </span>
-                  </td>
-                  <td className="p-4">₹{r.estimated_cost ?? "—"}</td>
-                  <td className="p-4">
-                    <Link
-                      href={`/repairs/${r.id}`}
-                      className="text-blue-600 text-sm font-medium"
-                    >
-                      View
-                    </Link>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-left">
+                <tr>
+                  <th className="p-4 whitespace-nowrap">Customer</th>
+                  <th className="p-4 whitespace-nowrap">Problem</th>
+                  <th className="p-4 whitespace-nowrap">Mechanic</th>
+                  <th className="p-4 whitespace-nowrap">Status</th>
+                  <th className="p-4 whitespace-nowrap">Est. Cost</th>
+                  <th className="p-4"></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {repairs.map((r: any) => (
+                  <tr key={r.id} className="border-t">
+                    <td className="p-4 font-medium whitespace-nowrap">
+                      {r.customers?.name}
+                    </td>
+                    <td className="p-4 whitespace-nowrap">{r.problem}</td>
+                    <td className="p-4 whitespace-nowrap">
+                      {r.employees?.name ?? "Unassigned"}
+                    </td>
+                    <td className="p-4 whitespace-nowrap">
+                      <span
+                        className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${
+                          STATUS_COLORS[r.status] ?? "bg-slate-100 text-slate-700"
+                        }`}
+                      >
+                        {r.status.replace(/_/g, " ")}
+                      </span>
+                    </td>
+                    <td className="p-4 whitespace-nowrap">₹{r.estimated_cost ?? "—"}</td>
+                    <td className="p-4">
+                      <Link
+                        href={`/repairs/${r.id}`}
+                        className="text-blue-600 text-sm font-medium whitespace-nowrap"
+                      >
+                        View
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </div>
