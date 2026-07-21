@@ -50,6 +50,7 @@ export default function AddProductPage() {
       barcode: (form.get("barcode") as string) || undefined,
       category: form.get("category") as string,
       brand: (form.get("brand") as string) || undefined,
+      hsn: (form.get("hsn") as string) || undefined,
       purchase_price: Number(form.get("purchase_price")),
       selling_price: Number(form.get("selling_price")),
       mrp: form.get("mrp") ? Number(form.get("mrp")) : undefined,
@@ -101,6 +102,7 @@ export default function AddProductPage() {
         </select>
 
         <input name="brand" placeholder="Brand (optional)" className="w-full border rounded-lg p-3" />
+        <input name="hsn" placeholder="HSN Code (optional)" className="w-full border rounded-lg p-3" />
 
         <div className="grid grid-cols-2 gap-4">
           <input name="purchase_price" type="number" step="0.01" placeholder="Purchase Price" required className="border rounded-lg p-3" />
@@ -114,11 +116,7 @@ export default function AddProductPage() {
           <input name="min_stock" type="number" placeholder="Minimum Stock" className="border rounded-lg p-3" />
         </div>
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-black text-white rounded-lg p-3 font-medium"
-        >
+        <button type="submit" disabled={loading} className="w-full bg-black text-white rounded-lg p-3 font-medium">
           {loading ? "Saving..." : "Save Product"}
         </button>
       </form>

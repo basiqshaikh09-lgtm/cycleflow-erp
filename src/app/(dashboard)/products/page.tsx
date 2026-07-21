@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
 import ProductRowActions from "./product-row-actions";
+import ExportButton from "./export-button";
 
 export default async function ProductsPage() {
   const { supabase, org } = await getCurrentOrg();
@@ -21,12 +22,21 @@ export default async function ProductsPage() {
           </p>
         </div>
 
-        <Link
-          href="/products/add"
-          className="bg-black text-white rounded-lg px-4 py-2 text-sm font-medium text-center"
-        >
-          + Add Product
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <ExportButton products={products ?? []} />
+          <Link
+            href="/products/import"
+            className="border rounded-lg px-4 py-2 text-sm font-medium text-center"
+          >
+            Import CSV
+          </Link>
+          <Link
+            href="/products/add"
+            className="bg-black text-white rounded-lg px-4 py-2 text-sm font-medium text-center"
+          >
+            + Add Product
+          </Link>
+        </div>
       </div>
 
       <div className="rounded-2xl border bg-white">

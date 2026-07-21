@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, LogOut, User, Menu } from "lucide-react";
+import { Bell, LogOut, User, Menu, Search } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 
@@ -11,6 +11,7 @@ export default function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
   const supabase = createClient();
   const [menuOpen, setMenuOpen] = useState(false);
   const [orgName, setOrgName] = useState("CycleFlow ERP");
+  const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
     async function loadOrgName() {
@@ -38,19 +39,43 @@ export default function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
     router.refresh();
   }
 
+  function handleSearchSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (searchTerm.trim()) {
+      router.push(`/search?q=${encodeURIComponent(searchTerm.trim())}`);
+    }
+  }
+
   return (
-    <header className="h-16 bg-white shadow px-4 md:px-8 flex items-center justify-between relative">
-      <div className="flex items-center gap-3">
+    <header className="h-16 bg-white shadow px-4 md:px-8 flex items-center justify-between relative gap-4">
+      <div className="flex items-center gap-3 min-w-0">
         <button
           onClick={onMenuClick}
-          className="md:hidden text-slate-600 hover:text-black"
+          className="md:hidden text-slate-600 hover:text-black flex-shrink-0"
         >
           <Menu size={22} />
         </button>
-        <h2 className="font-semibold text-lg md:text-xl truncate">{orgName}</h2>
+        <h2 className="font-semibold text-lg md:text-xl truncate hidden sm:block">
+          {orgName}
+        </h2>
       </div>
 
-      <div className="flex items-center gap-5">
+      <form onSubmit={handleSearchSubmit} className="flex-1 max-w-md hidden md:block">
+        <div className="relative">
+          <Search
+            size={16}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+          />
+          <input
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search products, customers, invoices..."
+            className="w-full border rounded-lg pl-9 pr-3 py-2 text-sm"
+          />
+        </div>
+      </form>
+
+      <div className="flex items-center gap-5 flex-shrink-0">
         <button className="relative text-slate-600 hover:text-black">
           <Bell size={22} />
         </button>

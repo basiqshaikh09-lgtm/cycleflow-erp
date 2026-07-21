@@ -7,6 +7,7 @@ export interface ProductInput {
   barcode?: string;
   category: string;
   brand?: string;
+  hsn?: string;
   purchase_price: number;
   selling_price: number;
   mrp?: number;
