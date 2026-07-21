@@ -116,23 +116,32 @@ export default async function DashboardPage() {
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 md:space-y-8">
       <div>
-        <h1 className="text-3xl font-bold">Dashboard</h1>
-        <p className="text-slate-500 mt-2">Welcome back to {org.name}</p>
+        <h1 className="text-2xl md:text-3xl font-bold">Dashboard</h1>
+        <p className="text-slate-500 mt-1 md:mt-2 text-sm md:text-base">
+          Welcome back to {org.name}
+        </p>
       </div>
 
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         {cards.map((card) => (
-          <div key={card.label} className="bg-white rounded-2xl border p-5">
-            <p className="text-sm text-slate-500">{card.label}</p>
-            <p className="text-2xl font-bold mt-1">{card.value}</p>
+          <div
+            key={card.label}
+            className="bg-white rounded-xl md:rounded-2xl border p-3 md:p-5 min-w-0"
+          >
+            <p className="text-xs md:text-sm text-slate-500 truncate">
+              {card.label}
+            </p>
+            <p className="text-lg md:text-2xl font-bold mt-1 break-words leading-tight">
+              {card.value}
+            </p>
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border overflow-hidden">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
+        <div className="bg-white rounded-xl md:rounded-2xl border overflow-hidden">
           <div className="flex items-center justify-between p-4 border-b">
             <h2 className="font-semibold">Recent Orders</h2>
             <Link href="/sales" className="text-sm text-blue-600">
@@ -153,7 +162,7 @@ export default async function DashboardPage() {
           )}
         </div>
 
-        <div className="bg-white rounded-2xl border overflow-hidden">
+        <div className="bg-white rounded-xl md:rounded-2xl border overflow-hidden">
           <div className="flex items-center justify-between p-4 border-b">
             <h2 className="font-semibold">Pending Repairs</h2>
             <Link href="/repairs" className="text-sm text-blue-600">
@@ -165,11 +174,11 @@ export default async function DashboardPage() {
           ) : (
             <div className="divide-y">
               {activeRepairs.map((r: any) => (
-                <div key={r.id} className="p-4 flex justify-between text-sm">
-                  <span>
+                <div key={r.id} className="p-4 flex justify-between text-sm gap-2">
+                  <span className="truncate">
                     {r.customers?.name} — {r.problem}
                   </span>
-                  <span className="capitalize text-slate-500">
+                  <span className="capitalize text-slate-500 whitespace-nowrap">
                     {r.status.replace(/_/g, " ")}
                   </span>
                 </div>
@@ -179,7 +188,7 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border overflow-hidden">
+      <div className="bg-white rounded-xl md:rounded-2xl border overflow-hidden">
         <div className="p-4 border-b">
           <h2 className="font-semibold">Low Stock Alerts</h2>
         </div>
