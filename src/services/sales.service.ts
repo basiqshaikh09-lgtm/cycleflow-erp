@@ -1,6 +1,7 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { recordStockMovement } from "./stock-ledger.service";
 import { getOrCreateDefaultWarehouse } from "./warehouse.service";
+import { postSaleEntry } from "./accounting.service";
 
 export interface SaleLineItem {
   product_id: string;
@@ -73,6 +74,8 @@ export async function createSalesInvoice(
     input.organizationId
   );
 
+  let costOfGoods = 0;
+
   for (const item of input.items) {
     await recordStockMovement(supabase, {
       organizationId: input.organizationId,
@@ -83,6 +86,16 @@ export async function createSalesInvoice(
       referenceType: "sales_invoice",
       referenceId: invoice.id,
     });
+
+    const { data: product } = await supabase
+      .from("products")
+      .select("purchase_price")
+      .eq("id", item.product_id)
+      .single();
+
+    if (product) {
+      costOfGoods += item.quantity * Number(product.purchase_price);
+    }
   }
 
   if (input.customerId && amountDue > 0) {
@@ -100,6 +113,21 @@ export async function createSalesInvoice(
         })
         .eq("id", input.customerId);
     }
+  }
+
+  // Post to accounting ledger — non-blocking: if this fails, the sale
+  // itself has already succeeded and should not be rolled back for it.
+  try {
+    await postSaleEntry(
+      supabase,
+      input.organizationId,
+      invoice.id,
+      total,
+      input.amountPaid,
+      costOfGoods
+    );
+  } catch (err) {
+    console.error("Accounting entry failed for sale:", err);
   }
 
   return invoice;

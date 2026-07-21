@@ -20,7 +20,6 @@ export default async function ReportsPage() {
     .select("quantity, total, products(name)")
     .eq("products.organization_id", org.id);
 
-  // Group sales by day for the trend chart
   const salesByDay: Record<string, number> = {};
   for (const inv of invoices ?? []) {
     const day = new Date(inv.created_at).toLocaleDateString("en-IN", {
@@ -34,7 +33,6 @@ export default async function ReportsPage() {
     total,
   }));
 
-  // Group by product for top-sellers chart
   const productTotals: Record<string, number> = {};
   for (const item of invoiceItems ?? []) {
     const name = (item.products as any)?.name ?? "Unknown";
@@ -52,12 +50,17 @@ export default async function ReportsPage() {
           <h1 className="text-3xl font-bold">Reports & Analytics</h1>
           <p className="text-slate-500">Sales performance over the last 30 days.</p>
         </div>
-        <Link
-          href="/reports/profit-loss"
-          className="border rounded-lg px-4 py-2 text-sm font-medium"
-        >
-          View Profit &amp; Loss
-        </Link>
+        <div className="flex gap-2">
+          <Link href="/reports/profit-loss" className="border rounded-lg px-4 py-2 text-sm font-medium">
+            Profit &amp; Loss
+          </Link>
+          <Link href="/reports/trial-balance" className="border rounded-lg px-4 py-2 text-sm font-medium">
+            Trial Balance
+          </Link>
+          <Link href="/reports/balance-sheet" className="border rounded-lg px-4 py-2 text-sm font-medium">
+            Balance Sheet
+          </Link>
+        </div>
       </div>
 
       <ReportsCharts salesTrend={salesTrend} topProducts={topProducts} />

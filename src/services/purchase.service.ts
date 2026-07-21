@@ -1,6 +1,7 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { recordStockMovement } from "./stock-ledger.service";
 import { getOrCreateDefaultWarehouse } from "./warehouse.service";
+import { postPurchaseEntry } from "./accounting.service";
 
 export interface PurchaseLineItem {
   product_id: string;
@@ -100,6 +101,18 @@ export async function createPurchaseInvoice(
         })
         .eq("id", input.supplierId);
     }
+  }
+
+  try {
+    await postPurchaseEntry(
+      supabase,
+      input.organizationId,
+      invoice.id,
+      total,
+      input.amountPaid
+    );
+  } catch (err) {
+    console.error("Accounting entry failed for purchase:", err);
   }
 
   return invoice;

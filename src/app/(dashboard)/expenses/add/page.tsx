@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { createExpense, getOrCreateCategory } from "@/services/expense.service";
+import { postExpenseEntry } from "@/services/accounting.service";
 
 const CATEGORY_OPTIONS = [
   "Fuel",
@@ -51,17 +52,24 @@ export default function AddExpensePage() {
     try {
       const categoryName = form.get("category") as string;
       const category = await getOrCreateCategory(org.id, categoryName);
+      const amount = Number(form.get("amount"));
 
-      const { error } = await createExpense({
+      const { data: newExpense, error } = await createExpense({
         organization_id: org.id,
         category_id: category.id,
-        amount: Number(form.get("amount")),
+        amount,
         description: (form.get("description") as string) || undefined,
         expense_date: form.get("expense_date") as string,
         payment_method: (form.get("payment_method") as string) || undefined,
       });
 
       if (error) throw error;
+
+      try {
+        await postExpenseEntry(supabase, org.id, newExpense.id, amount);
+      } catch (err) {
+        console.error("Accounting entry failed for expense:", err);
+      }
 
       toast.success("Expense recorded.");
       router.push("/expenses");
@@ -91,22 +99,8 @@ export default function AddExpensePage() {
           ))}
         </select>
 
-        <input
-          name="amount"
-          type="number"
-          step="0.01"
-          placeholder="Amount"
-          required
-          className="w-full border rounded-lg p-3"
-        />
-
-        <input
-          name="expense_date"
-          type="date"
-          defaultValue={today}
-          required
-          className="w-full border rounded-lg p-3"
-        />
+        <input name="amount" type="number" step="0.01" placeholder="Amount" required className="w-full border rounded-lg p-3" />
+        <input name="expense_date" type="date" defaultValue={today} required className="w-full border rounded-lg p-3" />
 
         <select name="payment_method" className="w-full border rounded-lg p-3">
           <option value="cash">Cash</option>
@@ -115,17 +109,9 @@ export default function AddExpensePage() {
           <option value="bank_transfer">Bank Transfer</option>
         </select>
 
-        <textarea
-          name="description"
-          placeholder="Description (optional)"
-          className="w-full border rounded-lg p-3"
-        />
+        <textarea name="description" placeholder="Description (optional)" className="w-full border rounded-lg p-3" />
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-black text-white rounded-lg p-3 font-medium"
-        >
+        <button type="submit" disabled={loading} className="w-full bg-black text-white rounded-lg p-3 font-medium">
           {loading ? "Saving..." : "Save Expense"}
         </button>
       </form>
