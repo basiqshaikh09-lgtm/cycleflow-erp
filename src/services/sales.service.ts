@@ -18,12 +18,17 @@ export interface CreateSaleInput {
   paymentMethod: string;
   amountPaid: number;
   notes?: string;
+  type?: "invoice" | "quotation" | "sales_order";
+  validUntil?: string;
 }
 
 export async function createSalesInvoice(
   supabase: SupabaseClient,
   input: CreateSaleInput
 ) {
+  const type = input.type ?? "invoice";
+  const isDocumentOnly = type !== "invoice";
+
   const subtotal = input.items.reduce(
     (sum, item) => sum + item.quantity * item.unit_price,
     0
@@ -31,9 +36,11 @@ export async function createSalesInvoice(
   const afterDiscount = subtotal - input.discount;
   const tax = (afterDiscount * input.taxPercent) / 100;
   const total = afterDiscount + tax;
-  const amountDue = total - input.amountPaid;
+  const amountPaid = isDocumentOnly ? 0 : input.amountPaid;
+  const amountDue = total - amountPaid;
 
-  const invoiceNumber = `INV-${Date.now()}`;
+  const prefix = type === "quotation" ? "QUO" : type === "sales_order" ? "SO" : "INV";
+  const invoiceNumber = `${prefix}-${Date.now()}`;
 
   const { data: invoice, error: invoiceError } = await supabase
     .from("sales_invoices")
@@ -41,13 +48,15 @@ export async function createSalesInvoice(
       organization_id: input.organizationId,
       invoice_number: invoiceNumber,
       customer_id: input.customerId ?? null,
+      type,
+      valid_until: input.validUntil ?? null,
       subtotal,
       discount: input.discount,
       tax,
       total,
-      amount_paid: input.amountPaid,
-      amount_due: amountDue,
-      payment_method: input.paymentMethod,
+      amount_paid: amountPaid,
+      amount_due: isDocumentOnly ? 0 : amountDue,
+      payment_method: isDocumentOnly ? null : input.paymentMethod,
       notes: input.notes,
     })
     .select()
@@ -68,6 +77,12 @@ export async function createSalesInvoice(
     .insert(itemRows);
 
   if (itemsError) throw itemsError;
+
+  // Quotations and Sales Orders don't touch stock or accounting —
+  // only real invoices do.
+  if (isDocumentOnly) {
+    return invoice;
+  }
 
   const warehouse = await getOrCreateDefaultWarehouse(
     supabase,
@@ -115,15 +130,13 @@ export async function createSalesInvoice(
     }
   }
 
-  // Post to accounting ledger — non-blocking: if this fails, the sale
-  // itself has already succeeded and should not be rolled back for it.
   try {
     await postSaleEntry(
       supabase,
       input.organizationId,
       invoice.id,
       total,
-      input.amountPaid,
+      amountPaid,
       costOfGoods
     );
   } catch (err) {
@@ -131,4 +144,55 @@ export async function createSalesInvoice(
   }
 
   return invoice;
+}
+
+export async function convertQuotationToInvoice(
+  supabase: SupabaseClient,
+  quotationId: string,
+  paymentMethod: string,
+  amountPaid: number
+) {
+  const { data: quotation, error: fetchError } = await supabase
+    .from("sales_invoices")
+    .select("*")
+    .eq("id", quotationId)
+    .single();
+
+  if (fetchError || !quotation) throw fetchError ?? new Error("Quotation not found");
+  if (quotation.converted_to_invoice_id) {
+    throw new Error("This document has already been converted.");
+  }
+
+  const { data: items, error: itemsFetchError } = await supabase
+    .from("sales_invoice_items")
+    .select("product_id, quantity, unit_price")
+    .eq("invoice_id", quotationId);
+
+  if (itemsFetchError || !items) throw itemsFetchError;
+
+  const taxPercent = Number(quotation.subtotal) > 0
+    ? (Number(quotation.tax) / (Number(quotation.subtotal) - Number(quotation.discount))) * 100
+    : 0;
+
+  const newInvoice = await createSalesInvoice(supabase, {
+    organizationId: quotation.organization_id,
+    customerId: quotation.customer_id ?? undefined,
+    items: items.map((i) => ({
+      product_id: i.product_id,
+      quantity: i.quantity,
+      unit_price: Number(i.unit_price),
+    })),
+    discount: Number(quotation.discount),
+    taxPercent,
+    paymentMethod,
+    amountPaid,
+    type: "invoice",
+  });
+
+  await supabase
+    .from("sales_invoices")
+    .update({ converted_to_invoice_id: newInvoice.id })
+    .eq("id", quotationId);
+
+  return newInvoice;
 }

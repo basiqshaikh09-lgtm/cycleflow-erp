@@ -8,6 +8,7 @@ export interface CustomerInput {
   address?: string;
   gst?: string;
   credit_limit?: number;
+  pricing_tier?: string;
   notes?: string;
 }
 

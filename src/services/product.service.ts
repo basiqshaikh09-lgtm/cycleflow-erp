@@ -10,6 +10,7 @@ export interface ProductInput {
   hsn?: string;
   purchase_price: number;
   selling_price: number;
+  dealer_price?: number;
   mrp?: number;
   stock: number;
   min_stock: number;

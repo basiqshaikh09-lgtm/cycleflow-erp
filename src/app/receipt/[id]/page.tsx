@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { numberToWordsINR } from "@/lib/number-to-words";
+import { createAdminClient } from "@/lib/supabase/admin";
 import PrintButton from "./print-button";
+import WhatsAppShareButton from "./whatsapp-share-button";
+import { numberToWordsINR } from "@/lib/number-to-words";
 
 export default async function ReceiptPage({
   params,
@@ -9,7 +10,7 @@ export default async function ReceiptPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: invoice } = await supabase
     .from("sales_invoices")
@@ -33,18 +34,20 @@ export default async function ReceiptPage({
   const enrichedLines = lines.map((item: any) => {
     const lineTotal = Number(item.total);
     const lineTaxShare = subtotal > 0 ? (lineTotal / subtotal) * totalTax : 0;
-    return {
-      ...item,
-      cgst: lineTaxShare / 2,
-      sgst: lineTaxShare / 2,
-    };
+    return { ...item, cgst: lineTaxShare / 2, sgst: lineTaxShare / 2 };
   });
 
   return (
     <div className="min-h-screen bg-slate-100 py-8 print:bg-white print:py-0">
       <div className="max-w-3xl mx-auto">
-        <div className="mb-4 print:hidden">
+        <div className="mb-4 print:hidden flex gap-2 justify-center">
           <PrintButton />
+          <WhatsAppShareButton
+            customerPhone={invoice.customers?.phone}
+            invoiceNumber={invoice.invoice_number}
+            total={Number(invoice.total)}
+            shopName={invoice.organizations?.name ?? "CycleFlow ERP"}
+          />
         </div>
 
         <div className="bg-white border-2 border-black print:border p-6 text-sm">
@@ -57,9 +60,7 @@ export default async function ReceiptPage({
               <p className="font-bold">{invoice.organizations?.name}</p>
               <p>{invoice.organizations?.address}</p>
               <p>Ph: {invoice.organizations?.phone}</p>
-              {invoice.organizations?.gst_number && (
-                <p>GSTIN: {invoice.organizations.gst_number}</p>
-              )}
+              {invoice.organizations?.gst_number && <p>GSTIN: {invoice.organizations.gst_number}</p>}
             </div>
             <div className="text-right">
               <p>Invoice No: <span className="font-semibold">{invoice.invoice_number}</span></p>
@@ -97,57 +98,31 @@ export default async function ReceiptPage({
                     {item.products?.name}
                     <div className="text-xs text-slate-500">{item.products?.sku}</div>
                   </td>
-                  <td className="border border-black p-1 text-center">
-                    {item.products?.hsn ?? "-"}
-                  </td>
+                  <td className="border border-black p-1 text-center">{item.products?.hsn ?? "-"}</td>
                   <td className="border border-black p-1 text-center">{item.quantity}</td>
-                  <td className="border border-black p-1 text-right">
-                    {Number(item.unit_price).toFixed(2)}
-                  </td>
-                  <td className="border border-black p-1 text-right">
-                    {item.cgst.toFixed(2)}
-                  </td>
-                  <td className="border border-black p-1 text-right">
-                    {item.sgst.toFixed(2)}
-                  </td>
-                  <td className="border border-black p-1 text-right">
-                    {Number(item.total).toFixed(2)}
-                  </td>
+                  <td className="border border-black p-1 text-right">{Number(item.unit_price).toFixed(2)}</td>
+                  <td className="border border-black p-1 text-right">{item.cgst.toFixed(2)}</td>
+                  <td className="border border-black p-1 text-right">{item.sgst.toFixed(2)}</td>
+                  <td className="border border-black p-1 text-right">{Number(item.total).toFixed(2)}</td>
                 </tr>
               ))}
               <tr className="border-2 border-black font-semibold">
-                <td className="border border-black p-1" colSpan={7}>
-                  Subtotal
-                </td>
-                <td className="border border-black p-1 text-right">
-                  {subtotal.toFixed(2)}
-                </td>
+                <td className="border border-black p-1" colSpan={7}>Subtotal</td>
+                <td className="border border-black p-1 text-right">{subtotal.toFixed(2)}</td>
               </tr>
               {Number(invoice.discount) > 0 && (
                 <tr className="border border-black">
-                  <td className="border border-black p-1" colSpan={7}>
-                    Discount
-                  </td>
-                  <td className="border border-black p-1 text-right">
-                    -{Number(invoice.discount).toFixed(2)}
-                  </td>
+                  <td className="border border-black p-1" colSpan={7}>Discount</td>
+                  <td className="border border-black p-1 text-right">-{Number(invoice.discount).toFixed(2)}</td>
                 </tr>
               )}
               <tr className="border border-black">
-                <td className="border border-black p-1" colSpan={7}>
-                  Total Tax (CGST + SGST)
-                </td>
-                <td className="border border-black p-1 text-right">
-                  {totalTax.toFixed(2)}
-                </td>
+                <td className="border border-black p-1" colSpan={7}>Total Tax (CGST + SGST)</td>
+                <td className="border border-black p-1 text-right">{totalTax.toFixed(2)}</td>
               </tr>
               <tr className="border-2 border-black font-bold text-base">
-                <td className="border border-black p-1" colSpan={7}>
-                  Grand Total
-                </td>
-                <td className="border border-black p-1 text-right">
-                  ₹{Number(invoice.total).toFixed(2)}
-                </td>
+                <td className="border border-black p-1" colSpan={7}>Grand Total</td>
+                <td className="border border-black p-1 text-right">₹{Number(invoice.total).toFixed(2)}</td>
               </tr>
             </tbody>
           </table>
@@ -161,9 +136,7 @@ export default async function ReceiptPage({
             <div>
               <p>Amount Paid: ₹{Number(invoice.amount_paid).toFixed(2)}</p>
               {Number(invoice.amount_due) > 0 && (
-                <p className="font-semibold">
-                  Balance Due: ₹{Number(invoice.amount_due).toFixed(2)}
-                </p>
+                <p className="font-semibold">Balance Due: ₹{Number(invoice.amount_due).toFixed(2)}</p>
               )}
             </div>
           </div>

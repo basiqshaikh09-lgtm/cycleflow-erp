@@ -17,22 +17,14 @@ export default function AddCustomerPage() {
 
     const form = new FormData(e.currentTarget);
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
+    const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
       toast.error("Please login first.");
       setLoading(false);
       return;
     }
 
-    const { data: org } = await supabase
-      .from("organizations")
-      .select("id")
-      .eq("owner_id", user.id)
-      .maybeSingle();
-
+    const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
     if (!org) {
       toast.error("No organization found.");
       setLoading(false);
@@ -46,9 +38,8 @@ export default function AddCustomerPage() {
       phone: (form.get("phone") as string) || undefined,
       address: (form.get("address") as string) || undefined,
       gst: (form.get("gst") as string) || undefined,
-      credit_limit: form.get("credit_limit")
-        ? Number(form.get("credit_limit"))
-        : undefined,
+      credit_limit: form.get("credit_limit") ? Number(form.get("credit_limit")) : undefined,
+      pricing_tier: form.get("pricing_tier") as string,
       notes: (form.get("notes") as string) || undefined,
     });
 
@@ -78,13 +69,15 @@ export default function AddCustomerPage() {
         <input name="address" placeholder="Address (optional)" className="w-full border rounded-lg p-3" />
         <input name="gst" placeholder="GST Number (optional)" className="w-full border rounded-lg p-3" />
         <input name="credit_limit" type="number" step="0.01" placeholder="Credit Limit (optional)" className="w-full border rounded-lg p-3" />
+
+        <select name="pricing_tier" defaultValue="retail" className="w-full border rounded-lg p-3">
+          <option value="retail">Retail (standard pricing)</option>
+          <option value="dealer">Dealer (wholesale pricing)</option>
+        </select>
+
         <textarea name="notes" placeholder="Notes (optional)" className="w-full border rounded-lg p-3" />
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-black text-white rounded-lg p-3 font-medium"
-        >
+        <button type="submit" disabled={loading} className="w-full bg-black text-white rounded-lg p-3 font-medium">
           {loading ? "Saving..." : "Save Customer"}
         </button>
       </form>
