@@ -45,12 +45,14 @@ export default async function ReportsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Reports & Analytics</h1>
-          <p className="text-slate-500">Sales performance over the last 30 days.</p>
+          <h1 className="text-2xl md:text-3xl font-bold">Reports & Analytics</h1>
+          <p className="text-slate-500 text-sm md:text-base">
+            Sales performance over the last 30 days.
+          </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link href="/reports/profit-loss" className="border rounded-lg px-4 py-2 text-sm font-medium">
             Profit &amp; Loss
           </Link>
@@ -59,6 +61,12 @@ export default async function ReportsPage() {
           </Link>
           <Link href="/reports/balance-sheet" className="border rounded-lg px-4 py-2 text-sm font-medium">
             Balance Sheet
+          </Link>
+          <Link href="/reports/gst" className="border rounded-lg px-4 py-2 text-sm font-medium">
+            GST Summary
+          </Link>
+          <Link href="/reports/tally-export" className="border rounded-lg px-4 py-2 text-sm font-medium">
+            Export to Tally
           </Link>
         </div>
       </div>
