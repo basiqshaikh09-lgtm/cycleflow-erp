@@ -19,22 +19,14 @@ export default function AddProductPage() {
 
     const form = new FormData(e.currentTarget);
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
+    const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
       toast.error("Please login first.");
       setLoading(false);
       return;
     }
 
-    const { data: org } = await supabase
-      .from("organizations")
-      .select("id")
-      .eq("owner_id", user.id)
-      .maybeSingle();
-
+    const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
     if (!org) {
       toast.error("No organization found.");
       setLoading(false);
@@ -51,8 +43,10 @@ export default function AddProductPage() {
       category: form.get("category") as string,
       brand: (form.get("brand") as string) || undefined,
       hsn: (form.get("hsn") as string) || undefined,
+      bin_location: (form.get("bin_location") as string) || undefined,
       purchase_price: Number(form.get("purchase_price")),
       selling_price: Number(form.get("selling_price")),
+      dealer_price: form.get("dealer_price") ? Number(form.get("dealer_price")) : undefined,
       mrp: form.get("mrp") ? Number(form.get("mrp")) : undefined,
       stock: 0,
       min_stock: Number(form.get("min_stock")) || 0,
@@ -103,12 +97,14 @@ export default function AddProductPage() {
 
         <input name="brand" placeholder="Brand (optional)" className="w-full border rounded-lg p-3" />
         <input name="hsn" placeholder="HSN Code (optional)" className="w-full border rounded-lg p-3" />
+        <input name="bin_location" placeholder="Bin / Rack Location (optional, e.g. Rack 3B)" className="w-full border rounded-lg p-3" />
 
         <div className="grid grid-cols-2 gap-4">
           <input name="purchase_price" type="number" step="0.01" placeholder="Purchase Price" required className="border rounded-lg p-3" />
-          <input name="selling_price" type="number" step="0.01" placeholder="Selling Price" required className="border rounded-lg p-3" />
+          <input name="selling_price" type="number" step="0.01" placeholder="Selling Price (Retail)" required className="border rounded-lg p-3" />
         </div>
 
+        <input name="dealer_price" type="number" step="0.01" placeholder="Dealer Price (optional)" className="w-full border rounded-lg p-3" />
         <input name="mrp" type="number" step="0.01" placeholder="MRP (optional)" className="w-full border rounded-lg p-3" />
 
         <div className="grid grid-cols-2 gap-4">

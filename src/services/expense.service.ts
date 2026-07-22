@@ -7,6 +7,7 @@ export interface ExpenseInput {
   description?: string;
   expense_date: string;
   payment_method?: string;
+  created_by?: string;
 }
 
 export async function createExpense(data: ExpenseInput) {
@@ -14,10 +15,7 @@ export async function createExpense(data: ExpenseInput) {
   return await supabase.from("expenses").insert(data).select().single();
 }
 
-export async function getOrCreateCategory(
-  organizationId: string,
-  name: string
-) {
+export async function getOrCreateCategory(organizationId: string, name: string) {
   const supabase = createClient();
 
   const { data: existing } = await supabase

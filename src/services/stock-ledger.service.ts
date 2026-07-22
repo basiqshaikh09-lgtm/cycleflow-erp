@@ -4,14 +4,13 @@ interface StockMovementInput {
   organizationId: string;
   productId: string;
   warehouseId: string;
-  type: string; // 'opening' | 'purchase' | 'sale' | 'adjustment' | 'damaged' | 'found' | 'transfer_in' | 'transfer_out'
-  quantity: number; // positive = stock in, negative = stock out
+  type: string;
+  quantity: number;
   notes?: string;
   referenceType?: string;
   referenceId?: string;
 }
 
-// Records a stock movement AND keeps products.stock in sync.
 export async function recordStockMovement(
   supabase: SupabaseClient,
   input: StockMovementInput
@@ -26,6 +25,8 @@ export async function recordStockMovement(
 
   const newBalance = (product.stock ?? 0) + input.quantity;
 
+  const { data: { user } } = await supabase.auth.getUser();
+
   const { error: ledgerError } = await supabase.from("stock_ledger").insert({
     organization_id: input.organizationId,
     product_id: input.productId,
@@ -36,6 +37,7 @@ export async function recordStockMovement(
     notes: input.notes,
     reference_type: input.referenceType,
     reference_id: input.referenceId,
+    created_by: user?.id ?? null,
   });
 
   if (ledgerError) throw ledgerError;

@@ -8,6 +8,7 @@ export interface ProductInput {
   category: string;
   brand?: string;
   hsn?: string;
+  bin_location?: string;
   purchase_price: number;
   selling_price: number;
   dealer_price?: number;

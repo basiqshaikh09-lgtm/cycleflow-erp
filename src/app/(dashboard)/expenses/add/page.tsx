@@ -7,14 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { createExpense, getOrCreateCategory } from "@/services/expense.service";
 import { postExpenseEntry } from "@/services/accounting.service";
 
-const CATEGORY_OPTIONS = [
-  "Fuel",
-  "Electricity",
-  "Rent",
-  "Salary",
-  "Maintenance",
-  "Miscellaneous",
-];
+const CATEGORY_OPTIONS = ["Fuel", "Electricity", "Rent", "Salary", "Maintenance", "Miscellaneous"];
 
 export default function AddExpensePage() {
   const router = useRouter();
@@ -27,22 +20,14 @@ export default function AddExpensePage() {
 
     const form = new FormData(e.currentTarget);
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
+    const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
       toast.error("Please login first.");
       setLoading(false);
       return;
     }
 
-    const { data: org } = await supabase
-      .from("organizations")
-      .select("id")
-      .eq("owner_id", user.id)
-      .maybeSingle();
-
+    const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
     if (!org) {
       toast.error("No organization found.");
       setLoading(false);
@@ -61,6 +46,7 @@ export default function AddExpensePage() {
         description: (form.get("description") as string) || undefined,
         expense_date: form.get("expense_date") as string,
         payment_method: (form.get("payment_method") as string) || undefined,
+        created_by: user.id,
       });
 
       if (error) throw error;
@@ -93,9 +79,7 @@ export default function AddExpensePage() {
       <form onSubmit={handleSubmit} className="bg-white rounded-2xl border p-8 space-y-4">
         <select name="category" required className="w-full border rounded-lg p-3">
           {CATEGORY_OPTIONS.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
+            <option key={c} value={c}>{c}</option>
           ))}
         </select>
 

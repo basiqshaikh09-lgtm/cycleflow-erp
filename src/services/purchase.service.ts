@@ -24,16 +24,15 @@ export async function createPurchaseInvoice(
   supabase: SupabaseClient,
   input: CreatePurchaseInput
 ) {
-  const subtotal = input.items.reduce(
-    (sum, item) => sum + item.quantity * item.unit_cost,
-    0
-  );
+  const subtotal = input.items.reduce((sum, item) => sum + item.quantity * item.unit_cost, 0);
   const afterDiscount = subtotal - input.discount;
   const tax = (afterDiscount * input.taxPercent) / 100;
   const total = afterDiscount + tax;
   const amountDue = total - input.amountPaid;
 
   const invoiceNumber = `PUR-${Date.now()}`;
+
+  const { data: { user } } = await supabase.auth.getUser();
 
   const { data: invoice, error: invoiceError } = await supabase
     .from("purchase_invoices")
@@ -49,6 +48,7 @@ export async function createPurchaseInvoice(
       amount_due: amountDue,
       payment_method: input.paymentMethod,
       notes: input.notes,
+      created_by: user?.id ?? null,
     })
     .select()
     .single();
@@ -63,16 +63,10 @@ export async function createPurchaseInvoice(
     total: item.quantity * item.unit_cost,
   }));
 
-  const { error: itemsError } = await supabase
-    .from("purchase_invoice_items")
-    .insert(itemRows);
-
+  const { error: itemsError } = await supabase.from("purchase_invoice_items").insert(itemRows);
   if (itemsError) throw itemsError;
 
-  const warehouse = await getOrCreateDefaultWarehouse(
-    supabase,
-    input.organizationId
-  );
+  const warehouse = await getOrCreateDefaultWarehouse(supabase, input.organizationId);
 
   for (const item of input.items) {
     await recordStockMovement(supabase, {
@@ -87,30 +81,14 @@ export async function createPurchaseInvoice(
   }
 
   if (input.supplierId && amountDue > 0) {
-    const { data: supplier } = await supabase
-      .from("suppliers")
-      .select("outstanding_amount")
-      .eq("id", input.supplierId)
-      .single();
-
+    const { data: supplier } = await supabase.from("suppliers").select("outstanding_amount").eq("id", input.supplierId).single();
     if (supplier) {
-      await supabase
-        .from("suppliers")
-        .update({
-          outstanding_amount: (supplier.outstanding_amount ?? 0) + amountDue,
-        })
-        .eq("id", input.supplierId);
+      await supabase.from("suppliers").update({ outstanding_amount: (supplier.outstanding_amount ?? 0) + amountDue }).eq("id", input.supplierId);
     }
   }
 
   try {
-    await postPurchaseEntry(
-      supabase,
-      input.organizationId,
-      invoice.id,
-      total,
-      input.amountPaid
-    );
+    await postPurchaseEntry(supabase, input.organizationId, invoice.id, total, input.amountPaid);
   } catch (err) {
     console.error("Accounting entry failed for purchase:", err);
   }

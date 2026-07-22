@@ -16,6 +16,8 @@ export async function createRepairTicket(
   supabase: SupabaseClient,
   input: CreateRepairInput
 ) {
+  const { data: { user } } = await supabase.auth.getUser();
+
   const { data: ticket, error } = await supabase
     .from("repair_tickets")
     .insert({
@@ -27,6 +29,7 @@ export async function createRepairTicket(
       estimated_cost: input.estimatedCost,
       labor_cost: input.laborCost,
       status: "received",
+      created_by: user?.id ?? null,
     })
     .select()
     .single();
@@ -61,10 +64,7 @@ export async function addRepairPart(
 
   if (partError) throw partError;
 
-  const warehouse = await getOrCreateDefaultWarehouse(
-    supabase,
-    input.organizationId
-  );
+  const warehouse = await getOrCreateDefaultWarehouse(supabase, input.organizationId);
 
   await recordStockMovement(supabase, {
     organizationId: input.organizationId,
@@ -76,20 +76,9 @@ export async function addRepairPart(
     referenceId: input.repairId,
   });
 
-  const { data: ticket } = await supabase
-    .from("repair_tickets")
-    .select("actual_cost")
-    .eq("id", input.repairId)
-    .single();
-
+  const { data: ticket } = await supabase.from("repair_tickets").select("actual_cost").eq("id", input.repairId).single();
   if (ticket) {
-    await supabase
-      .from("repair_tickets")
-      .update({
-        actual_cost:
-          (ticket.actual_cost ?? 0) + input.quantity * input.cost,
-      })
-      .eq("id", input.repairId);
+    await supabase.from("repair_tickets").update({ actual_cost: (ticket.actual_cost ?? 0) + input.quantity * input.cost }).eq("id", input.repairId);
   }
 }
 
@@ -97,16 +86,8 @@ export async function updateRepairStatus(
   supabase: SupabaseClient,
   input: { repairId: string; status: string; note?: string }
 ) {
-  const { error } = await supabase
-    .from("repair_tickets")
-    .update({ status: input.status })
-    .eq("id", input.repairId);
-
+  const { error } = await supabase.from("repair_tickets").update({ status: input.status }).eq("id", input.repairId);
   if (error) throw error;
 
-  await supabase.from("repair_status_logs").insert({
-    repair_id: input.repairId,
-    status: input.status,
-    note: input.note,
-  });
+  await supabase.from("repair_status_logs").insert({ repair_id: input.repairId, status: input.status, note: input.note });
 }

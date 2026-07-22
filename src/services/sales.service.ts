@@ -29,10 +29,7 @@ export async function createSalesInvoice(
   const type = input.type ?? "invoice";
   const isDocumentOnly = type !== "invoice";
 
-  const subtotal = input.items.reduce(
-    (sum, item) => sum + item.quantity * item.unit_price,
-    0
-  );
+  const subtotal = input.items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
   const afterDiscount = subtotal - input.discount;
   const tax = (afterDiscount * input.taxPercent) / 100;
   const total = afterDiscount + tax;
@@ -41,6 +38,8 @@ export async function createSalesInvoice(
 
   const prefix = type === "quotation" ? "QUO" : type === "sales_order" ? "SO" : "INV";
   const invoiceNumber = `${prefix}-${Date.now()}`;
+
+  const { data: { user } } = await supabase.auth.getUser();
 
   const { data: invoice, error: invoiceError } = await supabase
     .from("sales_invoices")
@@ -58,6 +57,7 @@ export async function createSalesInvoice(
       amount_due: isDocumentOnly ? 0 : amountDue,
       payment_method: isDocumentOnly ? null : input.paymentMethod,
       notes: input.notes,
+      created_by: user?.id ?? null,
     })
     .select()
     .single();
@@ -72,23 +72,14 @@ export async function createSalesInvoice(
     total: item.quantity * item.unit_price,
   }));
 
-  const { error: itemsError } = await supabase
-    .from("sales_invoice_items")
-    .insert(itemRows);
-
+  const { error: itemsError } = await supabase.from("sales_invoice_items").insert(itemRows);
   if (itemsError) throw itemsError;
 
-  // Quotations and Sales Orders don't touch stock or accounting —
-  // only real invoices do.
   if (isDocumentOnly) {
     return invoice;
   }
 
-  const warehouse = await getOrCreateDefaultWarehouse(
-    supabase,
-    input.organizationId
-  );
-
+  const warehouse = await getOrCreateDefaultWarehouse(supabase, input.organizationId);
   let costOfGoods = 0;
 
   for (const item of input.items) {
@@ -102,43 +93,19 @@ export async function createSalesInvoice(
       referenceId: invoice.id,
     });
 
-    const { data: product } = await supabase
-      .from("products")
-      .select("purchase_price")
-      .eq("id", item.product_id)
-      .single();
-
-    if (product) {
-      costOfGoods += item.quantity * Number(product.purchase_price);
-    }
+    const { data: product } = await supabase.from("products").select("purchase_price").eq("id", item.product_id).single();
+    if (product) costOfGoods += item.quantity * Number(product.purchase_price);
   }
 
   if (input.customerId && amountDue > 0) {
-    const { data: customer } = await supabase
-      .from("customers")
-      .select("pending_amount")
-      .eq("id", input.customerId)
-      .single();
-
+    const { data: customer } = await supabase.from("customers").select("pending_amount").eq("id", input.customerId).single();
     if (customer) {
-      await supabase
-        .from("customers")
-        .update({
-          pending_amount: (customer.pending_amount ?? 0) + amountDue,
-        })
-        .eq("id", input.customerId);
+      await supabase.from("customers").update({ pending_amount: (customer.pending_amount ?? 0) + amountDue }).eq("id", input.customerId);
     }
   }
 
   try {
-    await postSaleEntry(
-      supabase,
-      input.organizationId,
-      invoice.id,
-      total,
-      amountPaid,
-      costOfGoods
-    );
+    await postSaleEntry(supabase, input.organizationId, invoice.id, total, amountPaid, costOfGoods);
   } catch (err) {
     console.error("Accounting entry failed for sale:", err);
   }
@@ -152,16 +119,9 @@ export async function convertQuotationToInvoice(
   paymentMethod: string,
   amountPaid: number
 ) {
-  const { data: quotation, error: fetchError } = await supabase
-    .from("sales_invoices")
-    .select("*")
-    .eq("id", quotationId)
-    .single();
-
+  const { data: quotation, error: fetchError } = await supabase.from("sales_invoices").select("*").eq("id", quotationId).single();
   if (fetchError || !quotation) throw fetchError ?? new Error("Quotation not found");
-  if (quotation.converted_to_invoice_id) {
-    throw new Error("This document has already been converted.");
-  }
+  if (quotation.converted_to_invoice_id) throw new Error("This document has already been converted.");
 
   const { data: items, error: itemsFetchError } = await supabase
     .from("sales_invoice_items")
@@ -177,11 +137,7 @@ export async function convertQuotationToInvoice(
   const newInvoice = await createSalesInvoice(supabase, {
     organizationId: quotation.organization_id,
     customerId: quotation.customer_id ?? undefined,
-    items: items.map((i) => ({
-      product_id: i.product_id,
-      quantity: i.quantity,
-      unit_price: Number(i.unit_price),
-    })),
+    items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity, unit_price: Number(i.unit_price) })),
     discount: Number(quotation.discount),
     taxPercent,
     paymentMethod,
@@ -189,10 +145,7 @@ export async function convertQuotationToInvoice(
     type: "invoice",
   });
 
-  await supabase
-    .from("sales_invoices")
-    .update({ converted_to_invoice_id: newInvoice.id })
-    .eq("id", quotationId);
+  await supabase.from("sales_invoices").update({ converted_to_invoice_id: newInvoice.id }).eq("id", quotationId);
 
   return newInvoice;
 }
