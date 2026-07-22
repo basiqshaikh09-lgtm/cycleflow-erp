@@ -46,7 +46,6 @@ export default async function ReceiptPage({
             customerPhone={invoice.customers?.phone}
             invoiceNumber={invoice.invoice_number}
             total={Number(invoice.total)}
-            shopName={invoice.organizations?.name ?? "CycleFlow ERP"}
           />
         </div>
 
