@@ -20,12 +20,14 @@ export default async function PurchasesPage() {
           </p>
         </div>
 
-        <Link
-          href="/purchases/add"
-          className="bg-black text-white rounded-lg px-4 py-2 text-sm font-medium text-center"
-        >
-          + New Purchase
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/purchases/orders" className="border rounded-lg px-4 py-2 text-sm font-medium text-center">
+            Purchase Orders
+          </Link>
+          <Link href="/purchases/add" className="bg-black text-white rounded-lg px-4 py-2 text-sm font-medium text-center">
+            + New Purchase
+          </Link>
+        </div>
       </div>
 
       <div className="rounded-2xl border bg-white">
@@ -49,22 +51,14 @@ export default async function PurchasesPage() {
               <tbody>
                 {invoices.map((inv: any) => (
                   <tr key={inv.id} className="border-t">
-                    <td className="p-4 font-medium whitespace-nowrap">
-                      {inv.invoice_number}
-                    </td>
-                    <td className="p-4 whitespace-nowrap">
-                      {inv.suppliers?.name ?? "—"}
-                    </td>
-                    <td className="p-4 whitespace-nowrap">
-                      {new Date(inv.created_at).toLocaleDateString()}
-                    </td>
+                    <td className="p-4 font-medium whitespace-nowrap">{inv.invoice_number}</td>
+                    <td className="p-4 whitespace-nowrap">{inv.suppliers?.name ?? "—"}</td>
+                    <td className="p-4 whitespace-nowrap">{new Date(inv.created_at).toLocaleDateString()}</td>
                     <td className="p-4 whitespace-nowrap">₹{inv.total}</td>
                     <td className="p-4 whitespace-nowrap">₹{inv.amount_paid}</td>
                     <td className="p-4 whitespace-nowrap">
                       {inv.amount_due > 0 ? (
-                        <span className="text-red-600 font-medium">
-                          ₹{inv.amount_due}
-                        </span>
+                        <span className="text-red-600 font-medium">₹{inv.amount_due}</span>
                       ) : (
                         "₹0"
                       )}
