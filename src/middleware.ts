@@ -40,31 +40,24 @@ export async function middleware(request: NextRequest) {
     return supabaseResponse;
   }
 
+  // Not logged in, trying to reach a protected page -> send to login
   if (!user && !isPublicPath) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
   }
 
+  // Logged in, but visiting login/signup -> skip straight to dashboard
   if (user && isPublicPath) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     return NextResponse.redirect(url);
   }
 
-  if (user && path !== "/onboarding" && !isPublicPath) {
-    const { data: membership } = await supabase
-      .from("org_members")
-      .select("organization_id")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    if (!membership) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/onboarding";
-      return NextResponse.redirect(url);
-    }
-  }
+  // Note: the "does this user have an organization" check now happens
+  // only inside getCurrentOrg() on each protected page (it already
+  // redirects to /onboarding if missing) — removing that same check
+  // from here saves one database round-trip on every single navigation.
 
   return supabaseResponse;
 }

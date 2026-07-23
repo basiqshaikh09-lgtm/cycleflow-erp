@@ -1,43 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
 import { navigation } from "@/constants/navigation";
-import { createClient } from "@/lib/supabase/client";
 
 export default function Sidebar({
   mobileOpen,
   onClose,
+  orgName,
 }: {
   mobileOpen: boolean;
   onClose: () => void;
+  orgName: string | null;
 }) {
   const pathname = usePathname();
-  const supabase = createClient();
-  const [orgName, setOrgName] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function loadOrgName() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { data: membership } = await supabase
-        .from("org_members")
-        .select("organizations(name)")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      const name = (membership?.organizations as any)?.name;
-      if (name) setOrgName(name);
-    }
-    loadOrgName();
-  }, []);
-
-  // Close the mobile menu automatically whenever the route changes
   useEffect(() => {
     onClose();
   }, [pathname]);
@@ -83,18 +62,13 @@ export default function Sidebar({
 
   return (
     <>
-      {/* Desktop: always visible, static */}
       <aside className="hidden md:flex w-72 min-h-screen bg-slate-900 text-white flex-col">
         {sidebarContent}
       </aside>
 
-      {/* Mobile: slide-in overlay */}
       {mobileOpen && (
         <div className="md:hidden fixed inset-0 z-40 flex">
-          <div
-            className="fixed inset-0 bg-black/50"
-            onClick={onClose}
-          />
+          <div className="fixed inset-0 bg-black/50" onClick={onClose} />
           <aside className="relative w-72 min-h-screen bg-slate-900 text-white flex flex-col z-50">
             {sidebarContent}
           </aside>

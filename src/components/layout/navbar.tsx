@@ -1,36 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, LogOut, User, Menu, Search } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 
-export default function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
+export default function Navbar({
+  onMenuClick,
+  orgName,
+}: {
+  onMenuClick: () => void;
+  orgName: string | null;
+}) {
   const router = useRouter();
   const supabase = createClient();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [orgName, setOrgName] = useState("CycleFlow ERP");
   const [searchTerm, setSearchTerm] = useState("");
-
-  useEffect(() => {
-    async function loadOrgName() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { data: membership } = await supabase
-        .from("org_members")
-        .select("organizations(name)")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      const name = (membership?.organizations as any)?.name;
-      if (name) setOrgName(name);
-    }
-    loadOrgName();
-  }, []);
 
   async function handleSignOut() {
     await supabase.auth.signOut();
@@ -56,16 +42,13 @@ export default function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
           <Menu size={22} />
         </button>
         <h2 className="font-semibold text-lg md:text-xl truncate hidden sm:block">
-          {orgName}
+          {orgName ?? "CycleFlow ERP"}
         </h2>
       </div>
 
       <form onSubmit={handleSearchSubmit} className="flex-1 max-w-md hidden md:block">
         <div className="relative">
-          <Search
-            size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-          />
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Sidebar from "./sidebar";
 import Navbar from "./navbar";
+import { createClient } from "@/lib/supabase/client";
 
 export default function DashboardShell({
   children,
@@ -10,16 +11,38 @@ export default function DashboardShell({
   children: React.ReactNode;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [orgName, setOrgName] = useState<string | null>(null);
+  const supabase = createClient();
+
+  useEffect(() => {
+    async function loadOrgName() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data: membership } = await supabase
+        .from("org_members")
+        .select("organizations(name)")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      const name = (membership?.organizations as any)?.name;
+      if (name) setOrgName(name);
+    }
+    loadOrgName();
+  }, []);
 
   return (
     <div className="flex">
       <Sidebar
         mobileOpen={mobileOpen}
         onClose={() => setMobileOpen(false)}
+        orgName={orgName}
       />
 
       <div className="flex-1 bg-gray-100 min-h-screen w-full">
-        <Navbar onMenuClick={() => setMobileOpen(true)} />
+        <Navbar onMenuClick={() => setMobileOpen(true)} orgName={orgName} />
 
         <main className="p-4 md:p-8">{children}</main>
       </div>
