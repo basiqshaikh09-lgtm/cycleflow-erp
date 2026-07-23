@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Trash2, Tag } from "lucide-react";
+import { Trash2, Tag, Pencil } from "lucide-react";
 import ConfirmDialog from "@/components/confirm-dialog";
 import { deleteProduct } from "@/services/product.service";
 
@@ -30,11 +30,10 @@ export default function ProductRowActions({
 
   return (
     <div className="flex items-center gap-3">
-      <Link
-        href={`/products/${productId}/label`}
-        className="text-slate-500 hover:text-black"
-        title="Print label"
-      >
+      <Link href={`/products/${productId}/edit`} className="text-slate-500 hover:text-black" title="Edit">
+        <Pencil size={16} />
+      </Link>
+      <Link href={`/products/${productId}/label`} className="text-slate-500 hover:text-black" title="Print label">
         <Tag size={16} />
       </Link>
       <ConfirmDialog
