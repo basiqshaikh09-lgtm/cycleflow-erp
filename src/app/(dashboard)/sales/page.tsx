@@ -1,15 +1,28 @@
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
 
-export default async function SalesPage() {
-  const { supabase, org } = await getCurrentOrg();
+const PAGE_SIZE = 20;
 
-  const { data: invoices } = await supabase
+export default async function SalesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { supabase, org } = await getCurrentOrg();
+  const params = await searchParams;
+  const page = Math.max(1, Number(params.page ?? "1"));
+  const from = (page - 1) * PAGE_SIZE;
+  const to = from + PAGE_SIZE - 1;
+
+  const { data: invoices, count } = await supabase
     .from("sales_invoices")
-    .select("*, customers(name)")
+    .select("*, customers(name)", { count: "exact" })
     .eq("organization_id", org.id)
     .eq("type", "invoice")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .range(from, to);
+
+  const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
 
   return (
     <div className="space-y-6">
@@ -17,7 +30,7 @@ export default async function SalesPage() {
         <div>
           <h1 className="text-2xl md:text-3xl font-bold">Sales</h1>
           <p className="text-slate-500 text-sm md:text-base">
-            All invoices for your organization.
+            {count ?? 0} total invoices.
           </p>
         </div>
 
@@ -80,6 +93,24 @@ export default async function SalesPage() {
           </div>
         )}
       </div>
+
+      {totalPages > 1 && (
+        <div className="flex justify-center gap-2">
+          {page > 1 && (
+            <Link href={`/sales?page=${page - 1}`} className="border rounded-lg px-4 py-2 text-sm">
+              Previous
+            </Link>
+          )}
+          <span className="px-4 py-2 text-sm text-slate-500">
+            Page {page} of {totalPages}
+          </span>
+          {page < totalPages && (
+            <Link href={`/sales?page=${page + 1}`} className="border rounded-lg px-4 py-2 text-sm">
+              Next
+            </Link>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, LogOut, User, Menu, Search } from "lucide-react";
+import { LogOut, User, Menu, Search } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import NotificationsBell from "./notifications-bell";
 
 export default function Navbar({
   onMenuClick,
@@ -35,15 +36,10 @@ export default function Navbar({
   return (
     <header className="h-16 bg-white shadow px-4 md:px-8 flex items-center justify-between relative gap-4">
       <div className="flex items-center gap-3 min-w-0">
-        <button
-          onClick={onMenuClick}
-          className="md:hidden text-slate-600 hover:text-black flex-shrink-0"
-        >
+        <button onClick={onMenuClick} className="md:hidden text-slate-600 hover:text-black flex-shrink-0">
           <Menu size={22} />
         </button>
-        <h2 className="font-semibold text-lg md:text-xl truncate hidden sm:block">
-          {orgName ?? "CycleFlow ERP"}
-        </h2>
+        <h2 className="font-semibold text-lg md:text-xl truncate hidden sm:block">{orgName ?? "CycleFlow ERP"}</h2>
       </div>
 
       <form onSubmit={handleSearchSubmit} className="flex-1 max-w-md hidden md:block">
@@ -59,15 +55,10 @@ export default function Navbar({
       </form>
 
       <div className="flex items-center gap-5 flex-shrink-0">
-        <button className="relative text-slate-600 hover:text-black">
-          <Bell size={22} />
-        </button>
+        <NotificationsBell />
 
         <div className="relative">
-          <button
-            onClick={() => setMenuOpen((v) => !v)}
-            className="flex items-center gap-2 text-slate-600 hover:text-black"
-          >
+          <button onClick={() => setMenuOpen((v) => !v)} className="flex items-center gap-2 text-slate-600 hover:text-black">
             <div className="bg-slate-200 rounded-full p-1.5">
               <User size={18} />
             </div>
@@ -77,10 +68,7 @@ export default function Navbar({
             <>
               <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
               <div className="absolute right-0 top-12 bg-white border rounded-xl shadow-lg py-2 w-44 z-20">
-                <button
-                  onClick={handleSignOut}
-                  className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-slate-50"
-                >
+                <button onClick={handleSignOut} className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-slate-50">
                   <LogOut size={16} />
                   Sign Out
                 </button>

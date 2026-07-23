@@ -62,6 +62,9 @@ export default async function ReportsPage() {
           <Link href="/reports/balance-sheet" className="border rounded-lg px-4 py-2 text-sm font-medium">
             Balance Sheet
           </Link>
+          <Link href="/reports/cash-book" className="border rounded-lg px-4 py-2 text-sm font-medium">
+            Cash Book
+          </Link>
           <Link href="/reports/gst" className="border rounded-lg px-4 py-2 text-sm font-medium">
             GST Summary
           </Link>

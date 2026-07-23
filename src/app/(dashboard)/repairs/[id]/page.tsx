@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { createElement } from "react";
 import { getCurrentOrg } from "@/lib/get-current-org";
 import RepairActions from "./repair-actions";
 
@@ -16,7 +17,6 @@ export default async function RepairDetailPage({
     .eq("id", id)
     .eq("organization_id", org.id)
     .single();
-
 
   if (!ticket) {
     notFound();
@@ -41,13 +41,27 @@ export default async function RepairDetailPage({
 
   const totalCost = (ticket.actual_cost ?? 0) + (ticket.labor_cost ?? 0);
 
+  const invoiceLink = createElement(
+    "a",
+    {
+      href: `/receipt/repair/${ticket.id}`,
+      target: "_blank",
+      rel: "noopener noreferrer",
+      className: "text-blue-600 text-sm font-medium",
+    },
+    "View Service Invoice"
+  );
+
   return (
     <div className="max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Repair Ticket</h1>
-        <p className="text-slate-500">
-          {ticket.customers?.name} • {ticket.customers?.phone}
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Repair Ticket</h1>
+          <p className="text-slate-500">
+            {ticket.customers?.name} • {ticket.customers?.phone}
+          </p>
+        </div>
+        {invoiceLink}
       </div>
 
       <div className="bg-white rounded-2xl border p-6 space-y-3">
@@ -76,6 +90,12 @@ export default async function RepairDetailPage({
             <span className="text-slate-500 block">Total Cost</span>
             <span className="font-semibold">₹{totalCost}</span>
           </div>
+          {ticket.warranty_days > 0 && (
+            <div>
+              <span className="text-slate-500 block">Warranty</span>
+              <span>{ticket.warranty_days} days</span>
+            </div>
+          )}
         </div>
         <div>
           <span className="text-slate-500 block text-sm">Problem</span>

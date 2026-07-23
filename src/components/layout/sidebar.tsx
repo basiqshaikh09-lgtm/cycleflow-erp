@@ -6,20 +6,29 @@ import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
 import { navigation } from "@/constants/navigation";
 
+const ADMIN_ONLY_TITLES = ["Team", "Settings"];
+
 export default function Sidebar({
   mobileOpen,
   onClose,
   orgName,
+  role,
 }: {
   mobileOpen: boolean;
   onClose: () => void;
   orgName: string | null;
+  role: string | null;
 }) {
   const pathname = usePathname();
 
   useEffect(() => {
     onClose();
   }, [pathname]);
+
+  const isAdmin = role === "owner" || role === "admin";
+  const visibleNav = navigation.filter(
+    (item) => !ADMIN_ONLY_TITLES.includes(item.title) || isAdmin
+  );
 
   const sidebarContent = (
     <>
@@ -35,7 +44,7 @@ export default function Sidebar({
 
       <nav className="flex-1 p-4 overflow-y-auto">
         <div className="space-y-2">
-          {navigation.map((item) => {
+          {visibleNav.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href;
             return (
@@ -65,7 +74,6 @@ export default function Sidebar({
       <aside className="hidden md:flex w-72 min-h-screen bg-slate-900 text-white flex-col">
         {sidebarContent}
       </aside>
-
       {mobileOpen && (
         <div className="md:hidden fixed inset-0 z-40 flex">
           <div className="fixed inset-0 bg-black/50" onClick={onClose} />

@@ -1,0 +1,79 @@
+import { notFound } from "next/navigation";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+export default async function RepairInvoicePage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const supabase = createAdminClient();
+
+  const { data: ticket } = await supabase
+    .from("repair_tickets")
+    .select("*, customers(name, phone, address), employees(name), organizations(name, address, phone)")
+    .eq("id", id)
+    .single();
+
+  if (!ticket) notFound();
+
+  const { data: parts } = await supabase
+    .from("repair_parts")
+    .select("*, products(name, sku)")
+    .eq("repair_id", id);
+
+  const warrantyUntil = ticket.warranty_days
+    ? new Date(new Date(ticket.created_at).getTime() + ticket.warranty_days * 86400000)
+    : null;
+
+  const total = Number(ticket.actual_cost ?? 0) + Number(ticket.labor_cost ?? 0);
+
+  return (
+    <div className="min-h-screen bg-slate-100 py-8 print:bg-white print:py-0 flex justify-center">
+      <div className="max-w-md w-full bg-white border-2 border-black p-6 text-sm">
+        <div className="text-center border-b-2 border-black pb-2 mb-2">
+          <h1 className="font-bold uppercase">Repair Service Invoice</h1>
+        </div>
+        <p className="font-bold">{ticket.organizations?.name}</p>
+        <p>{ticket.organizations?.address}</p>
+        <p>Ph: {ticket.organizations?.phone}</p>
+
+        <div className="border-t border-black my-2 pt-2">
+          <p>Customer: {ticket.customers?.name}</p>
+          <p>Phone: {ticket.customers?.phone}</p>
+          <p>Mechanic: {ticket.employees?.name ?? "Unassigned"}</p>
+          <p>Date: {new Date(ticket.created_at).toLocaleDateString()}</p>
+        </div>
+
+        <div className="border-t border-black my-2 pt-2">
+          <p className="font-semibold">Problem:</p>
+          <p>{ticket.problem}</p>
+        </div>
+
+        {parts && parts.length > 0 && (
+          <div className="border-t border-black my-2 pt-2">
+            <p className="font-semibold mb-1">Parts Used:</p>
+            {parts.map((p: any) => (
+              <div key={p.id} className="flex justify-between">
+                <span>{p.products?.name} x{p.quantity}</span>
+                <span>₹{p.cost}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="border-t border-black my-2 pt-2 space-y-1">
+          <div className="flex justify-between"><span>Parts Cost</span><span>₹{ticket.actual_cost}</span></div>
+          <div className="flex justify-between"><span>Labor Cost</span><span>₹{ticket.labor_cost}</span></div>
+          <div className="flex justify-between font-bold text-base"><span>Total</span><span>₹{total}</span></div>
+        </div>
+
+        {warrantyUntil && (
+          <div className="border-t border-black my-2 pt-2 text-xs text-slate-600">
+            Warranty valid until {warrantyUntil.toLocaleDateString()} ({ticket.warranty_days} days)
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

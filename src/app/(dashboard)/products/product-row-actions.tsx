@@ -10,20 +10,17 @@ import { deleteProduct } from "@/services/product.service";
 export default function ProductRowActions({
   productId,
   productName,
+  canDelete,
 }: {
   productId: string;
   productName: string;
+  canDelete: boolean;
 }) {
   const router = useRouter();
 
   async function handleDelete() {
     const { error } = await deleteProduct(productId);
-
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-
+    if (error) { toast.error(error.message); return; }
     toast.success(`${productName} deleted.`);
     router.refresh();
   }
@@ -36,17 +33,15 @@ export default function ProductRowActions({
       <Link href={`/products/${productId}/label`} className="text-slate-500 hover:text-black" title="Print label">
         <Tag size={16} />
       </Link>
-      <ConfirmDialog
-        trigger={
-          <button className="text-red-600 hover:text-red-800">
-            <Trash2 size={16} />
-          </button>
-        }
-        title="Delete this product?"
-        description={`This will permanently delete "${productName}". This can't be undone.`}
-        confirmLabel="Delete"
-        onConfirm={handleDelete}
-      />
+      {canDelete && (
+        <ConfirmDialog
+          trigger={<button className="text-red-600 hover:text-red-800"><Trash2 size={16} /></button>}
+          title="Delete this product?"
+          description={`This will permanently delete "${productName}". This can't be undone.`}
+          confirmLabel="Delete"
+          onConfirm={handleDelete}
+        />
+      )}
     </div>
   );
 }

@@ -3,14 +3,28 @@ import { getCurrentOrg } from "@/lib/get-current-org";
 import ProductRowActions from "./product-row-actions";
 import ExportButton from "./export-button";
 
-export default async function ProductsPage() {
-  const { supabase, org } = await getCurrentOrg();
+const PAGE_SIZE = 20;
 
-  const { data: products } = await supabase
+export default async function ProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { supabase, org, role } = await getCurrentOrg();
+  const params = await searchParams;
+  const page = Math.max(1, Number(params.page ?? "1"));
+  const from = (page - 1) * PAGE_SIZE;
+  const to = from + PAGE_SIZE - 1;
+
+  const { data: products, count } = await supabase
     .from("products")
-    .select("*")
+    .select("*", { count: "exact" })
     .eq("organization_id", org.id)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .range(from, to);
+
+  const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
+  const isAdmin = role === "owner" || role === "admin";
 
   return (
     <div className="space-y-6">
@@ -18,22 +32,15 @@ export default async function ProductsPage() {
         <div>
           <h1 className="text-2xl md:text-3xl font-bold">Products</h1>
           <p className="text-slate-500 text-sm md:text-base">
-            Manage all products in your organization.
+            {count ?? 0} total products.
           </p>
         </div>
-
         <div className="flex flex-wrap gap-2">
           <ExportButton products={products ?? []} />
-          <Link
-            href="/products/import"
-            className="border rounded-lg px-4 py-2 text-sm font-medium text-center"
-          >
+          <Link href="/products/import" className="border rounded-lg px-4 py-2 text-sm font-medium text-center">
             Import CSV
           </Link>
-          <Link
-            href="/products/add"
-            className="bg-black text-white rounded-lg px-4 py-2 text-sm font-medium text-center"
-          >
+          <Link href="/products/add" className="bg-black text-white rounded-lg px-4 py-2 text-sm font-medium text-center">
             + Add Product
           </Link>
         </div>
@@ -41,9 +48,7 @@ export default async function ProductsPage() {
 
       <div className="rounded-2xl border bg-white">
         {!products || products.length === 0 ? (
-          <p className="text-slate-600 p-8">
-            No products yet. Click "Add Product" to create your first one.
-          </p>
+          <p className="text-slate-600 p-8">No products yet. Click "Add Product" to create your first one.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -67,16 +72,10 @@ export default async function ProductsPage() {
                     <td className="p-4 whitespace-nowrap">₹{p.purchase_price}</td>
                     <td className="p-4 whitespace-nowrap">₹{p.selling_price}</td>
                     <td className="p-4 whitespace-nowrap">
-                      <span
-                        className={
-                          p.stock <= p.min_stock ? "text-red-600 font-medium" : ""
-                        }
-                      >
-                        {p.stock}
-                      </span>
+                      <span className={p.stock <= p.min_stock ? "text-red-600 font-medium" : ""}>{p.stock}</span>
                     </td>
                     <td className="p-4">
-                      <ProductRowActions productId={p.id} productName={p.name} />
+                      <ProductRowActions productId={p.id} productName={p.name} canDelete={isAdmin} />
                     </td>
                   </tr>
                 ))}
@@ -85,6 +84,24 @@ export default async function ProductsPage() {
           </div>
         )}
       </div>
+
+      {totalPages > 1 && (
+        <div className="flex justify-center gap-2">
+          {page > 1 && (
+            <Link href={`/products?page=${page - 1}`} className="border rounded-lg px-4 py-2 text-sm">
+              Previous
+            </Link>
+          )}
+          <span className="px-4 py-2 text-sm text-slate-500">
+            Page {page} of {totalPages}
+          </span>
+          {page < totalPages && (
+            <Link href={`/products?page=${page + 1}`} className="border rounded-lg px-4 py-2 text-sm">
+              Next
+            </Link>
+          )}
+        </div>
+      )}
     </div>
   );
 }

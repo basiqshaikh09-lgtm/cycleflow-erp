@@ -10,6 +10,7 @@ export interface CreateRepairInput {
   mechanicId?: string;
   estimatedCost?: number;
   laborCost: number;
+  warrantyDays?: number;
 }
 
 export async function createRepairTicket(
@@ -28,6 +29,7 @@ export async function createRepairTicket(
       mechanic_id: input.mechanicId || null,
       estimated_cost: input.estimatedCost,
       labor_cost: input.laborCost,
+      warranty_days: input.warrantyDays ?? 0,
       status: "received",
       created_by: user?.id ?? null,
     })

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { createSalesInvoice } from "@/services/sales.service";
+import { validateCoupon } from "@/services/coupon.service";
 
 interface Product {
   id: string;
@@ -40,6 +41,8 @@ interface Cart {
   taxPercent: number;
   paymentMethod: string;
   amountPaid: number;
+  couponCode: string;
+  couponDiscount: number;
 }
 
 function createEmptyCart(cartNumber: number): Cart {
@@ -52,6 +55,8 @@ function createEmptyCart(cartNumber: number): Cart {
     taxPercent: 0,
     paymentMethod: "cash",
     amountPaid: 0,
+    couponCode: "",
+    couponDiscount: 0,
   };
 }
 
@@ -67,6 +72,7 @@ export default function POSPage() {
   const [activeCartId, setActiveCartId] = useState<string>(carts[0].id);
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(false);
+  const [couponLoading, setCouponLoading] = useState(false);
 
   useEffect(() => {
     async function loadData() {
@@ -190,8 +196,29 @@ export default function POSPage() {
     if (filteredProducts.length === 1) addProductToCart(filteredProducts[0]);
   }
 
+  async function handleApplyCoupon() {
+    if (!orgId || !activeCart.couponCode.trim()) {
+      toast.error("Enter a coupon code first.");
+      return;
+    }
+
+    setCouponLoading(true);
+    const result = await validateCoupon(supabase, orgId, activeCart.couponCode.trim(), subtotal);
+    setCouponLoading(false);
+
+    if (!result.valid) {
+      toast.error(result.message);
+      updateActiveCart({ couponDiscount: 0 });
+      return;
+    }
+
+    updateActiveCart({ couponDiscount: result.discount });
+    toast.success(result.message);
+  }
+
   const subtotal = activeCart.items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
-  const afterDiscount = subtotal - activeCart.discount;
+  const totalDiscount = activeCart.discount + activeCart.couponDiscount;
+  const afterDiscount = subtotal - totalDiscount;
   const tax = (afterDiscount * activeCart.taxPercent) / 100;
   const total = afterDiscount + tax;
   const due = total - activeCart.amountPaid;
@@ -206,6 +233,24 @@ export default function POSPage() {
       return;
     }
 
+    if (activeCart.customerId && due > 0) {
+      const { data: customer } = await supabase
+        .from("customers")
+        .select("credit_limit, pending_amount")
+        .eq("id", activeCart.customerId)
+        .single();
+
+      if (customer && customer.credit_limit > 0) {
+        const projectedPending = (customer.pending_amount ?? 0) + due;
+        if (projectedPending > customer.credit_limit) {
+          toast.error(
+            `This sale would exceed the customer's credit limit (₹${customer.credit_limit}). Current pending: ₹${customer.pending_amount}.`
+          );
+          return;
+        }
+      }
+    }
+
     setLoading(true);
     try {
       const invoice = await createSalesInvoice(supabase, {
@@ -216,7 +261,7 @@ export default function POSPage() {
           quantity: i.quantity,
           unit_price: i.unit_price,
         })),
-        discount: activeCart.discount,
+        discount: totalDiscount,
         taxPercent: activeCart.taxPercent,
         paymentMethod: activeCart.paymentMethod,
         amountPaid: activeCart.amountPaid,
@@ -356,6 +401,31 @@ export default function POSPage() {
               </select>
             </div>
 
+            <div>
+              <label className="text-sm font-medium block mb-1">Coupon Code</label>
+              <div className="flex gap-2">
+                <input
+                  value={activeCart.couponCode}
+                  onChange={(e) => updateActiveCart({ couponCode: e.target.value, couponDiscount: 0 })}
+                  placeholder="Enter code"
+                  className="flex-1 border rounded-lg p-2 uppercase"
+                />
+                <button
+                  type="button"
+                  onClick={handleApplyCoupon}
+                  disabled={couponLoading}
+                  className="border rounded-lg px-3 py-2 text-sm font-medium"
+                >
+                  {couponLoading ? "..." : "Apply"}
+                </button>
+              </div>
+              {activeCart.couponDiscount > 0 && (
+                <p className="text-xs text-green-600 mt-1">
+                  Coupon discount: ₹{activeCart.couponDiscount.toFixed(2)}
+                </p>
+              )}
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-sm font-medium block mb-1">Discount (₹)</label>
@@ -389,6 +459,9 @@ export default function POSPage() {
           <div className="bg-white rounded-2xl border p-4 space-y-1 text-sm">
             <div className="flex justify-between"><span className="text-slate-500">Subtotal</span><span>₹{subtotal.toFixed(2)}</span></div>
             <div className="flex justify-between"><span className="text-slate-500">Discount</span><span>-₹{activeCart.discount.toFixed(2)}</span></div>
+            {activeCart.couponDiscount > 0 && (
+              <div className="flex justify-between"><span className="text-slate-500">Coupon</span><span>-₹{activeCart.couponDiscount.toFixed(2)}</span></div>
+            )}
             <div className="flex justify-between"><span className="text-slate-500">Tax</span><span>+₹{tax.toFixed(2)}</span></div>
             <div className="flex justify-between font-semibold text-base border-t pt-2 mt-2"><span>Total</span><span>₹{total.toFixed(2)}</span></div>
             <div className="flex justify-between text-red-600 font-medium"><span>Due</span><span>₹{due.toFixed(2)}</span></div>

@@ -26,16 +26,9 @@ export default function NewRepairPage() {
 
   useEffect(() => {
     async function loadData() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-
-      const { data: org } = await supabase
-        .from("organizations")
-        .select("id")
-        .eq("owner_id", user.id)
-        .maybeSingle();
+      const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
       if (!org) return;
 
       const { data: customerData } = await supabase
@@ -61,22 +54,14 @@ export default function NewRepairPage() {
 
     const form = new FormData(e.currentTarget);
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
+    const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
       toast.error("Please login first.");
       setLoading(false);
       return;
     }
 
-    const { data: org } = await supabase
-      .from("organizations")
-      .select("id")
-      .eq("owner_id", user.id)
-      .maybeSingle();
-
+    const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
     if (!org) {
       toast.error("No organization found.");
       setLoading(false);
@@ -90,10 +75,9 @@ export default function NewRepairPage() {
         cycleDetails: (form.get("cycle_details") as string) || undefined,
         problem: form.get("problem") as string,
         mechanicId: (form.get("mechanic_id") as string) || undefined,
-        estimatedCost: form.get("estimated_cost")
-          ? Number(form.get("estimated_cost"))
-          : undefined,
+        estimatedCost: form.get("estimated_cost") ? Number(form.get("estimated_cost")) : undefined,
         laborCost: Number(form.get("labor_cost")) || 0,
+        warrantyDays: Number(form.get("warranty_days")) || 0,
       });
 
       toast.success("Repair ticket created.");
@@ -117,9 +101,7 @@ export default function NewRepairPage() {
         <select name="customer_id" required className="w-full border rounded-lg p-3">
           <option value="">Select customer</option>
           {customers.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
+            <option key={c.id} value={c.id}>{c.name}</option>
           ))}
         </select>
 
@@ -129,22 +111,17 @@ export default function NewRepairPage() {
         <select name="mechanic_id" className="w-full border rounded-lg p-3">
           <option value="">Unassigned</option>
           {employees.map((e) => (
-            <option key={e.id} value={e.id}>
-              {e.name}
-            </option>
+            <option key={e.id} value={e.id}>{e.name}</option>
           ))}
         </select>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-3 gap-4">
           <input name="estimated_cost" type="number" step="0.01" placeholder="Estimated Cost" className="border rounded-lg p-3" />
           <input name="labor_cost" type="number" step="0.01" placeholder="Labor Cost" className="border rounded-lg p-3" />
+          <input name="warranty_days" type="number" placeholder="Warranty (days)" className="border rounded-lg p-3" />
         </div>
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-black text-white rounded-lg p-3 font-medium"
-        >
+        <button type="submit" disabled={loading} className="w-full bg-black text-white rounded-lg p-3 font-medium">
           {loading ? "Creating..." : "Create Repair Ticket"}
         </button>
       </form>

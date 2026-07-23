@@ -2,14 +2,28 @@ import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
 import CustomerRowActions from "./customer-row-actions";
 
-export default async function CustomersPage() {
-  const { supabase, org } = await getCurrentOrg();
+const PAGE_SIZE = 20;
 
-  const { data: customers } = await supabase
+export default async function CustomersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { supabase, org, role } = await getCurrentOrg();
+  const params = await searchParams;
+  const page = Math.max(1, Number(params.page ?? "1"));
+  const from = (page - 1) * PAGE_SIZE;
+  const to = from + PAGE_SIZE - 1;
+
+  const { data: customers, count } = await supabase
     .from("customers")
-    .select("*")
+    .select("*", { count: "exact" })
     .eq("organization_id", org.id)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .range(from, to);
+
+  const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
+  const isAdmin = role === "owner" || role === "admin";
 
   return (
     <div className="space-y-6">
@@ -17,7 +31,7 @@ export default async function CustomersPage() {
         <div>
           <h1 className="text-2xl md:text-3xl font-bold">Customers</h1>
           <p className="text-slate-500 text-sm md:text-base">
-            Manage your customer relationships.
+            {count ?? 0} total customers.
           </p>
         </div>
 
@@ -55,16 +69,14 @@ export default async function CustomersPage() {
                     <td className="p-4 whitespace-nowrap">{c.email ?? "—"}</td>
                     <td className="p-4 whitespace-nowrap">
                       {c.pending_amount > 0 ? (
-                        <span className="text-red-600 font-medium">
-                          ₹{c.pending_amount}
-                        </span>
+                        <span className="text-red-600 font-medium">₹{c.pending_amount}</span>
                       ) : (
                         "₹0"
                       )}
                     </td>
                     <td className="p-4 whitespace-nowrap">{c.loyalty_points}</td>
                     <td className="p-4">
-                      <CustomerRowActions customerId={c.id} customerName={c.name} />
+                      <CustomerRowActions customerId={c.id} customerName={c.name} canDelete={isAdmin} />
                     </td>
                   </tr>
                 ))}
@@ -73,6 +85,24 @@ export default async function CustomersPage() {
           </div>
         )}
       </div>
+
+      {totalPages > 1 && (
+        <div className="flex justify-center gap-2">
+          {page > 1 && (
+            <Link href={`/customers?page=${page - 1}`} className="border rounded-lg px-4 py-2 text-sm">
+              Previous
+            </Link>
+          )}
+          <span className="px-4 py-2 text-sm text-slate-500">
+            Page {page} of {totalPages}
+          </span>
+          {page < totalPages && (
+            <Link href={`/customers?page=${page + 1}`} className="border rounded-lg px-4 py-2 text-sm">
+              Next
+            </Link>
+          )}
+        </div>
+      )}
     </div>
   );
 }

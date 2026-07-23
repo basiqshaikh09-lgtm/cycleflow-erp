@@ -2,14 +2,28 @@ import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
 import SupplierRowActions from "./supplier-row-actions";
 
-export default async function SuppliersPage() {
-  const { supabase, org } = await getCurrentOrg();
+const PAGE_SIZE = 20;
 
-  const { data: suppliers } = await supabase
+export default async function SuppliersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { supabase, org, role } = await getCurrentOrg();
+  const params = await searchParams;
+  const page = Math.max(1, Number(params.page ?? "1"));
+  const from = (page - 1) * PAGE_SIZE;
+  const to = from + PAGE_SIZE - 1;
+
+  const { data: suppliers, count } = await supabase
     .from("suppliers")
-    .select("*")
+    .select("*", { count: "exact" })
     .eq("organization_id", org.id)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .range(from, to);
+
+  const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
+  const isAdmin = role === "owner" || role === "admin";
 
   return (
     <div className="space-y-6">
@@ -17,7 +31,7 @@ export default async function SuppliersPage() {
         <div>
           <h1 className="text-2xl md:text-3xl font-bold">Suppliers</h1>
           <p className="text-slate-500 text-sm md:text-base">
-            Manage your supplier relationships.
+            {count ?? 0} total suppliers.
           </p>
         </div>
 
@@ -54,15 +68,13 @@ export default async function SuppliersPage() {
                     <td className="p-4 whitespace-nowrap">{s.phone ?? "—"}</td>
                     <td className="p-4 whitespace-nowrap">
                       {s.outstanding_amount > 0 ? (
-                        <span className="text-red-600 font-medium">
-                          ₹{s.outstanding_amount}
-                        </span>
+                        <span className="text-red-600 font-medium">₹{s.outstanding_amount}</span>
                       ) : (
                         "₹0"
                       )}
                     </td>
                     <td className="p-4">
-                      <SupplierRowActions supplierId={s.id} supplierName={s.name} />
+                      <SupplierRowActions supplierId={s.id} supplierName={s.name} canDelete={isAdmin} />
                     </td>
                   </tr>
                 ))}
@@ -71,6 +83,24 @@ export default async function SuppliersPage() {
           </div>
         )}
       </div>
+
+      {totalPages > 1 && (
+        <div className="flex justify-center gap-2">
+          {page > 1 && (
+            <Link href={`/suppliers?page=${page - 1}`} className="border rounded-lg px-4 py-2 text-sm">
+              Previous
+            </Link>
+          )}
+          <span className="px-4 py-2 text-sm text-slate-500">
+            Page {page} of {totalPages}
+          </span>
+          {page < totalPages && (
+            <Link href={`/suppliers?page=${page + 1}`} className="border rounded-lg px-4 py-2 text-sm">
+              Next
+            </Link>
+          )}
+        </div>
+      )}
     </div>
   );
 }

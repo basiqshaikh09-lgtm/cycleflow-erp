@@ -10,20 +10,20 @@ import { deleteSupplier } from "@/services/supplier.service";
 export default function SupplierRowActions({
   supplierId,
   supplierName,
+  canDelete,
 }: {
   supplierId: string;
   supplierName: string;
+  canDelete: boolean;
 }) {
   const router = useRouter();
 
   async function handleDelete() {
     const { error } = await deleteSupplier(supplierId);
-
     if (error) {
       toast.error(error.message);
       return;
     }
-
     toast.success(`${supplierName} deleted.`);
     router.refresh();
   }
@@ -33,17 +33,19 @@ export default function SupplierRowActions({
       <Link href={`/suppliers/${supplierId}/edit`} className="text-slate-500 hover:text-black" title="Edit">
         <Pencil size={16} />
       </Link>
-      <ConfirmDialog
-        trigger={
-          <button className="text-red-600 hover:text-red-800">
-            <Trash2 size={16} />
-          </button>
-        }
-        title="Delete this supplier?"
-        description={`This will permanently delete "${supplierName}". This can't be undone.`}
-        confirmLabel="Delete"
-        onConfirm={handleDelete}
-      />
+      {canDelete && (
+        <ConfirmDialog
+          trigger={
+            <button className="text-red-600 hover:text-red-800">
+              <Trash2 size={16} />
+            </button>
+          }
+          title="Delete this supplier?"
+          description={`This will permanently delete "${supplierName}". This can't be undone.`}
+          confirmLabel="Delete"
+          onConfirm={handleDelete}
+        />
+      )}
     </div>
   );
 }
