@@ -4,6 +4,13 @@ import CustomerRowActions from "./customer-row-actions";
 
 const PAGE_SIZE = 20;
 
+const TIER_COLORS: Record<string, string> = {
+  silver: "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200",
+  gold: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300",
+  platinum: "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300",
+  diamond: "bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300",
+};
+
 export default async function CustomersPage({
   searchParams,
 }: {
@@ -47,9 +54,9 @@ export default async function CustomersPage({
                 <tr>
                   <th className="p-4 whitespace-nowrap text-foreground">Name</th>
                   <th className="p-4 whitespace-nowrap text-foreground">Phone</th>
-                  <th className="p-4 whitespace-nowrap text-foreground">Email</th>
-                  <th className="p-4 whitespace-nowrap text-foreground">Pending Amount</th>
+                  <th className="p-4 whitespace-nowrap text-foreground">Tier</th>
                   <th className="p-4 whitespace-nowrap text-foreground">Loyalty Points</th>
+                  <th className="p-4 whitespace-nowrap text-foreground">Pending Amount</th>
                   <th className="p-4"></th>
                 </tr>
               </thead>
@@ -58,7 +65,12 @@ export default async function CustomersPage({
                   <tr key={c.id} className="border-t border-border">
                     <td className="p-4 font-medium whitespace-nowrap text-foreground">{c.name}</td>
                     <td className="p-4 whitespace-nowrap text-foreground">{c.phone ?? "—"}</td>
-                    <td className="p-4 whitespace-nowrap text-foreground">{c.email ?? "—"}</td>
+                    <td className="p-4 whitespace-nowrap">
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${TIER_COLORS[c.membership_tier ?? "silver"]}`}>
+                        {c.membership_tier ?? "silver"}
+                      </span>
+                    </td>
+                    <td className="p-4 whitespace-nowrap text-foreground">{c.loyalty_points}</td>
                     <td className="p-4 whitespace-nowrap">
                       {c.pending_amount > 0 ? (
                         <span className="text-red-600 font-medium">₹{c.pending_amount}</span>
@@ -66,7 +78,6 @@ export default async function CustomersPage({
                         <span className="text-foreground">₹0</span>
                       )}
                     </td>
-                    <td className="p-4 whitespace-nowrap text-foreground">{c.loyalty_points}</td>
                     <td className="p-4">
                       <CustomerRowActions customerId={c.id} customerName={c.name} canDelete={isAdmin} />
                     </td>

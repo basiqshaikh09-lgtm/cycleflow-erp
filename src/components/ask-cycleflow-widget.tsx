@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Sparkles, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 interface Message {
@@ -8,8 +9,9 @@ interface Message {
   text: string;
 }
 
-export default function AssistantPage() {
+export default function AskCycleFlowWidget() {
   const supabase = createClient();
+  const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     { role: "assistant", text: "Ask me things like: \"today's sales\", \"low stock\", \"top customers\", \"pending repairs\", \"revenue this month\", \"dead stock\"." },
   ]);
@@ -75,12 +77,12 @@ export default function AssistantPage() {
       ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
       const { data: recentSaleItems } = await supabase
         .from("sales_invoice_items")
-        .select("product_id, invoice_id, sales_invoices!inner(organization_id, created_at)")
+        .select("product_id, sales_invoices!inner(organization_id, created_at)")
         .eq("sales_invoices.organization_id", orgId)
         .gte("sales_invoices.created_at", ninetyDaysAgo.toISOString());
 
       const soldProductIds = new Set((recentSaleItems ?? []).map((i: any) => i.product_id));
-      const { data: allProducts } = await supabase.from("products").select("name, stock, purchase_price").eq("organization_id", orgId).gt("stock", 0);
+      const { data: allProducts } = await supabase.from("products").select("id, name, stock, purchase_price").eq("organization_id", orgId).gt("stock", 0);
       const dead = (allProducts ?? []).filter((p: any) => !soldProductIds.has(p.id));
 
       if (dead.length === 0) return "No dead stock detected — everything has sold at least once in the last 90 days.";
@@ -89,10 +91,10 @@ export default function AssistantPage() {
     }
 
     if (q.includes("gst")) {
-      return "Check the full GST summary at Reports → GST Summary — I can only give quick answers here, not full statutory breakdowns.";
+      return "Check the full GST summary at Reports → GST Summary.";
     }
 
-    return "I can currently answer questions about: today's sales, low stock, top customers, pending repairs, this month's revenue, and dead stock. Try rephrasing using one of those topics.";
+    return "I can answer questions about: today's sales, low stock, top customers, pending repairs, this month's revenue, and dead stock.";
   }
 
   async function handleSend() {
@@ -115,37 +117,48 @@ export default function AssistantPage() {
   }
 
   return (
-    <div className="max-w-2xl space-y-4">
-      <div>
-        <h1 className="text-2xl md:text-3xl font-bold text-foreground">Ask CycleFlow</h1>
-        <p className="text-muted-foreground text-sm">
-          Ask questions about your business in plain language — answers are pulled live from your real data.
-        </p>
-      </div>
+    <>
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="fixed bottom-6 right-6 z-40 bg-black text-white rounded-full w-14 h-14 flex items-center justify-center shadow-lg hover:scale-105 transition"
+        title="Ask CycleFlow"
+      >
+        {open ? <X size={22} /> : <Sparkles size={22} />}
+      </button>
 
-      <div className="bg-card border border-border rounded-2xl p-4 space-y-3 max-h-[500px] overflow-y-auto">
-        {messages.map((m, i) => (
-          <div key={i} className={m.role === "user" ? "text-right" : "text-left"}>
-            <span className={`inline-block px-3 py-2 rounded-xl text-sm max-w-[85%] ${m.role === "user" ? "bg-black text-white" : "bg-muted text-foreground"}`}>
-              {m.text}
-            </span>
+      {open && (
+        <div className="fixed bottom-24 right-6 z-40 w-80 sm:w-96 bg-card border border-border rounded-2xl shadow-2xl flex flex-col max-h-[70vh]">
+          <div className="p-4 border-b border-border">
+            <h3 className="font-semibold text-foreground flex items-center gap-2">
+              <Sparkles size={16} /> Ask CycleFlow
+            </h3>
           </div>
-        ))}
-        {loading && <p className="text-sm text-muted-foreground">Thinking...</p>}
-      </div>
 
-      <div className="flex gap-2">
-        <input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && handleSend()}
-          placeholder="e.g. what's low on stock?"
-          className="flex-1 border border-border bg-background text-foreground rounded-lg p-3"
-        />
-        <button onClick={handleSend} disabled={loading} className="bg-black text-white rounded-lg px-6 py-3 font-medium">
-          Ask
-        </button>
-      </div>
-    </div>
+          <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            {messages.map((m, i) => (
+              <div key={i} className={m.role === "user" ? "text-right" : "text-left"}>
+                <span className={`inline-block px-3 py-2 rounded-xl text-sm max-w-[85%] ${m.role === "user" ? "bg-black text-white" : "bg-muted text-foreground"}`}>
+                  {m.text}
+                </span>
+              </div>
+            ))}
+            {loading && <p className="text-sm text-muted-foreground">Thinking...</p>}
+          </div>
+
+          <div className="p-3 border-t border-border flex gap-2">
+            <input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleSend()}
+              placeholder="Ask something..."
+              className="flex-1 border border-border bg-background text-foreground rounded-lg p-2 text-sm"
+            />
+            <button onClick={handleSend} disabled={loading} className="bg-black text-white rounded-lg px-3 py-2 text-sm font-medium">
+              Send
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

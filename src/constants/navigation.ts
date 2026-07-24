@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Package, Boxes, ShoppingCart, Users, Truck, ClipboardList,
-  Wrench, UserRound, Receipt, BarChart3, Settings, Shield, History, Sparkles, Heart,
+  Wrench, UserRound, Receipt, BarChart3, Settings, Shield, History,
 } from "lucide-react";
 
 export const navigation = [
@@ -14,8 +14,6 @@ export const navigation = [
   { title: "Repairs", href: "/repairs", icon: Wrench },
   { title: "Employees", href: "/employees", icon: UserRound },
   { title: "Expenses", href: "/expenses", icon: Receipt },
-  { title: "Loyalty", href: "/crm/loyalty", icon: Heart },
-  { title: "Ask CycleFlow", href: "/assistant", icon: Sparkles },
   { title: "Team", href: "/team", icon: Shield },
   { title: "Activity Log", href: "/activity-log", icon: History },
   { title: "Reports", href: "/reports", icon: BarChart3 },
