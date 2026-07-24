@@ -21,7 +21,7 @@ export default function ThemeToggle() {
   }
 
   return (
-    <button onClick={toggle} className="text-slate-600 hover:text-black dark:text-slate-300 dark:hover:text-white" title="Toggle theme">
+    <button onClick={toggle} className="text-muted-foreground hover:text-foreground" title="Toggle theme">
       {dark ? <Sun size={20} /> : <Moon size={20} />}
     </button>
   );

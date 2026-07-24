@@ -38,7 +38,7 @@ export default function DashboardShell({
   return (
     <div className="flex">
       <Sidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} orgName={orgName} role={role} />
-      <div className="flex-1 bg-gray-100 min-h-screen w-full">
+      <div className="flex-1 bg-background min-h-screen w-full">
         <Navbar onMenuClick={() => setMobileOpen(true)} orgName={orgName} />
         <main className="p-4 md:p-8">{children}</main>
       </div>
