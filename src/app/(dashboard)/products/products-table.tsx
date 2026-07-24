@@ -75,33 +75,28 @@ export default function ProductsTable({
 
   if (products.length === 0) {
     return (
-      <div className="rounded-2xl border bg-white">
-        <p className="text-slate-600 p-8">No products yet. Click "Add Product" to create your first one.</p>
+      <div className="rounded-2xl border border-border bg-card">
+        <p className="text-muted-foreground p-8">No products yet. Click "Add Product" to create your first one.</p>
       </div>
     );
   }
 
   return (
-    <div className="rounded-2xl border bg-white">
-      <div className="p-3 border-b flex justify-end relative">
-        <button
-          onClick={() => setShowColumnMenu((v) => !v)}
-          className="text-sm border rounded-lg px-3 py-1.5"
-        >
+    <div className="rounded-2xl border border-border bg-card">
+      <div className="p-3 border-b border-border flex justify-end relative">
+        <button onClick={() => setShowColumnMenu((v) => !v)} className="text-sm border border-border rounded-lg px-3 py-1.5 text-foreground">
           Columns
         </button>
         {showColumnMenu && (
           <>
             <div className="fixed inset-0 z-10" onClick={() => setShowColumnMenu(false)} />
-            <div className="absolute right-3 top-12 bg-white border rounded-xl shadow-lg p-3 z-20 w-48">
+            <div className="absolute right-3 top-12 bg-popover border border-border rounded-xl shadow-lg p-3 z-20 w-48">
               {ALL_COLUMNS.map((col) => (
-                <label key={col.key} className="flex items-center gap-2 text-sm py-1">
+                <label key={col.key} className="flex items-center gap-2 text-sm py-1 text-foreground">
                   <input
                     type="checkbox"
                     checked={visibleColumns[col.key]}
-                    onChange={() =>
-                      setVisibleColumns((prev) => ({ ...prev, [col.key]: !prev[col.key] }))
-                    }
+                    onChange={() => setVisibleColumns((prev) => ({ ...prev, [col.key]: !prev[col.key] }))}
                   />
                   {col.label}
                 </label>
@@ -113,25 +108,25 @@ export default function ProductsTable({
 
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left">
+          <thead className="bg-muted text-left">
             <tr>
-              <th className="p-4 whitespace-nowrap">
+              <th className="p-4 whitespace-nowrap text-foreground">
                 <Link href={sortLink("name")}>Name{sortIndicator("name")}</Link>
               </th>
               {visibleColumns.sku && (
-                <th className="p-4 whitespace-nowrap">
+                <th className="p-4 whitespace-nowrap text-foreground">
                   <Link href={sortLink("sku")}>SKU{sortIndicator("sku")}</Link>
                 </th>
               )}
-              {visibleColumns.category && <th className="p-4 whitespace-nowrap">Category</th>}
-              {visibleColumns.purchase_price && <th className="p-4 whitespace-nowrap">Purchase Price</th>}
+              {visibleColumns.category && <th className="p-4 whitespace-nowrap text-foreground">Category</th>}
+              {visibleColumns.purchase_price && <th className="p-4 whitespace-nowrap text-foreground">Purchase Price</th>}
               {visibleColumns.selling_price && (
-                <th className="p-4 whitespace-nowrap">
+                <th className="p-4 whitespace-nowrap text-foreground">
                   <Link href={sortLink("selling_price")}>Selling Price{sortIndicator("selling_price")}</Link>
                 </th>
               )}
               {visibleColumns.stock && (
-                <th className="p-4 whitespace-nowrap">
+                <th className="p-4 whitespace-nowrap text-foreground">
                   <Link href={sortLink("stock")}>Stock{sortIndicator("stock")}</Link>
                 </th>
               )}
@@ -140,13 +135,13 @@ export default function ProductsTable({
           </thead>
           <tbody>
             {products.map((p) => (
-              <tr key={p.id} className="border-t">
-                <td className="p-4 font-medium whitespace-nowrap">{p.name}</td>
-                {visibleColumns.sku && <td className="p-4 whitespace-nowrap">{p.sku}</td>}
-                {visibleColumns.category && <td className="p-4 capitalize whitespace-nowrap">{p.category}</td>}
-                {visibleColumns.purchase_price && <td className="p-4 whitespace-nowrap">₹{p.purchase_price}</td>}
+              <tr key={p.id} className="border-t border-border">
+                <td className="p-4 font-medium whitespace-nowrap text-foreground">{p.name}</td>
+                {visibleColumns.sku && <td className="p-4 whitespace-nowrap text-foreground">{p.sku}</td>}
+                {visibleColumns.category && <td className="p-4 capitalize whitespace-nowrap text-foreground">{p.category}</td>}
+                {visibleColumns.purchase_price && <td className="p-4 whitespace-nowrap text-foreground">₹{p.purchase_price}</td>}
                 {visibleColumns.selling_price && (
-                  <td className="p-4 whitespace-nowrap">
+                  <td className="p-4 whitespace-nowrap text-foreground">
                     {editingPriceId === p.id ? (
                       <input
                         autoFocus
@@ -156,7 +151,7 @@ export default function ProductsTable({
                         onChange={(e) => setEditValue(e.target.value)}
                         onBlur={() => savePrice(p.id)}
                         onKeyDown={(e) => e.key === "Enter" && savePrice(p.id)}
-                        className="w-24 border rounded p-1"
+                        className="w-24 border border-border bg-background rounded p-1"
                       />
                     ) : (
                       <span
@@ -164,7 +159,7 @@ export default function ProductsTable({
                           setEditingPriceId(p.id);
                           setEditValue(String(p.selling_price));
                         }}
-                        className="cursor-pointer hover:bg-slate-100 rounded px-1"
+                        className="cursor-pointer hover:bg-muted rounded px-1"
                         title="Click to edit"
                       >
                         ₹{p.selling_price}
@@ -174,7 +169,7 @@ export default function ProductsTable({
                 )}
                 {visibleColumns.stock && (
                   <td className="p-4 whitespace-nowrap">
-                    <span className={p.stock <= p.min_stock ? "text-red-600 font-medium" : ""}>{p.stock}</span>
+                    <span className={p.stock <= p.min_stock ? "text-red-600 font-medium" : "text-foreground"}>{p.stock}</span>
                   </td>
                 )}
                 <td className="p-4">
