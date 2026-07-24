@@ -40,7 +40,12 @@ export default function DashboardShell({
       <Sidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} orgName={orgName} role={role} />
       <div className="flex-1 bg-background min-h-screen w-full">
         <Navbar onMenuClick={() => setMobileOpen(true)} orgName={orgName} />
-        <main className="p-4 md:p-8">{children}</main>
+        {/* Page content is not yet dark-mode-themed (that's its own
+            pending round) — force it back to normal light text/background
+            regardless of the toggle, so numbers/text stay visible. */}
+        <main className="p-4 md:p-8 bg-gray-100 text-slate-900 min-h-[calc(100vh-4rem)]">
+          {children}
+        </main>
       </div>
     </div>
   );
