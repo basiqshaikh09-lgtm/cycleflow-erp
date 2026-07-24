@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Sidebar from "./sidebar";
 import Navbar from "./navbar";
 import AskCycleFlowWidget from "@/components/ask-cycleflow-widget";
+import FeedbackWidget from "@/components/feedback-widget";
 import { createClient } from "@/lib/supabase/client";
 
 export default function DashboardShell({
@@ -46,6 +47,7 @@ export default function DashboardShell({
         </main>
       </div>
       <AskCycleFlowWidget />
+      <FeedbackWidget />
     </div>
   );
 }
