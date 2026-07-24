@@ -1,0 +1,48 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { createClient } from "@/lib/supabase/client";
+import { updateLeadStatus } from "@/services/lead.service";
+
+const STATUSES = ["new", "contacted", "qualified", "converted", "lost"];
+
+export default function LeadStatusSelect({
+  leadId,
+  currentStatus,
+}: {
+  leadId: string;
+  currentStatus: string;
+}) {
+  const router = useRouter();
+  const supabase = createClient();
+  const [status, setStatus] = useState(currentStatus);
+  const [loading, setLoading] = useState(false);
+
+  async function handleChange(newStatus: string) {
+    setStatus(newStatus);
+    setLoading(true);
+    try {
+      await updateLeadStatus(supabase, leadId, newStatus);
+      router.refresh();
+    } catch (err: any) {
+      toast.error(err.message ?? "Failed to update status.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <select
+      value={status}
+      onChange={(e) => handleChange(e.target.value)}
+      disabled={loading}
+      className="border rounded-lg p-1 text-xs capitalize"
+    >
+      {STATUSES.map((s) => (
+        <option key={s} value={s}>{s}</option>
+      ))}
+    </select>
+  );
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import ThemeToggle from "@/components/theme-toggle";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, User, Menu, Search } from "lucide-react";
@@ -55,6 +56,7 @@ export default function Navbar({
       </form>
 
       <div className="flex items-center gap-5 flex-shrink-0">
+        <ThemeToggle />
         <NotificationsBell />
 
         <div className="relative">

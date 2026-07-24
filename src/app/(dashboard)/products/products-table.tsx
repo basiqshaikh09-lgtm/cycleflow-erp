@@ -1,0 +1,190 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { toast } from "sonner";
+import { createClient } from "@/lib/supabase/client";
+import ProductRowActions from "./product-row-actions";
+
+interface Product {
+  id: string;
+  name: string;
+  sku: string;
+  category: string;
+  purchase_price: number;
+  selling_price: number;
+  stock: number;
+  min_stock: number;
+}
+
+const ALL_COLUMNS = [
+  { key: "sku", label: "SKU" },
+  { key: "category", label: "Category" },
+  { key: "purchase_price", label: "Purchase Price" },
+  { key: "selling_price", label: "Selling Price" },
+  { key: "stock", label: "Stock" },
+];
+
+export default function ProductsTable({
+  products,
+  isAdmin,
+  currentSort,
+  currentDir,
+}: {
+  products: Product[];
+  isAdmin: boolean;
+  currentSort: string;
+  currentDir: string;
+}) {
+  const supabase = createClient();
+  const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>(
+    Object.fromEntries(ALL_COLUMNS.map((c) => [c.key, true]))
+  );
+  const [showColumnMenu, setShowColumnMenu] = useState(false);
+  const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
+  const [editValue, setEditValue] = useState("");
+
+  function sortLink(column: string) {
+    const nextDir = currentSort === column && currentDir === "asc" ? "desc" : "asc";
+    return `/products?sort=${column}&dir=${nextDir}`;
+  }
+
+  function sortIndicator(column: string) {
+    if (currentSort !== column) return "";
+    return currentDir === "asc" ? " ▲" : " ▼";
+  }
+
+  async function savePrice(productId: string) {
+    const newPrice = Number(editValue);
+    if (isNaN(newPrice) || newPrice < 0) {
+      toast.error("Enter a valid price.");
+      setEditingPriceId(null);
+      return;
+    }
+
+    const { error } = await supabase.from("products").update({ selling_price: newPrice }).eq("id", productId);
+
+    if (error) {
+      toast.error(error.message);
+    } else {
+      toast.success("Price updated.");
+      products.find((p) => p.id === productId)!.selling_price = newPrice;
+    }
+    setEditingPriceId(null);
+  }
+
+  if (products.length === 0) {
+    return (
+      <div className="rounded-2xl border bg-white">
+        <p className="text-slate-600 p-8">No products yet. Click "Add Product" to create your first one.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-2xl border bg-white">
+      <div className="p-3 border-b flex justify-end relative">
+        <button
+          onClick={() => setShowColumnMenu((v) => !v)}
+          className="text-sm border rounded-lg px-3 py-1.5"
+        >
+          Columns
+        </button>
+        {showColumnMenu && (
+          <>
+            <div className="fixed inset-0 z-10" onClick={() => setShowColumnMenu(false)} />
+            <div className="absolute right-3 top-12 bg-white border rounded-xl shadow-lg p-3 z-20 w-48">
+              {ALL_COLUMNS.map((col) => (
+                <label key={col.key} className="flex items-center gap-2 text-sm py-1">
+                  <input
+                    type="checkbox"
+                    checked={visibleColumns[col.key]}
+                    onChange={() =>
+                      setVisibleColumns((prev) => ({ ...prev, [col.key]: !prev[col.key] }))
+                    }
+                  />
+                  {col.label}
+                </label>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 text-left">
+            <tr>
+              <th className="p-4 whitespace-nowrap">
+                <Link href={sortLink("name")}>Name{sortIndicator("name")}</Link>
+              </th>
+              {visibleColumns.sku && (
+                <th className="p-4 whitespace-nowrap">
+                  <Link href={sortLink("sku")}>SKU{sortIndicator("sku")}</Link>
+                </th>
+              )}
+              {visibleColumns.category && <th className="p-4 whitespace-nowrap">Category</th>}
+              {visibleColumns.purchase_price && <th className="p-4 whitespace-nowrap">Purchase Price</th>}
+              {visibleColumns.selling_price && (
+                <th className="p-4 whitespace-nowrap">
+                  <Link href={sortLink("selling_price")}>Selling Price{sortIndicator("selling_price")}</Link>
+                </th>
+              )}
+              {visibleColumns.stock && (
+                <th className="p-4 whitespace-nowrap">
+                  <Link href={sortLink("stock")}>Stock{sortIndicator("stock")}</Link>
+                </th>
+              )}
+              <th className="p-4"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {products.map((p) => (
+              <tr key={p.id} className="border-t">
+                <td className="p-4 font-medium whitespace-nowrap">{p.name}</td>
+                {visibleColumns.sku && <td className="p-4 whitespace-nowrap">{p.sku}</td>}
+                {visibleColumns.category && <td className="p-4 capitalize whitespace-nowrap">{p.category}</td>}
+                {visibleColumns.purchase_price && <td className="p-4 whitespace-nowrap">₹{p.purchase_price}</td>}
+                {visibleColumns.selling_price && (
+                  <td className="p-4 whitespace-nowrap">
+                    {editingPriceId === p.id ? (
+                      <input
+                        autoFocus
+                        type="number"
+                        step="0.01"
+                        value={editValue}
+                        onChange={(e) => setEditValue(e.target.value)}
+                        onBlur={() => savePrice(p.id)}
+                        onKeyDown={(e) => e.key === "Enter" && savePrice(p.id)}
+                        className="w-24 border rounded p-1"
+                      />
+                    ) : (
+                      <span
+                        onClick={() => {
+                          setEditingPriceId(p.id);
+                          setEditValue(String(p.selling_price));
+                        }}
+                        className="cursor-pointer hover:bg-slate-100 rounded px-1"
+                        title="Click to edit"
+                      >
+                        ₹{p.selling_price}
+                      </span>
+                    )}
+                  </td>
+                )}
+                {visibleColumns.stock && (
+                  <td className="p-4 whitespace-nowrap">
+                    <span className={p.stock <= p.min_stock ? "text-red-600 font-medium" : ""}>{p.stock}</span>
+                  </td>
+                )}
+                <td className="p-4">
+                  <ProductRowActions productId={p.id} productName={p.name} canDelete={isAdmin} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

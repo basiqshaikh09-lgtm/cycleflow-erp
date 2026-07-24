@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
-import ProductRowActions from "./product-row-actions";
 import ExportButton from "./export-button";
+import ProductsTable from "./products-table";
 
 const PAGE_SIZE = 20;
+const SORTABLE_COLUMNS = ["name", "sku", "selling_price", "stock"];
 
 export default async function ProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; sort?: string; dir?: string }>;
 }) {
   const { supabase, org, role } = await getCurrentOrg();
   const params = await searchParams;
@@ -16,11 +17,14 @@ export default async function ProductsPage({
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
 
+  const sortColumn = SORTABLE_COLUMNS.includes(params.sort ?? "") ? params.sort! : "created_at";
+  const sortAscending = params.dir === "asc";
+
   const { data: products, count } = await supabase
     .from("products")
     .select("*", { count: "exact" })
     .eq("organization_id", org.id)
-    .order("created_at", { ascending: false })
+    .order(sortColumn, { ascending: sortAscending })
     .range(from, to);
 
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
@@ -31,9 +35,7 @@ export default async function ProductsPage({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold">Products</h1>
-          <p className="text-slate-500 text-sm md:text-base">
-            {count ?? 0} total products.
-          </p>
+          <p className="text-slate-500 text-sm md:text-base">{count ?? 0} total products.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <ExportButton products={products ?? []} />
@@ -46,44 +48,12 @@ export default async function ProductsPage({
         </div>
       </div>
 
-      <div className="rounded-2xl border bg-white">
-        {!products || products.length === 0 ? (
-          <p className="text-slate-600 p-8">No products yet. Click "Add Product" to create your first one.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left">
-                <tr>
-                  <th className="p-4 whitespace-nowrap">Name</th>
-                  <th className="p-4 whitespace-nowrap">SKU</th>
-                  <th className="p-4 whitespace-nowrap">Category</th>
-                  <th className="p-4 whitespace-nowrap">Purchase Price</th>
-                  <th className="p-4 whitespace-nowrap">Selling Price</th>
-                  <th className="p-4 whitespace-nowrap">Stock</th>
-                  <th className="p-4"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {products.map((p) => (
-                  <tr key={p.id} className="border-t">
-                    <td className="p-4 font-medium whitespace-nowrap">{p.name}</td>
-                    <td className="p-4 whitespace-nowrap">{p.sku}</td>
-                    <td className="p-4 capitalize whitespace-nowrap">{p.category}</td>
-                    <td className="p-4 whitespace-nowrap">₹{p.purchase_price}</td>
-                    <td className="p-4 whitespace-nowrap">₹{p.selling_price}</td>
-                    <td className="p-4 whitespace-nowrap">
-                      <span className={p.stock <= p.min_stock ? "text-red-600 font-medium" : ""}>{p.stock}</span>
-                    </td>
-                    <td className="p-4">
-                      <ProductRowActions productId={p.id} productName={p.name} canDelete={isAdmin} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <ProductsTable
+        products={products ?? []}
+        isAdmin={isAdmin}
+        currentSort={sortColumn}
+        currentDir={sortAscending ? "asc" : "desc"}
+      />
 
       {totalPages > 1 && (
         <div className="flex justify-center gap-2">
