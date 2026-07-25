@@ -47,40 +47,38 @@ export default function EditProductForm({ product }: { product: any }) {
   }
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="max-w-xl space-y-4">
       <div>
-        <h1 className="text-3xl font-bold">Edit Product</h1>
-        <p className="text-slate-500">
-          Note: stock is managed via Inventory adjustments/transfers, not editable here.
-        </p>
+        <h1 className="text-xl font-bold text-foreground">Edit Product</h1>
+        <p className="text-muted-foreground text-xs">Stock is managed via Inventory adjustments/transfers, not editable here</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl border p-8 space-y-4">
-        <input name="name" defaultValue={product.name} placeholder="Product Name" required className="w-full border rounded-lg p-3" />
-        <input name="sku" defaultValue={product.sku} placeholder="SKU" required className="w-full border rounded-lg p-3" />
-        <input name="barcode" defaultValue={product.barcode ?? ""} placeholder="Barcode (optional)" className="w-full border rounded-lg p-3" />
+      <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-5 space-y-3">
+        <input name="name" defaultValue={product.name} placeholder="Product Name" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="sku" defaultValue={product.sku} placeholder="SKU" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="barcode" defaultValue={product.barcode ?? ""} placeholder="Barcode (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
 
-        <select name="category" defaultValue={product.category} required className="w-full border rounded-lg p-3">
+        <select name="category" defaultValue={product.category} required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs">
           <option value="cycle">Cycle</option>
           <option value="accessory">Accessory</option>
           <option value="spare_part">Spare Part</option>
           <option value="service_item">Service Item</option>
         </select>
 
-        <input name="brand" defaultValue={product.brand ?? ""} placeholder="Brand (optional)" className="w-full border rounded-lg p-3" />
-        <input name="hsn" defaultValue={product.hsn ?? ""} placeholder="HSN Code (optional)" className="w-full border rounded-lg p-3" />
-        <input name="bin_location" defaultValue={product.bin_location ?? ""} placeholder="Bin / Rack Location (optional)" className="w-full border rounded-lg p-3" />
+        <input name="brand" defaultValue={product.brand ?? ""} placeholder="Brand (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="hsn" defaultValue={product.hsn ?? ""} placeholder="HSN Code (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="bin_location" defaultValue={product.bin_location ?? ""} placeholder="Bin / Rack Location (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
 
-        <div className="grid grid-cols-2 gap-4">
-          <input name="purchase_price" type="number" step="0.01" defaultValue={product.purchase_price} placeholder="Purchase Price" required className="border rounded-lg p-3" />
-          <input name="selling_price" type="number" step="0.01" defaultValue={product.selling_price} placeholder="Selling Price" required className="border rounded-lg p-3" />
+        <div className="grid grid-cols-2 gap-2">
+          <input name="purchase_price" type="number" step="0.01" defaultValue={product.purchase_price} placeholder="Purchase Price" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+          <input name="selling_price" type="number" step="0.01" defaultValue={product.selling_price} placeholder="Selling Price" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         </div>
 
-        <input name="dealer_price" type="number" step="0.01" defaultValue={product.dealer_price ?? ""} placeholder="Dealer Price (optional)" className="w-full border rounded-lg p-3" />
-        <input name="mrp" type="number" step="0.01" defaultValue={product.mrp ?? ""} placeholder="MRP (optional)" className="w-full border rounded-lg p-3" />
-        <input name="min_stock" type="number" defaultValue={product.min_stock} placeholder="Minimum Stock" className="w-full border rounded-lg p-3" />
+        <input name="dealer_price" type="number" step="0.01" defaultValue={product.dealer_price ?? ""} placeholder="Dealer Price (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="mrp" type="number" step="0.01" defaultValue={product.mrp ?? ""} placeholder="MRP (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="min_stock" type="number" defaultValue={product.min_stock} placeholder="Minimum Stock" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
 
-        <button type="submit" disabled={loading} className="w-full bg-black text-white rounded-lg p-3 font-medium">
+        <button type="submit" disabled={loading} className="w-full bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">
           {loading ? "Saving..." : "Save Changes"}
         </button>
       </form>

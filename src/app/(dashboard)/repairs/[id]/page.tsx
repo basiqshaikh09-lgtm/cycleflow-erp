@@ -18,120 +18,66 @@ export default async function RepairDetailPage({
     .eq("organization_id", org.id)
     .single();
 
-  if (!ticket) {
-    notFound();
-  }
+  if (!ticket) notFound();
 
-  const { data: parts } = await supabase
-    .from("repair_parts")
-    .select("*, products(name, sku)")
-    .eq("repair_id", id);
-
-  const { data: logs } = await supabase
-    .from("repair_status_logs")
-    .select("*")
-    .eq("repair_id", id)
-    .order("created_at", { ascending: false });
-
-  const { data: products } = await supabase
-    .from("products")
-    .select("id, name, sku, purchase_price, stock")
-    .eq("organization_id", org.id)
-    .order("name");
+  const { data: parts } = await supabase.from("repair_parts").select("*, products(name, sku)").eq("repair_id", id);
+  const { data: logs } = await supabase.from("repair_status_logs").select("*").eq("repair_id", id).order("created_at", { ascending: false });
+  const { data: products } = await supabase.from("products").select("id, name, sku, purchase_price, stock").eq("organization_id", org.id).order("name");
 
   const totalCost = (ticket.actual_cost ?? 0) + (ticket.labor_cost ?? 0);
 
   const invoiceLink = createElement(
     "a",
-    {
-      href: `/receipt/repair/${ticket.id}`,
-      target: "_blank",
-      rel: "noopener noreferrer",
-      className: "text-blue-600 text-sm font-medium",
-    },
+    { href: `/receipt/repair/${ticket.id}`, target: "_blank", rel: "noopener noreferrer", className: "text-brand text-xs font-medium" },
     "View Service Invoice"
   );
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="max-w-2xl space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Repair Ticket</h1>
-          <p className="text-slate-500">
-            {ticket.customers?.name} • {ticket.customers?.phone}
-          </p>
+          <h1 className="text-xl font-bold text-foreground">Repair Ticket</h1>
+          <p className="text-muted-foreground text-xs">{ticket.customers?.name} • {ticket.customers?.phone}</p>
         </div>
         {invoiceLink}
       </div>
 
-      <div className="bg-white rounded-2xl border p-6 space-y-3">
-        <div className="grid grid-cols-2 gap-4 text-sm">
-          <div>
-            <span className="text-slate-500 block">Cycle Details</span>
-            <span>{ticket.cycle_details ?? "—"}</span>
-          </div>
-          <div>
-            <span className="text-slate-500 block">Mechanic</span>
-            <span>{ticket.employees?.name ?? "Unassigned"}</span>
-          </div>
-          <div>
-            <span className="text-slate-500 block">Estimated Cost</span>
-            <span>₹{ticket.estimated_cost ?? "—"}</span>
-          </div>
-          <div>
-            <span className="text-slate-500 block">Labor Cost</span>
-            <span>₹{ticket.labor_cost}</span>
-          </div>
-          <div>
-            <span className="text-slate-500 block">Parts Cost</span>
-            <span>₹{ticket.actual_cost}</span>
-          </div>
-          <div>
-            <span className="text-slate-500 block">Total Cost</span>
-            <span className="font-semibold">₹{totalCost}</span>
-          </div>
+      <div className="bg-card border border-border rounded-lg p-4 space-y-2">
+        <div className="grid grid-cols-2 gap-3 text-xs">
+          <div><span className="text-muted-foreground block">Cycle Details</span><span className="text-foreground">{ticket.cycle_details ?? "—"}</span></div>
+          <div><span className="text-muted-foreground block">Mechanic</span><span className="text-foreground">{ticket.employees?.name ?? "Unassigned"}</span></div>
+          <div><span className="text-muted-foreground block">Estimated Cost</span><span className="text-foreground">₹{ticket.estimated_cost ?? "—"}</span></div>
+          <div><span className="text-muted-foreground block">Labor Cost</span><span className="text-foreground">₹{ticket.labor_cost}</span></div>
+          <div><span className="text-muted-foreground block">Parts Cost</span><span className="text-foreground">₹{ticket.actual_cost}</span></div>
+          <div><span className="text-muted-foreground block">Total Cost</span><span className="font-semibold text-foreground">₹{totalCost}</span></div>
           {ticket.warranty_days > 0 && (
-            <div>
-              <span className="text-slate-500 block">Warranty</span>
-              <span>{ticket.warranty_days} days</span>
-            </div>
+            <div><span className="text-muted-foreground block">Warranty</span><span className="text-foreground">{ticket.warranty_days} days</span></div>
           )}
         </div>
-        <div>
-          <span className="text-slate-500 block text-sm">Problem</span>
-          <p>{ticket.problem}</p>
-        </div>
+        <div><span className="text-muted-foreground block text-xs">Problem</span><p className="text-xs text-foreground">{ticket.problem}</p></div>
       </div>
 
-      <RepairActions
-        repairId={ticket.id}
-        organizationId={org.id}
-        currentStatus={ticket.status}
-        products={products ?? []}
-      />
+      <RepairActions repairId={ticket.id} organizationId={org.id} currentStatus={ticket.status} products={products ?? []} />
 
-      <div className="bg-white rounded-2xl border overflow-hidden">
-        <h2 className="text-lg font-semibold p-4 border-b">Parts Used</h2>
+      <div className="bg-card border border-border rounded-lg overflow-hidden">
+        <h2 className="text-xs font-semibold px-3 py-2 border-b border-border text-foreground">Parts Used</h2>
         {!parts || parts.length === 0 ? (
-          <p className="p-6 text-slate-500">No parts recorded yet.</p>
+          <p className="p-4 text-muted-foreground text-xs">No parts recorded yet.</p>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left">
+          <table className="w-full text-xs">
+            <thead className="bg-muted text-left">
               <tr>
-                <th className="p-3">Product</th>
-                <th className="p-3">Qty</th>
-                <th className="p-3">Cost</th>
+                <th className="px-3 py-2 text-foreground font-medium">Product</th>
+                <th className="px-3 py-2 text-foreground font-medium">Qty</th>
+                <th className="px-3 py-2 text-foreground font-medium">Cost</th>
               </tr>
             </thead>
             <tbody>
               {parts.map((p: any) => (
-                <tr key={p.id} className="border-t">
-                  <td className="p-3">
-                    {p.products?.name}{" "}
-                    <span className="text-slate-400">({p.products?.sku})</span>
-                  </td>
-                  <td className="p-3">{p.quantity}</td>
-                  <td className="p-3">₹{p.cost}</td>
+                <tr key={p.id} className="border-t border-border">
+                  <td className="px-3 py-1.5 text-foreground">{p.products?.name} <span className="text-muted-foreground">({p.products?.sku})</span></td>
+                  <td className="px-3 py-1.5 text-foreground">{p.quantity}</td>
+                  <td className="px-3 py-1.5 text-foreground">₹{p.cost}</td>
                 </tr>
               ))}
             </tbody>
@@ -139,22 +85,16 @@ export default async function RepairDetailPage({
         )}
       </div>
 
-      <div className="bg-white rounded-2xl border p-4">
-        <h2 className="text-lg font-semibold mb-3">Timeline</h2>
-        <div className="space-y-2">
+      <div className="bg-card border border-border rounded-lg p-4">
+        <h2 className="text-xs font-semibold mb-2 text-foreground">Timeline</h2>
+        <div className="space-y-1.5">
           {logs?.map((log) => (
-            <div key={log.id} className="text-sm flex justify-between border-b pb-2">
+            <div key={log.id} className="text-xs flex justify-between border-b border-border pb-1.5">
               <div>
-                <span className="font-medium capitalize">
-                  {log.status.replace(/_/g, " ")}
-                </span>
-                {log.note && (
-                  <span className="text-slate-500"> — {log.note}</span>
-                )}
+                <span className="font-medium capitalize text-foreground">{log.status.replace(/_/g, " ")}</span>
+                {log.note && <span className="text-muted-foreground"> — {log.note}</span>}
               </div>
-              <span className="text-slate-400">
-                {new Date(log.created_at).toLocaleString()}
-              </span>
+              <span className="text-muted-foreground">{new Date(log.created_at).toLocaleString()}</span>
             </div>
           ))}
         </div>

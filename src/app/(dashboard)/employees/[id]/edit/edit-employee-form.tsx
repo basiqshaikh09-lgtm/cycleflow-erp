@@ -39,23 +39,23 @@ export default function EditEmployeeForm({ employee }: { employee: any }) {
   }
 
   return (
-    <div className="max-w-xl space-y-6">
+    <div className="max-w-xl space-y-4">
       <div>
-        <h1 className="text-3xl font-bold">Edit Employee</h1>
+        <h1 className="text-xl font-bold text-foreground">Edit Employee</h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl border p-8 space-y-4">
-        <input name="name" defaultValue={employee.name} placeholder="Full Name" required className="w-full border rounded-lg p-3" />
-        <input name="department" defaultValue={employee.department ?? ""} placeholder="Department" className="w-full border rounded-lg p-3" />
-        <input name="designation" defaultValue={employee.designation ?? ""} placeholder="Designation" className="w-full border rounded-lg p-3" />
+      <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-5 space-y-3">
+        <input name="name" defaultValue={employee.name} placeholder="Full Name" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="department" defaultValue={employee.department ?? ""} placeholder="Department" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="designation" defaultValue={employee.designation ?? ""} placeholder="Designation" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
 
-        <select name="status" defaultValue={employee.status} className="w-full border rounded-lg p-3">
+        <select name="status" defaultValue={employee.status} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs">
           <option value="active">Active</option>
           <option value="on_leave">On Leave</option>
           <option value="terminated">Terminated</option>
         </select>
 
-        <button type="submit" disabled={loading} className="w-full bg-black text-white rounded-lg p-3 font-medium">
+        <button type="submit" disabled={loading} className="w-full bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">
           {loading ? "Saving..." : "Save Changes"}
         </button>
       </form>

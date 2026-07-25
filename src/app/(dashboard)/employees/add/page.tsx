@@ -17,22 +17,14 @@ export default function AddEmployeePage() {
 
     const form = new FormData(e.currentTarget);
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
+    const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
       toast.error("Please login first.");
       setLoading(false);
       return;
     }
 
-    const { data: org } = await supabase
-      .from("organizations")
-      .select("id")
-      .eq("owner_id", user.id)
-      .maybeSingle();
-
+    const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
     if (!org) {
       toast.error("No organization found.");
       setLoading(false);
@@ -59,22 +51,18 @@ export default function AddEmployeePage() {
   }
 
   return (
-    <div className="max-w-xl space-y-6">
+    <div className="max-w-xl space-y-4">
       <div>
-        <h1 className="text-3xl font-bold">Add Employee</h1>
-        <p className="text-slate-500">Add a team member.</p>
+        <h1 className="text-xl font-bold text-foreground">Add Employee</h1>
+        <p className="text-muted-foreground text-xs">Add a team member</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl border p-8 space-y-4">
-        <input name="name" placeholder="Full Name" required className="w-full border rounded-lg p-3" />
-        <input name="department" placeholder="Department (optional)" className="w-full border rounded-lg p-3" />
-        <input name="designation" placeholder="Designation (e.g. Mechanic, Sales Staff)" className="w-full border rounded-lg p-3" />
+      <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-5 space-y-3">
+        <input name="name" placeholder="Full Name" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="department" placeholder="Department (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="designation" placeholder="Designation (e.g. Mechanic, Sales Staff)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-black text-white rounded-lg p-3 font-medium"
-        >
+        <button type="submit" disabled={loading} className="w-full bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">
           {loading ? "Saving..." : "Save Employee"}
         </button>
       </form>
