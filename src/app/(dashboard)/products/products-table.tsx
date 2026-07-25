@@ -20,8 +20,8 @@ interface Product {
 const ALL_COLUMNS = [
   { key: "sku", label: "SKU" },
   { key: "category", label: "Category" },
-  { key: "purchase_price", label: "Purchase Price" },
-  { key: "selling_price", label: "Selling Price" },
+  { key: "purchase_price", label: "Cost" },
+  { key: "selling_price", label: "Price" },
   { key: "stock", label: "Stock" },
 ];
 
@@ -61,9 +61,7 @@ export default function ProductsTable({
       setEditingPriceId(null);
       return;
     }
-
     const { error } = await supabase.from("products").update({ selling_price: newPrice }).eq("id", productId);
-
     if (error) {
       toast.error(error.message);
     } else {
@@ -75,24 +73,24 @@ export default function ProductsTable({
 
   if (products.length === 0) {
     return (
-      <div className="rounded-2xl border border-border bg-card">
-        <p className="text-muted-foreground p-8">No products yet. Click "Add Product" to create your first one.</p>
+      <div className="rounded-lg border border-border bg-card">
+        <p className="text-muted-foreground p-6 text-xs">No products yet. Click "Add Product" to create your first one.</p>
       </div>
     );
   }
 
   return (
-    <div className="rounded-2xl border border-border bg-card">
-      <div className="p-3 border-b border-border flex justify-end relative">
-        <button onClick={() => setShowColumnMenu((v) => !v)} className="text-sm border border-border rounded-lg px-3 py-1.5 text-foreground">
+    <div className="rounded-lg border border-border bg-card">
+      <div className="px-3 py-1.5 border-b border-border flex justify-end relative">
+        <button onClick={() => setShowColumnMenu((v) => !v)} className="text-xs border border-border rounded-md px-2.5 py-1 text-foreground">
           Columns
         </button>
         {showColumnMenu && (
           <>
             <div className="fixed inset-0 z-10" onClick={() => setShowColumnMenu(false)} />
-            <div className="absolute right-3 top-12 bg-popover border border-border rounded-xl shadow-lg p-3 z-20 w-48">
+            <div className="absolute right-3 top-9 bg-popover border border-border rounded-lg shadow-lg p-2.5 z-20 w-44">
               {ALL_COLUMNS.map((col) => (
-                <label key={col.key} className="flex items-center gap-2 text-sm py-1 text-foreground">
+                <label key={col.key} className="flex items-center gap-2 text-xs py-1 text-foreground">
                   <input
                     type="checkbox"
                     checked={visibleColumns[col.key]}
@@ -107,41 +105,41 @@ export default function ProductsTable({
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full text-xs">
           <thead className="bg-muted text-left">
             <tr>
-              <th className="p-4 whitespace-nowrap text-foreground">
+              <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">
                 <Link href={sortLink("name")}>Name{sortIndicator("name")}</Link>
               </th>
               {visibleColumns.sku && (
-                <th className="p-4 whitespace-nowrap text-foreground">
+                <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">
                   <Link href={sortLink("sku")}>SKU{sortIndicator("sku")}</Link>
                 </th>
               )}
-              {visibleColumns.category && <th className="p-4 whitespace-nowrap text-foreground">Category</th>}
-              {visibleColumns.purchase_price && <th className="p-4 whitespace-nowrap text-foreground">Purchase Price</th>}
+              {visibleColumns.category && <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Category</th>}
+              {visibleColumns.purchase_price && <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Cost</th>}
               {visibleColumns.selling_price && (
-                <th className="p-4 whitespace-nowrap text-foreground">
-                  <Link href={sortLink("selling_price")}>Selling Price{sortIndicator("selling_price")}</Link>
+                <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">
+                  <Link href={sortLink("selling_price")}>Price{sortIndicator("selling_price")}</Link>
                 </th>
               )}
               {visibleColumns.stock && (
-                <th className="p-4 whitespace-nowrap text-foreground">
+                <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">
                   <Link href={sortLink("stock")}>Stock{sortIndicator("stock")}</Link>
                 </th>
               )}
-              <th className="p-4"></th>
+              <th className="px-3 py-2"></th>
             </tr>
           </thead>
           <tbody>
             {products.map((p) => (
-              <tr key={p.id} className="border-t border-border">
-                <td className="p-4 font-medium whitespace-nowrap text-foreground">{p.name}</td>
-                {visibleColumns.sku && <td className="p-4 whitespace-nowrap text-foreground">{p.sku}</td>}
-                {visibleColumns.category && <td className="p-4 capitalize whitespace-nowrap text-foreground">{p.category}</td>}
-                {visibleColumns.purchase_price && <td className="p-4 whitespace-nowrap text-foreground">₹{p.purchase_price}</td>}
+              <tr key={p.id} className="border-t border-border hover:bg-muted/50">
+                <td className="px-3 py-1.5 font-medium whitespace-nowrap text-foreground">{p.name}</td>
+                {visibleColumns.sku && <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{p.sku}</td>}
+                {visibleColumns.category && <td className="px-3 py-1.5 capitalize whitespace-nowrap text-muted-foreground">{p.category}</td>}
+                {visibleColumns.purchase_price && <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">₹{p.purchase_price}</td>}
                 {visibleColumns.selling_price && (
-                  <td className="p-4 whitespace-nowrap text-foreground">
+                  <td className="px-3 py-1.5 whitespace-nowrap text-foreground">
                     {editingPriceId === p.id ? (
                       <input
                         autoFocus
@@ -151,7 +149,7 @@ export default function ProductsTable({
                         onChange={(e) => setEditValue(e.target.value)}
                         onBlur={() => savePrice(p.id)}
                         onKeyDown={(e) => e.key === "Enter" && savePrice(p.id)}
-                        className="w-24 border border-border bg-background rounded p-1"
+                        className="w-20 border border-border rounded px-1 py-0.5 text-xs"
                       />
                     ) : (
                       <span
@@ -168,11 +166,11 @@ export default function ProductsTable({
                   </td>
                 )}
                 {visibleColumns.stock && (
-                  <td className="p-4 whitespace-nowrap">
+                  <td className="px-3 py-1.5 whitespace-nowrap">
                     <span className={p.stock <= p.min_stock ? "text-red-600 font-medium" : "text-foreground"}>{p.stock}</span>
                   </td>
                 )}
-                <td className="p-4">
+                <td className="px-3 py-1.5">
                   <ProductRowActions productId={p.id} productName={p.name} canDelete={isAdmin} />
                 </td>
               </tr>

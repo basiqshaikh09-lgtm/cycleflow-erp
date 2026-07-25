@@ -31,18 +31,18 @@ export default async function ProductsPage({
   const isAdmin = role === "owner" || role === "admin";
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold">Products</h1>
-          <p className="text-slate-500 text-sm md:text-base">{count ?? 0} total products.</p>
+          <h1 className="text-xl font-bold text-foreground">Products</h1>
+          <p className="text-muted-foreground text-xs">{count ?? 0} total products</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <ExportButton products={products ?? []} />
-          <Link href="/products/import" className="border rounded-lg px-4 py-2 text-sm font-medium text-center">
+          <Link href="/products/import" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">
             Import CSV
           </Link>
-          <Link href="/products/add" className="bg-black text-white rounded-lg px-4 py-2 text-sm font-medium text-center">
+          <Link href="/products/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
             + Add Product
           </Link>
         </div>
@@ -58,15 +58,13 @@ export default async function ProductsPage({
       {totalPages > 1 && (
         <div className="flex justify-center gap-2">
           {page > 1 && (
-            <Link href={`/products?page=${page - 1}`} className="border rounded-lg px-4 py-2 text-sm">
+            <Link href={`/products?page=${page - 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">
               Previous
             </Link>
           )}
-          <span className="px-4 py-2 text-sm text-slate-500">
-            Page {page} of {totalPages}
-          </span>
+          <span className="px-3 py-1.5 text-xs text-muted-foreground">Page {page} of {totalPages}</span>
           {page < totalPages && (
-            <Link href={`/products?page=${page + 1}`} className="border rounded-lg px-4 py-2 text-sm">
+            <Link href={`/products?page=${page + 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">
               Next
             </Link>
           )}

@@ -32,18 +32,18 @@ export default function Sidebar({
 
   const sidebarContent = (
     <>
-      <div className="p-6 border-b border-slate-800 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">🚲 CycleFlow ERP</h1>
-          <p className="text-slate-400 text-sm mt-1">{orgName ?? "Loading..."}</p>
+      <div className="px-4 py-4 border-b border-sidebar-border flex items-center justify-between">
+        <div className="min-w-0">
+          <h1 className="text-base font-bold text-sidebar-foreground tracking-tight">🚲 CycleFlow</h1>
+          <p className="text-sidebar-foreground/60 text-xs mt-0.5 truncate">{orgName ?? "Loading..."}</p>
         </div>
-        <button onClick={onClose} className="md:hidden text-slate-400 hover:text-white">
-          <X size={22} />
+        <button onClick={onClose} className="md:hidden text-sidebar-foreground/60 hover:text-sidebar-foreground">
+          <X size={20} />
         </button>
       </div>
 
-      <nav className="flex-1 p-4 overflow-y-auto">
-        <div className="space-y-2">
+      <nav className="flex-1 px-2 py-2 overflow-y-auto">
+        <div className="space-y-0.5">
           {visibleNav.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href;
@@ -51,33 +51,35 @@ export default function Sidebar({
               <Link
                 key={item.title}
                 href={item.href}
-                className={`flex items-center gap-3 rounded-xl px-4 py-3 transition ${
-                  active ? "bg-blue-600 text-white" : "hover:bg-slate-800 text-slate-300"
+                className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition ${
+                  active
+                    ? "bg-brand text-brand-foreground font-medium"
+                    : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground"
                 }`}
               >
-                <Icon className="w-5 h-5" />
-                <span>{item.title}</span>
+                <Icon className="w-4 h-4 flex-shrink-0" />
+                <span className="truncate">{item.title}</span>
               </Link>
             );
           })}
         </div>
       </nav>
 
-      <div className="border-t border-slate-800 p-4">
-        <p className="text-xs text-slate-500">Version 1.0</p>
+      <div className="border-t border-sidebar-border px-4 py-3">
+        <p className="text-xs text-sidebar-foreground/40">Version 1.0</p>
       </div>
     </>
   );
 
   return (
     <>
-      <aside className="hidden md:flex w-72 min-h-screen bg-slate-900 text-white flex-col">
+      <aside className="hidden md:flex w-60 min-h-screen bg-sidebar flex-col">
         {sidebarContent}
       </aside>
       {mobileOpen && (
         <div className="md:hidden fixed inset-0 z-40 flex">
           <div className="fixed inset-0 bg-black/50" onClick={onClose} />
-          <aside className="relative w-72 min-h-screen bg-slate-900 text-white flex flex-col z-50">
+          <aside className="relative w-60 min-h-screen bg-sidebar flex flex-col z-50">
             {sidebarContent}
           </aside>
         </div>
