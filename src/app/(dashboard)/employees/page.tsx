@@ -26,40 +26,40 @@ export default async function EmployeesPage({
   const isAdmin = role === "owner" || role === "admin";
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-foreground">Employees</h1>
-          <p className="text-muted-foreground text-sm md:text-base">{count ?? 0} total employees.</p>
+          <h1 className="text-xl font-bold text-foreground">Employees</h1>
+          <p className="text-muted-foreground text-xs">{count ?? 0} total employees</p>
         </div>
-        <Link href="/employees/add" className="bg-black text-white rounded-lg px-4 py-2 text-sm font-medium text-center">
+        <Link href="/employees/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
           + Add Employee
         </Link>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card">
+      <div className="rounded-lg border border-border bg-card">
         {!employees || employees.length === 0 ? (
-          <p className="text-muted-foreground p-8">No employees yet. Click "Add Employee" to create your first one.</p>
+          <p className="text-muted-foreground p-6 text-xs">No employees yet. Click "Add Employee" to create your first one.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-xs">
               <thead className="bg-muted text-left">
                 <tr>
-                  <th className="p-4 whitespace-nowrap text-foreground">Name</th>
-                  <th className="p-4 whitespace-nowrap text-foreground">Department</th>
-                  <th className="p-4 whitespace-nowrap text-foreground">Designation</th>
-                  <th className="p-4 whitespace-nowrap text-foreground">Status</th>
-                  <th className="p-4"></th>
+                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Name</th>
+                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Department</th>
+                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Designation</th>
+                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Status</th>
+                  <th className="px-3 py-2"></th>
                 </tr>
               </thead>
               <tbody>
                 {employees.map((e) => (
-                  <tr key={e.id} className="border-t border-border">
-                    <td className="p-4 font-medium whitespace-nowrap text-foreground">{e.name}</td>
-                    <td className="p-4 whitespace-nowrap text-foreground">{e.department ?? "—"}</td>
-                    <td className="p-4 whitespace-nowrap text-foreground">{e.designation ?? "—"}</td>
-                    <td className="p-4 capitalize whitespace-nowrap text-foreground">{e.status}</td>
-                    <td className="p-4">
+                  <tr key={e.id} className="border-t border-border hover:bg-muted/50">
+                    <td className="px-3 py-1.5 font-medium whitespace-nowrap text-foreground">{e.name}</td>
+                    <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{e.department ?? "—"}</td>
+                    <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{e.designation ?? "—"}</td>
+                    <td className="px-3 py-1.5 capitalize whitespace-nowrap text-foreground">{e.status}</td>
+                    <td className="px-3 py-1.5">
                       <EmployeeRowActions employeeId={e.id} employeeName={e.name} canDelete={isAdmin} />
                     </td>
                   </tr>
@@ -72,9 +72,9 @@ export default async function EmployeesPage({
 
       {totalPages > 1 && (
         <div className="flex justify-center gap-2">
-          {page > 1 && <Link href={`/employees?page=${page - 1}`} className="border border-border rounded-lg px-4 py-2 text-sm text-foreground">Previous</Link>}
-          <span className="px-4 py-2 text-sm text-muted-foreground">Page {page} of {totalPages}</span>
-          {page < totalPages && <Link href={`/employees?page=${page + 1}`} className="border border-border rounded-lg px-4 py-2 text-sm text-foreground">Next</Link>}
+          {page > 1 && <Link href={`/employees?page=${page - 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
+          <span className="px-3 py-1.5 text-xs text-muted-foreground">Page {page} of {totalPages}</span>
+          {page < totalPages && <Link href={`/employees?page=${page + 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
         </div>
       )}
     </div>

@@ -26,46 +26,46 @@ export default async function SuppliersPage({
   const isAdmin = role === "owner" || role === "admin";
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-foreground">Suppliers</h1>
-          <p className="text-muted-foreground text-sm md:text-base">{count ?? 0} total suppliers.</p>
+          <h1 className="text-xl font-bold text-foreground">Suppliers</h1>
+          <p className="text-muted-foreground text-xs">{count ?? 0} total suppliers</p>
         </div>
-        <Link href="/suppliers/add" className="bg-black text-white rounded-lg px-4 py-2 text-sm font-medium text-center">
+        <Link href="/suppliers/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
           + Add Supplier
         </Link>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card">
+      <div className="rounded-lg border border-border bg-card">
         {!suppliers || suppliers.length === 0 ? (
-          <p className="text-muted-foreground p-8">No suppliers yet. Click "Add Supplier" to create your first one.</p>
+          <p className="text-muted-foreground p-6 text-xs">No suppliers yet. Click "Add Supplier" to create your first one.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-xs">
               <thead className="bg-muted text-left">
                 <tr>
-                  <th className="p-4 whitespace-nowrap text-foreground">Name</th>
-                  <th className="p-4 whitespace-nowrap text-foreground">Contact Person</th>
-                  <th className="p-4 whitespace-nowrap text-foreground">Phone</th>
-                  <th className="p-4 whitespace-nowrap text-foreground">Outstanding Amount</th>
-                  <th className="p-4"></th>
+                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Name</th>
+                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Contact Person</th>
+                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Phone</th>
+                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Outstanding</th>
+                  <th className="px-3 py-2"></th>
                 </tr>
               </thead>
               <tbody>
                 {suppliers.map((s) => (
-                  <tr key={s.id} className="border-t border-border">
-                    <td className="p-4 font-medium whitespace-nowrap text-foreground">{s.name}</td>
-                    <td className="p-4 whitespace-nowrap text-foreground">{s.contact_person ?? "—"}</td>
-                    <td className="p-4 whitespace-nowrap text-foreground">{s.phone ?? "—"}</td>
-                    <td className="p-4 whitespace-nowrap">
+                  <tr key={s.id} className="border-t border-border hover:bg-muted/50">
+                    <td className="px-3 py-1.5 font-medium whitespace-nowrap text-foreground">{s.name}</td>
+                    <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{s.contact_person ?? "—"}</td>
+                    <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{s.phone ?? "—"}</td>
+                    <td className="px-3 py-1.5 whitespace-nowrap">
                       {s.outstanding_amount > 0 ? (
                         <span className="text-red-600 font-medium">₹{s.outstanding_amount}</span>
                       ) : (
                         <span className="text-foreground">₹0</span>
                       )}
                     </td>
-                    <td className="p-4">
+                    <td className="px-3 py-1.5">
                       <SupplierRowActions supplierId={s.id} supplierName={s.name} canDelete={isAdmin} />
                     </td>
                   </tr>
@@ -78,9 +78,9 @@ export default async function SuppliersPage({
 
       {totalPages > 1 && (
         <div className="flex justify-center gap-2">
-          {page > 1 && <Link href={`/suppliers?page=${page - 1}`} className="border border-border rounded-lg px-4 py-2 text-sm text-foreground">Previous</Link>}
-          <span className="px-4 py-2 text-sm text-muted-foreground">Page {page} of {totalPages}</span>
-          {page < totalPages && <Link href={`/suppliers?page=${page + 1}`} className="border border-border rounded-lg px-4 py-2 text-sm text-foreground">Next</Link>}
+          {page > 1 && <Link href={`/suppliers?page=${page - 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
+          <span className="px-3 py-1.5 text-xs text-muted-foreground">Page {page} of {totalPages}</span>
+          {page < totalPages && <Link href={`/suppliers?page=${page + 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
         </div>
       )}
     </div>

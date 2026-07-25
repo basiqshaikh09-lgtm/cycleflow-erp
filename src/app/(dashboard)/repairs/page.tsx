@@ -21,47 +21,47 @@ export default async function RepairsPage() {
     .order("created_at", { ascending: false });
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-foreground">Repairs</h1>
-          <p className="text-muted-foreground text-sm md:text-base">Track repair jobs from intake to delivery.</p>
+          <h1 className="text-xl font-bold text-foreground">Repairs</h1>
+          <p className="text-muted-foreground text-xs">Track repair jobs from intake to delivery</p>
         </div>
-        <Link href="/repairs/add" className="bg-black text-white rounded-lg px-4 py-2 text-sm font-medium text-center">
+        <Link href="/repairs/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
           + New Repair Ticket
         </Link>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card">
+      <div className="rounded-lg border border-border bg-card">
         {!repairs || repairs.length === 0 ? (
-          <p className="text-muted-foreground p-8">No repair tickets yet. Click "New Repair Ticket" to create one.</p>
+          <p className="text-muted-foreground p-6 text-xs">No repair tickets yet. Click "New Repair Ticket" to create one.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-xs">
               <thead className="bg-muted text-left">
                 <tr>
-                  <th className="p-4 whitespace-nowrap text-foreground">Customer</th>
-                  <th className="p-4 whitespace-nowrap text-foreground">Problem</th>
-                  <th className="p-4 whitespace-nowrap text-foreground">Mechanic</th>
-                  <th className="p-4 whitespace-nowrap text-foreground">Status</th>
-                  <th className="p-4 whitespace-nowrap text-foreground">Est. Cost</th>
-                  <th className="p-4"></th>
+                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Customer</th>
+                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Problem</th>
+                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Mechanic</th>
+                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Status</th>
+                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Est. Cost</th>
+                  <th className="px-3 py-2"></th>
                 </tr>
               </thead>
               <tbody>
                 {repairs.map((r: any) => (
-                  <tr key={r.id} className="border-t border-border">
-                    <td className="p-4 font-medium whitespace-nowrap text-foreground">{r.customers?.name}</td>
-                    <td className="p-4 whitespace-nowrap text-foreground">{r.problem}</td>
-                    <td className="p-4 whitespace-nowrap text-foreground">{r.employees?.name ?? "Unassigned"}</td>
-                    <td className="p-4 whitespace-nowrap">
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${STATUS_COLORS[r.status] ?? "bg-slate-100 text-slate-700"}`}>
+                  <tr key={r.id} className="border-t border-border hover:bg-muted/50">
+                    <td className="px-3 py-1.5 font-medium whitespace-nowrap text-foreground">{r.customers?.name}</td>
+                    <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{r.problem}</td>
+                    <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{r.employees?.name ?? "Unassigned"}</td>
+                    <td className="px-3 py-1.5 whitespace-nowrap">
+                      <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium capitalize ${STATUS_COLORS[r.status] ?? "bg-slate-100 text-slate-700"}`}>
                         {r.status.replace(/_/g, " ")}
                       </span>
                     </td>
-                    <td className="p-4 whitespace-nowrap text-foreground">₹{r.estimated_cost ?? "—"}</td>
-                    <td className="p-4">
-                      <Link href={`/repairs/${r.id}`} className="text-blue-600 text-sm font-medium">View</Link>
+                    <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">₹{r.estimated_cost ?? "—"}</td>
+                    <td className="px-3 py-1.5">
+                      <Link href={`/repairs/${r.id}`} className="text-brand text-xs font-medium">View</Link>
                     </td>
                   </tr>
                 ))}

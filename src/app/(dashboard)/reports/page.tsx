@@ -35,20 +35,20 @@ export default async function ReportsPage() {
   const topProducts = Object.entries(productTotals).map(([name, quantity]) => ({ name, quantity })).sort((a, b) => b.quantity - a.quantity).slice(0, 5);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-foreground">Reports & Analytics</h1>
-          <p className="text-muted-foreground text-sm md:text-base">Sales performance over the last 30 days.</p>
+          <h1 className="text-xl font-bold text-foreground">Reports &amp; Analytics</h1>
+          <p className="text-muted-foreground text-xs">Sales performance over the last 30 days</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/reports/profit-loss" className="border border-border rounded-lg px-4 py-2 text-sm font-medium text-foreground">Profit &amp; Loss</Link>
-          <Link href="/reports/trial-balance" className="border border-border rounded-lg px-4 py-2 text-sm font-medium text-foreground">Trial Balance</Link>
-          <Link href="/reports/balance-sheet" className="border border-border rounded-lg px-4 py-2 text-sm font-medium text-foreground">Balance Sheet</Link>
-          <Link href="/reports/cash-book" className="border border-border rounded-lg px-4 py-2 text-sm font-medium text-foreground">Cash Book</Link>
-          <Link href="/reports/health-score" className="border border-border rounded-lg px-4 py-2 text-sm font-medium text-foreground">Health Score</Link>
-          <Link href="/reports/gst" className="border border-border rounded-lg px-4 py-2 text-sm font-medium text-foreground">GST Summary</Link>
-          <Link href="/reports/tally-export" className="border border-border rounded-lg px-4 py-2 text-sm font-medium text-foreground">Export to Tally</Link>
+        <div className="flex flex-wrap gap-1.5">
+          <Link href="/reports/profit-loss" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">P&amp;L</Link>
+          <Link href="/reports/trial-balance" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Trial Balance</Link>
+          <Link href="/reports/balance-sheet" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Balance Sheet</Link>
+          <Link href="/reports/cash-book" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Cash Book</Link>
+          <Link href="/reports/health-score" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Health Score</Link>
+          <Link href="/reports/gst" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">GST</Link>
+          <Link href="/reports/tally-export" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Tally Export</Link>
         </div>
       </div>
 
