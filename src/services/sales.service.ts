@@ -1,6 +1,4 @@
 import { SupabaseClient } from "@supabase/supabase-js";
-import { recordStockMovement } from "./stock-ledger.service";
-import { getOrCreateDefaultWarehouse } from "./warehouse.service";
 import { postSaleEntry } from "./accounting.service";
 
 export interface SaleLineItem {
@@ -27,90 +25,95 @@ export async function createSalesInvoice(
   input: CreateSaleInput
 ) {
   const type = input.type ?? "invoice";
-  const isDocumentOnly = type !== "invoice";
 
-  const subtotal = input.items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
-  const afterDiscount = subtotal - input.discount;
-  const tax = (afterDiscount * input.taxPercent) / 100;
-  const total = afterDiscount + tax;
-  const amountPaid = isDocumentOnly ? 0 : input.amountPaid;
-  const amountDue = total - amountPaid;
+  // Quotations and Sales Orders don't touch stock/accounting — keep the
+  // simple non-atomic path for those, since nothing risky happens.
+  if (type !== "invoice") {
+    const subtotal = input.items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
+    const afterDiscount = subtotal - input.discount;
+    const tax = (afterDiscount * input.taxPercent) / 100;
+    const total = afterDiscount + tax;
+    const prefix = type === "quotation" ? "QUO" : "SO";
+    const invoiceNumber = `${prefix}-${Date.now()}`;
 
-  const prefix = type === "quotation" ? "QUO" : type === "sales_order" ? "SO" : "INV";
-  const invoiceNumber = `${prefix}-${Date.now()}`;
+    const { data: invoice, error } = await supabase
+      .from("sales_invoices")
+      .insert({
+        organization_id: input.organizationId,
+        invoice_number: invoiceNumber,
+        customer_id: input.customerId ?? null,
+        type,
+        valid_until: input.validUntil ?? null,
+        subtotal,
+        discount: input.discount,
+        tax,
+        total,
+        amount_paid: 0,
+        amount_due: 0,
+        notes: input.notes,
+      })
+      .select()
+      .single();
 
-  const { data: { user } } = await supabase.auth.getUser();
+    if (error) throw error;
 
-  const { data: invoice, error: invoiceError } = await supabase
-    .from("sales_invoices")
-    .insert({
-      organization_id: input.organizationId,
-      invoice_number: invoiceNumber,
-      customer_id: input.customerId ?? null,
-      type,
-      valid_until: input.validUntil ?? null,
-      subtotal,
-      discount: input.discount,
-      tax,
-      total,
-      amount_paid: amountPaid,
-      amount_due: isDocumentOnly ? 0 : amountDue,
-      payment_method: isDocumentOnly ? null : input.paymentMethod,
-      notes: input.notes,
-      created_by: user?.id ?? null,
-    })
-    .select()
-    .single();
+    const itemRows = input.items.map((item) => ({
+      invoice_id: invoice.id,
+      product_id: item.product_id,
+      quantity: item.quantity,
+      unit_price: item.unit_price,
+      total: item.quantity * item.unit_price,
+    }));
 
-  if (invoiceError) throw invoiceError;
-
-  const itemRows = input.items.map((item) => ({
-    invoice_id: invoice.id,
-    product_id: item.product_id,
-    quantity: item.quantity,
-    unit_price: item.unit_price,
-    total: item.quantity * item.unit_price,
-  }));
-
-  const { error: itemsError } = await supabase.from("sales_invoice_items").insert(itemRows);
-  if (itemsError) throw itemsError;
-
-  if (isDocumentOnly) {
+    await supabase.from("sales_invoice_items").insert(itemRows);
     return invoice;
   }
 
-  const warehouse = await getOrCreateDefaultWarehouse(supabase, input.organizationId);
-  let costOfGoods = 0;
+  // Real invoices go through the atomic Postgres function — all or nothing.
+  const { data: invoiceId, error } = await supabase.rpc("complete_sale", {
+    p_organization_id: input.organizationId,
+    p_customer_id: input.customerId ?? null,
+    p_items: input.items,
+    p_discount: input.discount,
+    p_tax_percent: input.taxPercent,
+    p_payment_method: input.paymentMethod,
+    p_amount_paid: input.amountPaid,
+  });
 
-  for (const item of input.items) {
-    await recordStockMovement(supabase, {
-      organizationId: input.organizationId,
-      productId: item.product_id,
-      warehouseId: warehouse.id,
-      type: "sale",
-      quantity: -Math.abs(item.quantity),
-      referenceType: "sales_invoice",
-      referenceId: invoice.id,
-    });
+  if (error) throw error;
 
-    const { data: product } = await supabase.from("products").select("purchase_price").eq("id", item.product_id).single();
-    if (product) costOfGoods += item.quantity * Number(product.purchase_price);
-  }
+  const { data: invoice } = await supabase
+    .from("sales_invoices")
+    .select("*")
+    .eq("id", invoiceId)
+    .single();
 
-  if (input.customerId && amountDue > 0) {
-    const { data: customer } = await supabase.from("customers").select("pending_amount").eq("id", input.customerId).single();
-    if (customer) {
-      await supabase.from("customers").update({ pending_amount: (customer.pending_amount ?? 0) + amountDue }).eq("id", input.customerId);
-    }
-  }
-
+  // Accounting posting stays outside the transaction and non-blocking —
+  // if it fails, the sale itself has already correctly and safely succeeded.
   try {
-    await postSaleEntry(supabase, input.organizationId, invoice.id, total, amountPaid, costOfGoods);
+    const costOfGoods = await computeCostOfGoods(supabase, input.items);
+    await postSaleEntry(
+      supabase,
+      input.organizationId,
+      invoiceId,
+      Number(invoice!.total),
+      Number(invoice!.amount_paid),
+      costOfGoods
+    );
   } catch (err) {
     console.error("Accounting entry failed for sale:", err);
   }
 
   return invoice;
+}
+
+async function computeCostOfGoods(supabase: SupabaseClient, items: SaleLineItem[]) {
+  let cost = 0;
+  for (const item of items) {
+    const { data: product } = await supabase.from("products").select("purchase_price").eq("id", item.product_id).single();
+    if (product) cost += item.quantity * Number(product.purchase_price);
+  }
+  return cost;
 }
 
 export async function convertQuotationToInvoice(
