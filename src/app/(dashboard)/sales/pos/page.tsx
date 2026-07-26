@@ -107,51 +107,34 @@ export default function POSPage() {
 
   function priceForProduct(product: Product) {
     const customer = customers.find((c) => c.id === activeCart.customerId);
-    if (customer?.pricing_tier === "dealer" && product.dealer_price) {
-      return product.dealer_price;
-    }
+    if (customer?.pricing_tier === "dealer" && product.dealer_price) return product.dealer_price;
     return product.selling_price;
   }
 
   function addProductToCart(product: Product) {
     const existing = activeCart.items.find((i) => i.product_id === product.id);
-
     if (existing) {
       updateActiveCart({
-        items: activeCart.items.map((i) =>
-          i.product_id === product.id ? { ...i, quantity: i.quantity + 1 } : i
-        ),
+        items: activeCart.items.map((i) => i.product_id === product.id ? { ...i, quantity: i.quantity + 1 } : i),
       });
     } else {
       updateActiveCart({
-        items: [
-          ...activeCart.items,
-          {
-            product_id: product.id,
-            name: product.name,
-            sku: product.sku,
-            quantity: 1,
-            unit_price: priceForProduct(product),
-            stock: product.stock,
-          },
-        ],
+        items: [...activeCart.items, {
+          product_id: product.id, name: product.name, sku: product.sku,
+          quantity: 1, unit_price: priceForProduct(product), stock: product.stock,
+        }],
       });
     }
-
     setSearchTerm("");
     searchInputRef.current?.focus();
   }
 
   function updateItemQuantity(productId: string, quantity: number) {
-    updateActiveCart({
-      items: activeCart.items.map((i) => (i.product_id === productId ? { ...i, quantity } : i)),
-    });
+    updateActiveCart({ items: activeCart.items.map((i) => i.product_id === productId ? { ...i, quantity } : i) });
   }
 
   function updateItemPrice(productId: string, unit_price: number) {
-    updateActiveCart({
-      items: activeCart.items.map((i) => (i.product_id === productId ? { ...i, unit_price } : i)),
-    });
+    updateActiveCart({ items: activeCart.items.map((i) => i.product_id === productId ? { ...i, unit_price } : i) });
   }
 
   function removeItem(productId: string) {
@@ -172,27 +155,19 @@ export default function POSPage() {
     if (activeCartId === cartId) setActiveCartId(remaining[0].id);
   }
 
-  const filteredProducts =
-    searchTerm.trim() === ""
-      ? []
-      : products.filter(
-          (p) =>
-            p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            p.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            (p.barcode && p.barcode.toLowerCase() === searchTerm.toLowerCase())
-        );
+  const filteredProducts = searchTerm.trim() === "" ? [] : products.filter((p) =>
+    p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    p.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (p.barcode && p.barcode.toLowerCase() === searchTerm.toLowerCase())
+  );
 
   function handleSearchKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key !== "Enter") return;
     e.preventDefault();
     const trimmed = searchTerm.trim();
     if (!trimmed) return;
-
     const exactBarcodeMatch = products.find((p) => p.barcode && p.barcode.toLowerCase() === trimmed.toLowerCase());
-    if (exactBarcodeMatch) {
-      addProductToCart(exactBarcodeMatch);
-      return;
-    }
+    if (exactBarcodeMatch) { addProductToCart(exactBarcodeMatch); return; }
     if (filteredProducts.length === 1) addProductToCart(filteredProducts[0]);
   }
 
@@ -201,17 +176,14 @@ export default function POSPage() {
       toast.error("Enter a coupon code first.");
       return;
     }
-
     setCouponLoading(true);
     const result = await validateCoupon(supabase, orgId, activeCart.couponCode.trim(), subtotal);
     setCouponLoading(false);
-
     if (!result.valid) {
       toast.error(result.message);
       updateActiveCart({ couponDiscount: 0 });
       return;
     }
-
     updateActiveCart({ couponDiscount: result.discount });
     toast.success(result.message);
   }
@@ -224,28 +196,15 @@ export default function POSPage() {
   const due = total - activeCart.amountPaid;
 
   async function handleCompleteSale() {
-    if (!orgId) {
-      toast.error("No organization found.");
-      return;
-    }
-    if (activeCart.items.length === 0) {
-      toast.error("Cart is empty.");
-      return;
-    }
+    if (!orgId) { toast.error("No organization found."); return; }
+    if (activeCart.items.length === 0) { toast.error("Cart is empty."); return; }
 
     if (activeCart.customerId && due > 0) {
-      const { data: customer } = await supabase
-        .from("customers")
-        .select("credit_limit, pending_amount")
-        .eq("id", activeCart.customerId)
-        .single();
-
+      const { data: customer } = await supabase.from("customers").select("credit_limit, pending_amount").eq("id", activeCart.customerId).single();
       if (customer && customer.credit_limit > 0) {
         const projectedPending = (customer.pending_amount ?? 0) + due;
         if (projectedPending > customer.credit_limit) {
-          toast.error(
-            `This sale would exceed the customer's credit limit (₹${customer.credit_limit}). Current pending: ₹${customer.pending_amount}.`
-          );
+          toast.error(`This sale would exceed the customer's credit limit (₹${customer.credit_limit}). Current pending: ₹${customer.pending_amount}.`);
           return;
         }
       }
@@ -256,11 +215,7 @@ export default function POSPage() {
       const invoice = await createSalesInvoice(supabase, {
         organizationId: orgId,
         customerId: activeCart.customerId || undefined,
-        items: activeCart.items.map((i) => ({
-          product_id: i.product_id,
-          quantity: i.quantity,
-          unit_price: i.unit_price,
-        })),
+        items: activeCart.items.map((i) => ({ product_id: i.product_id, quantity: i.quantity, unit_price: i.unit_price })),
         discount: totalDiscount,
         taxPercent: activeCart.taxPercent,
         paymentMethod: activeCart.paymentMethod,
@@ -287,47 +242,35 @@ export default function POSPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Point of Sale</h1>
-          <p className="text-slate-500">Scan or search products to build a sale.</p>
-        </div>
+    <div className="space-y-3">
+      <div>
+        <h1 className="text-xl font-bold text-foreground">Point of Sale</h1>
+        <p className="text-muted-foreground text-xs">Scan or search products to build a sale</p>
       </div>
 
-      <div className="flex gap-2 flex-wrap items-center">
+      <div className="flex gap-1.5 flex-wrap items-center">
         {carts.map((c) => (
           <button
             key={c.id}
             onClick={() => setActiveCartId(c.id)}
-            className={
-              c.id === activeCart.id
-                ? "bg-black text-white rounded-lg px-4 py-2 text-sm font-medium flex items-center gap-2"
-                : "bg-white border rounded-lg px-4 py-2 text-sm font-medium flex items-center gap-2"
-            }
+            className={c.id === activeCart.id
+              ? "bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium flex items-center gap-2"
+              : "bg-card border border-border rounded-md px-3 py-1.5 text-xs font-medium flex items-center gap-2 text-foreground"}
           >
             {c.label} ({c.items.length})
             {carts.length > 1 && (
-              <span
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleDeleteCart(c.id);
-                }}
-                className="text-xs opacity-60 hover:opacity-100"
-              >
-                ✕
-              </span>
+              <span onClick={(e) => { e.stopPropagation(); handleDeleteCart(c.id); }} className="text-[10px] opacity-60 hover:opacity-100">✕</span>
             )}
           </button>
         ))}
-        <button onClick={handleNewCart} className="border border-dashed rounded-lg px-4 py-2 text-sm font-medium text-slate-500">
+        <button onClick={handleNewCart} className="border border-dashed border-border rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground">
           + New Cart
         </button>
       </div>
 
-      <div className="grid grid-cols-3 gap-6">
-        <div className="col-span-2 space-y-4">
-          <div className="bg-white rounded-2xl border p-4">
+      <div className="grid grid-cols-3 gap-3">
+        <div className="col-span-2 space-y-3">
+          <div className="bg-card border border-border rounded-lg p-3">
             <input
               ref={searchInputRef}
               autoFocus
@@ -335,51 +278,51 @@ export default function POSPage() {
               onChange={(e) => setSearchTerm(e.target.value)}
               onKeyDown={handleSearchKeyDown}
               placeholder="Scan barcode or search product name / SKU..."
-              className="w-full border rounded-lg p-3 text-lg"
+              className="w-full border border-border bg-background text-foreground rounded-md p-2.5 text-sm"
             />
             {filteredProducts.length > 0 && (
-              <div className="mt-2 border rounded-lg divide-y max-h-64 overflow-y-auto">
+              <div className="mt-2 border border-border rounded-md divide-y divide-border max-h-56 overflow-y-auto">
                 {filteredProducts.map((p) => (
-                  <button key={p.id} onClick={() => addProductToCart(p)} className="w-full text-left p-3 hover:bg-slate-50 flex justify-between">
-                    <span>{p.name} <span className="text-slate-400 text-sm">({p.sku})</span></span>
-                    <span className="text-slate-500 text-sm">₹{priceForProduct(p)} • stock: {p.stock}</span>
+                  <button key={p.id} onClick={() => addProductToCart(p)} className="w-full text-left p-2 hover:bg-muted flex justify-between text-xs">
+                    <span className="text-foreground">{p.name} <span className="text-muted-foreground">({p.sku})</span></span>
+                    <span className="text-muted-foreground">₹{priceForProduct(p)} • stock: {p.stock}</span>
                   </button>
                 ))}
               </div>
             )}
           </div>
 
-          <div className="bg-white rounded-2xl border overflow-hidden">
+          <div className="bg-card border border-border rounded-lg overflow-hidden">
             {activeCart.items.length === 0 ? (
-              <p className="p-8 text-slate-500 text-center">Cart is empty. Search or scan a product above.</p>
+              <p className="p-6 text-muted-foreground text-xs text-center">Cart is empty. Search or scan a product above.</p>
             ) : (
-              <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-left">
+              <table className="w-full text-xs">
+                <thead className="bg-muted text-left">
                   <tr>
-                    <th className="p-3">Product</th>
-                    <th className="p-3">Qty</th>
-                    <th className="p-3">Price</th>
-                    <th className="p-3">Total</th>
-                    <th className="p-3"></th>
+                    <th className="px-3 py-2 text-foreground font-medium">Product</th>
+                    <th className="px-3 py-2 text-foreground font-medium">Qty</th>
+                    <th className="px-3 py-2 text-foreground font-medium">Price</th>
+                    <th className="px-3 py-2 text-foreground font-medium">Total</th>
+                    <th className="px-3 py-2"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {activeCart.items.map((item) => (
-                    <tr key={item.product_id} className="border-t">
-                      <td className="p-3 font-medium">
+                    <tr key={item.product_id} className="border-t border-border">
+                      <td className="px-3 py-1.5 font-medium text-foreground">
                         {item.name}
-                        <div className="text-xs text-slate-400">{item.sku}</div>
+                        <div className="text-[10px] text-muted-foreground">{item.sku}</div>
                       </td>
-                      <td className="p-3">
-                        <input type="number" min="1" value={item.quantity} onChange={(e) => updateItemQuantity(item.product_id, Math.max(1, Number(e.target.value)))} className="w-16 border rounded p-1" />
-                        {item.quantity > item.stock && <div className="text-xs text-red-600">exceeds stock ({item.stock})</div>}
+                      <td className="px-3 py-1.5">
+                        <input type="number" min="1" value={item.quantity} onChange={(e) => updateItemQuantity(item.product_id, Math.max(1, Number(e.target.value)))} className="w-14 border border-border bg-background rounded p-1 text-xs" />
+                        {item.quantity > item.stock && <div className="text-[10px] text-red-600">exceeds stock ({item.stock})</div>}
                       </td>
-                      <td className="p-3">
-                        <input type="number" step="0.01" value={item.unit_price} onChange={(e) => updateItemPrice(item.product_id, Number(e.target.value))} className="w-24 border rounded p-1" />
+                      <td className="px-3 py-1.5">
+                        <input type="number" step="0.01" value={item.unit_price} onChange={(e) => updateItemPrice(item.product_id, Number(e.target.value))} className="w-20 border border-border bg-background rounded p-1 text-xs" />
                       </td>
-                      <td className="p-3">₹{(item.quantity * item.unit_price).toFixed(2)}</td>
-                      <td className="p-3">
-                        <button onClick={() => removeItem(item.product_id)} className="text-red-600 text-xs">Remove</button>
+                      <td className="px-3 py-1.5 text-foreground">₹{(item.quantity * item.unit_price).toFixed(2)}</td>
+                      <td className="px-3 py-1.5">
+                        <button onClick={() => removeItem(item.product_id)} className="text-red-600 text-[10px]">Remove</button>
                       </td>
                     </tr>
                   ))}
@@ -389,57 +332,41 @@ export default function POSPage() {
           </div>
         </div>
 
-        <div className="space-y-4">
-          <div className="bg-white rounded-2xl border p-4 space-y-3">
+        <div className="space-y-3">
+          <div className="bg-card border border-border rounded-lg p-3 space-y-2.5">
             <div>
-              <label className="text-sm font-medium block mb-1">Customer</label>
-              <select value={activeCart.customerId} onChange={(e) => updateActiveCart({ customerId: e.target.value })} className="w-full border rounded-lg p-2">
+              <label className="text-xs font-medium block mb-1 text-foreground">Customer</label>
+              <select value={activeCart.customerId} onChange={(e) => updateActiveCart({ customerId: e.target.value })} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs">
                 <option value="">Walk-in Customer</option>
-                {customers.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name} {c.pricing_tier === "dealer" ? "(Dealer)" : ""}</option>
-                ))}
+                {customers.map((c) => <option key={c.id} value={c.id}>{c.name} {c.pricing_tier === "dealer" ? "(Dealer)" : ""}</option>)}
               </select>
             </div>
 
             <div>
-              <label className="text-sm font-medium block mb-1">Coupon Code</label>
-              <div className="flex gap-2">
-                <input
-                  value={activeCart.couponCode}
-                  onChange={(e) => updateActiveCart({ couponCode: e.target.value, couponDiscount: 0 })}
-                  placeholder="Enter code"
-                  className="flex-1 border rounded-lg p-2 uppercase"
-                />
-                <button
-                  type="button"
-                  onClick={handleApplyCoupon}
-                  disabled={couponLoading}
-                  className="border rounded-lg px-3 py-2 text-sm font-medium"
-                >
+              <label className="text-xs font-medium block mb-1 text-foreground">Coupon Code</label>
+              <div className="flex gap-1.5">
+                <input value={activeCart.couponCode} onChange={(e) => updateActiveCart({ couponCode: e.target.value, couponDiscount: 0 })} placeholder="Enter code" className="flex-1 border border-border bg-background text-foreground rounded-md p-2 text-xs uppercase" />
+                <button type="button" onClick={handleApplyCoupon} disabled={couponLoading} className="border border-border rounded-md px-2.5 py-1 text-xs font-medium text-foreground">
                   {couponLoading ? "..." : "Apply"}
                 </button>
               </div>
-              {activeCart.couponDiscount > 0 && (
-                <p className="text-xs text-green-600 mt-1">
-                  Coupon discount: ₹{activeCart.couponDiscount.toFixed(2)}
-                </p>
-              )}
+              {activeCart.couponDiscount > 0 && <p className="text-[10px] text-green-600 mt-1">Coupon discount: ₹{activeCart.couponDiscount.toFixed(2)}</p>}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-sm font-medium block mb-1">Discount (₹)</label>
-                <input type="number" step="0.01" value={activeCart.discount} onChange={(e) => updateActiveCart({ discount: Number(e.target.value) })} className="w-full border rounded-lg p-2" />
+                <label className="text-xs font-medium block mb-1 text-foreground">Discount (₹)</label>
+                <input type="number" step="0.01" value={activeCart.discount} onChange={(e) => updateActiveCart({ discount: Number(e.target.value) })} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
               </div>
               <div>
-                <label className="text-sm font-medium block mb-1">Tax (%)</label>
-                <input type="number" step="0.01" value={activeCart.taxPercent} onChange={(e) => updateActiveCart({ taxPercent: Number(e.target.value) })} className="w-full border rounded-lg p-2" />
+                <label className="text-xs font-medium block mb-1 text-foreground">Tax (%)</label>
+                <input type="number" step="0.01" value={activeCart.taxPercent} onChange={(e) => updateActiveCart({ taxPercent: Number(e.target.value) })} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
               </div>
             </div>
 
             <div>
-              <label className="text-sm font-medium block mb-1">Payment Method</label>
-              <select value={activeCart.paymentMethod} onChange={(e) => updateActiveCart({ paymentMethod: e.target.value })} className="w-full border rounded-lg p-2">
+              <label className="text-xs font-medium block mb-1 text-foreground">Payment Method</label>
+              <select value={activeCart.paymentMethod} onChange={(e) => updateActiveCart({ paymentMethod: e.target.value })} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs">
                 <option value="cash">Cash</option>
                 <option value="upi">UPI</option>
                 <option value="card">Card</option>
@@ -448,26 +375,24 @@ export default function POSPage() {
             </div>
 
             <div>
-              <label className="text-sm font-medium block mb-1">Amount Paid (₹)</label>
-              <input type="number" step="0.01" value={activeCart.amountPaid} onChange={(e) => updateActiveCart({ amountPaid: Number(e.target.value) })} className="w-full border rounded-lg p-2" />
-              <button type="button" onClick={() => updateActiveCart({ amountPaid: total })} className="text-xs text-blue-600 mt-1">
+              <label className="text-xs font-medium block mb-1 text-foreground">Amount Paid (₹)</label>
+              <input type="number" step="0.01" value={activeCart.amountPaid} onChange={(e) => updateActiveCart({ amountPaid: Number(e.target.value) })} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+              <button type="button" onClick={() => updateActiveCart({ amountPaid: total })} className="text-[10px] text-brand mt-1">
                 Pay full amount (₹{total.toFixed(2)})
               </button>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border p-4 space-y-1 text-sm">
-            <div className="flex justify-between"><span className="text-slate-500">Subtotal</span><span>₹{subtotal.toFixed(2)}</span></div>
-            <div className="flex justify-between"><span className="text-slate-500">Discount</span><span>-₹{activeCart.discount.toFixed(2)}</span></div>
-            {activeCart.couponDiscount > 0 && (
-              <div className="flex justify-between"><span className="text-slate-500">Coupon</span><span>-₹{activeCart.couponDiscount.toFixed(2)}</span></div>
-            )}
-            <div className="flex justify-between"><span className="text-slate-500">Tax</span><span>+₹{tax.toFixed(2)}</span></div>
-            <div className="flex justify-between font-semibold text-base border-t pt-2 mt-2"><span>Total</span><span>₹{total.toFixed(2)}</span></div>
+          <div className="bg-card border border-border rounded-lg p-3 space-y-1 text-xs">
+            <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className="text-foreground">₹{subtotal.toFixed(2)}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Discount</span><span className="text-foreground">-₹{activeCart.discount.toFixed(2)}</span></div>
+            {activeCart.couponDiscount > 0 && <div className="flex justify-between"><span className="text-muted-foreground">Coupon</span><span className="text-foreground">-₹{activeCart.couponDiscount.toFixed(2)}</span></div>}
+            <div className="flex justify-between"><span className="text-muted-foreground">Tax</span><span className="text-foreground">+₹{tax.toFixed(2)}</span></div>
+            <div className="flex justify-between font-semibold text-sm border-t border-border pt-1.5 mt-1.5 text-foreground"><span>Total</span><span>₹{total.toFixed(2)}</span></div>
             <div className="flex justify-between text-red-600 font-medium"><span>Due</span><span>₹{due.toFixed(2)}</span></div>
           </div>
 
-          <button onClick={handleCompleteSale} disabled={loading} className="w-full bg-black text-white rounded-lg p-4 font-semibold text-lg">
+          <button onClick={handleCompleteSale} disabled={loading} className="w-full bg-brand text-brand-foreground rounded-lg p-3 font-semibold text-sm">
             {loading ? "Processing..." : "Complete Sale"}
           </button>
         </div>

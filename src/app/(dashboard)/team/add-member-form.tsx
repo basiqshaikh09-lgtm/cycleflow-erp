@@ -30,10 +30,7 @@ export default function AddMemberForm() {
     const result = await res.json();
     setLoading(false);
 
-    if (!res.ok) {
-      toast.error(result.error ?? "Failed to add team member.");
-      return;
-    }
+    if (!res.ok) { toast.error(result.error ?? "Failed to add team member."); return; }
 
     toast.success("Team member added.");
     (e.target as HTMLFormElement).reset();
@@ -41,26 +38,14 @@ export default function AddMemberForm() {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="bg-white rounded-2xl border p-6 grid grid-cols-2 gap-4"
-    >
-      <input name="full_name" placeholder="Full Name" required className="border rounded-lg p-3" />
-      <input name="email" type="email" placeholder="Email" required className="border rounded-lg p-3" />
-      <input name="password" type="password" placeholder="Password" required minLength={6} className="border rounded-lg p-3" />
-      <select name="role" required className="border rounded-lg p-3">
-        {ROLES.map((r) => (
-          <option key={r} value={r} className="capitalize">
-            {r.charAt(0).toUpperCase() + r.slice(1)}
-          </option>
-        ))}
+    <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-4 grid grid-cols-2 gap-2">
+      <input name="full_name" placeholder="Full Name" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+      <input name="email" type="email" placeholder="Email" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+      <input name="password" type="password" placeholder="Password" required minLength={6} className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+      <select name="role" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs">
+        {ROLES.map((r) => <option key={r} value={r}>{r.charAt(0).toUpperCase() + r.slice(1)}</option>)}
       </select>
-
-      <button
-        type="submit"
-        disabled={loading}
-        className="col-span-2 bg-black text-white rounded-lg p-3 font-medium"
-      >
+      <button type="submit" disabled={loading} className="col-span-2 bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">
         {loading ? "Adding..." : "Add Team Member"}
       </button>
     </form>

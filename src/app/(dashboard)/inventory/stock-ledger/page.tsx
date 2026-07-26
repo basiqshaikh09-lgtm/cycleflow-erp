@@ -11,52 +11,39 @@ export default async function StockLedgerPage() {
     .limit(100);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <div>
-        <h1 className="text-2xl md:text-3xl font-bold">Stock History</h1>
-        <p className="text-slate-500 text-sm md:text-base">
-          Every stock movement across all products and warehouses.
-        </p>
+        <h1 className="text-xl font-bold text-foreground">Stock History</h1>
+        <p className="text-muted-foreground text-xs">Every stock movement across all products and warehouses</p>
       </div>
 
-      <div className="rounded-2xl border bg-white">
+      <div className="rounded-lg border border-border bg-card">
         {!entries || entries.length === 0 ? (
-          <p className="text-slate-600 p-8">No stock movements yet.</p>
+          <p className="text-muted-foreground p-6 text-xs">No stock movements yet.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left">
+            <table className="w-full text-xs">
+              <thead className="bg-muted text-left">
                 <tr>
-                  <th className="p-4 whitespace-nowrap">Date</th>
-                  <th className="p-4 whitespace-nowrap">Product</th>
-                  <th className="p-4 whitespace-nowrap">Warehouse</th>
-                  <th className="p-4 whitespace-nowrap">Type</th>
-                  <th className="p-4 whitespace-nowrap">Change</th>
-                  <th className="p-4 whitespace-nowrap">Balance After</th>
+                  <th className="px-3 py-2 text-foreground font-medium">Date</th>
+                  <th className="px-3 py-2 text-foreground font-medium">Product</th>
+                  <th className="px-3 py-2 text-foreground font-medium">Warehouse</th>
+                  <th className="px-3 py-2 text-foreground font-medium">Type</th>
+                  <th className="px-3 py-2 text-foreground font-medium">Change</th>
+                  <th className="px-3 py-2 text-foreground font-medium">Balance</th>
                 </tr>
               </thead>
               <tbody>
                 {entries.map((e: any) => (
-                  <tr key={e.id} className="border-t">
-                    <td className="p-4 whitespace-nowrap">
-                      {new Date(e.created_at).toLocaleString()}
-                    </td>
-                    <td className="p-4 whitespace-nowrap">
-                      {e.products?.name}{" "}
-                      <span className="text-slate-400">({e.products?.sku})</span>
-                    </td>
-                    <td className="p-4 whitespace-nowrap">{e.warehouses?.name}</td>
-                    <td className="p-4 capitalize whitespace-nowrap">{e.type}</td>
-                    <td
-                      className={
-                        e.quantity >= 0
-                          ? "p-4 text-green-600 font-medium whitespace-nowrap"
-                          : "p-4 text-red-600 font-medium whitespace-nowrap"
-                      }
-                    >
+                  <tr key={e.id} className="border-t border-border hover:bg-muted/50">
+                    <td className="px-3 py-1.5 text-muted-foreground">{new Date(e.created_at).toLocaleString()}</td>
+                    <td className="px-3 py-1.5 text-foreground">{e.products?.name} <span className="text-muted-foreground">({e.products?.sku})</span></td>
+                    <td className="px-3 py-1.5 text-muted-foreground">{e.warehouses?.name}</td>
+                    <td className="px-3 py-1.5 capitalize text-muted-foreground">{e.type}</td>
+                    <td className={e.quantity >= 0 ? "px-3 py-1.5 text-green-600 font-medium" : "px-3 py-1.5 text-red-600 font-medium"}>
                       {e.quantity >= 0 ? `+${e.quantity}` : e.quantity}
                     </td>
-                    <td className="p-4 whitespace-nowrap">{e.balance_after}</td>
+                    <td className="px-3 py-1.5 text-foreground">{e.balance_after}</td>
                   </tr>
                 ))}
               </tbody>

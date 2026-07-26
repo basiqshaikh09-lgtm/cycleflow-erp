@@ -3,11 +3,7 @@ import { getCurrentOrg } from "@/lib/get-current-org";
 export default async function BrandsPage() {
   const { supabase, org } = await getCurrentOrg();
 
-  const { data: products } = await supabase
-    .from("products")
-    .select("brand")
-    .eq("organization_id", org.id)
-    .not("brand", "is", null);
+  const { data: products } = await supabase.from("products").select("brand").eq("organization_id", org.id).not("brand", "is", null);
 
   const brandCounts: Record<string, number> = {};
   for (const p of products ?? []) {
@@ -17,30 +13,25 @@ export default async function BrandsPage() {
   const brands = Object.entries(brandCounts).sort((a, b) => b[1] - a[1]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <div>
-        <h1 className="text-3xl font-bold">Brands</h1>
-        <p className="text-slate-500">Brands used across your product catalog.</p>
+        <h1 className="text-xl font-bold text-foreground">Brands</h1>
+        <p className="text-muted-foreground text-xs">Brands used across your product catalog</p>
       </div>
 
-      <div className="rounded-2xl border bg-white overflow-hidden">
+      <div className="rounded-lg border border-border bg-card">
         {brands.length === 0 ? (
-          <p className="text-slate-600 p-8">
-            No brands yet. Add a brand when creating a product.
-          </p>
+          <p className="text-muted-foreground p-6 text-xs">No brands yet. Add a brand when creating a product.</p>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left">
-              <tr>
-                <th className="p-4">Brand</th>
-                <th className="p-4">Products</th>
-              </tr>
+          <table className="w-full text-xs">
+            <thead className="bg-muted text-left">
+              <tr><th className="px-3 py-2 text-foreground font-medium">Brand</th><th className="px-3 py-2 text-foreground font-medium">Products</th></tr>
             </thead>
             <tbody>
               {brands.map(([brand, count]) => (
-                <tr key={brand} className="border-t">
-                  <td className="p-4 font-medium">{brand}</td>
-                  <td className="p-4">{count}</td>
+                <tr key={brand} className="border-t border-border">
+                  <td className="px-3 py-1.5 font-medium text-foreground">{brand}</td>
+                  <td className="px-3 py-1.5 text-muted-foreground">{count}</td>
                 </tr>
               ))}
             </tbody>

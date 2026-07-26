@@ -2,26 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { addRepairPart, updateRepairStatus } from "@/services/repair.service";
 
-interface Product {
-  id: string;
-  name: string;
-  sku: string;
-  purchase_price: number;
-  stock: number;
-}
+interface Product { id: string; name: string; sku: string; purchase_price: number; stock: number; }
 
-const STATUS_OPTIONS = [
-  "received",
-  "diagnosed",
-  "in_progress",
-  "waiting_for_parts",
-  "ready_for_delivery",
-  "delivered",
-  "cancelled",
-];
+const STATUS_OPTIONS = ["received", "diagnosed", "in_progress", "waiting_for_parts", "ready_for_delivery", "delivered", "cancelled"];
 
 export default function RepairActions({
   repairId,
@@ -53,26 +40,15 @@ export default function RepairActions({
   }
 
   async function handleAddPart() {
-    if (!partProductId || partQuantity <= 0) {
-      alert("Select a product and quantity.");
-      return;
-    }
-
+    if (!partProductId || partQuantity <= 0) { toast.error("Select a product and quantity."); return; }
     setPartLoading(true);
     try {
-      await addRepairPart(supabase, {
-        organizationId,
-        repairId,
-        productId: partProductId,
-        quantity: partQuantity,
-        cost: partCost,
-      });
-      setPartProductId("");
-      setPartQuantity(1);
-      setPartCost(0);
+      await addRepairPart(supabase, { organizationId, repairId, productId: partProductId, quantity: partQuantity, cost: partCost });
+      setPartProductId(""); setPartQuantity(1); setPartCost(0);
+      toast.success("Part added.");
       router.refresh();
     } catch (err: any) {
-      alert(err.message ?? "Failed to add part.");
+      toast.error(err.message ?? "Failed to add part.");
     } finally {
       setPartLoading(false);
     }
@@ -81,85 +57,41 @@ export default function RepairActions({
   async function handleUpdateStatus() {
     setStatusLoading(true);
     try {
-      await updateRepairStatus(supabase, {
-        repairId,
-        status: newStatus,
-        note: statusNote || undefined,
-      });
+      await updateRepairStatus(supabase, { repairId, status: newStatus, note: statusNote || undefined });
       setStatusNote("");
+      toast.success("Status updated.");
       router.refresh();
     } catch (err: any) {
-      alert(err.message ?? "Failed to update status.");
+      toast.error(err.message ?? "Failed to update status.");
     } finally {
       setStatusLoading(false);
     }
   }
 
   return (
-    <div className="grid grid-cols-2 gap-4">
-      <div className="bg-white rounded-2xl border p-4 space-y-3">
-        <h2 className="font-semibold">Add Part</h2>
-        <select
-          value={partProductId}
-          onChange={(e) => handleProductSelect(e.target.value)}
-          className="w-full border rounded-lg p-2 text-sm"
-        >
+    <div className="grid grid-cols-2 gap-3">
+      <div className="bg-card border border-border rounded-lg p-3 space-y-2">
+        <h2 className="font-semibold text-xs text-foreground">Add Part</h2>
+        <select value={partProductId} onChange={(e) => handleProductSelect(e.target.value)} className="w-full border border-border bg-background text-foreground rounded-md p-1.5 text-xs">
           <option value="">Select product</option>
-          {products.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name} ({p.sku}) — stock: {p.stock}
-            </option>
-          ))}
+          {products.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.sku}) — stock: {p.stock}</option>)}
         </select>
-        <div className="flex gap-2">
-          <input
-            type="number"
-            min="1"
-            value={partQuantity}
-            onChange={(e) => setPartQuantity(Number(e.target.value))}
-            className="w-20 border rounded-lg p-2 text-sm"
-          />
-          <input
-            type="number"
-            step="0.01"
-            value={partCost}
-            onChange={(e) => setPartCost(Number(e.target.value))}
-            className="flex-1 border rounded-lg p-2 text-sm"
-          />
+        <div className="flex gap-1.5">
+          <input type="number" min="1" value={partQuantity} onChange={(e) => setPartQuantity(Number(e.target.value))} className="w-16 border border-border bg-background rounded-md p-1.5 text-xs" />
+          <input type="number" step="0.01" value={partCost} onChange={(e) => setPartCost(Number(e.target.value))} className="flex-1 border border-border bg-background rounded-md p-1.5 text-xs" />
         </div>
-        <button
-          onClick={handleAddPart}
-          disabled={partLoading}
-          className="w-full bg-black text-white rounded-lg p-2 text-sm font-medium"
-        >
+        <button onClick={handleAddPart} disabled={partLoading} className="w-full bg-brand text-brand-foreground rounded-md p-1.5 text-xs font-medium">
           {partLoading ? "Adding..." : "Add Part"}
         </button>
       </div>
 
-      <div className="bg-white rounded-2xl border p-4 space-y-3">
-        <h2 className="font-semibold">Update Status</h2>
-        <select
-          value={newStatus}
-          onChange={(e) => setNewStatus(e.target.value)}
-          className="w-full border rounded-lg p-2 text-sm capitalize"
-        >
-          {STATUS_OPTIONS.map((s) => (
-            <option key={s} value={s} className="capitalize">
-              {s.replace(/_/g, " ")}
-            </option>
-          ))}
+      <div className="bg-card border border-border rounded-lg p-3 space-y-2">
+        <h2 className="font-semibold text-xs text-foreground">Update Status</h2>
+        <select value={newStatus} onChange={(e) => setNewStatus(e.target.value)} className="w-full border border-border bg-background text-foreground rounded-md p-1.5 text-xs capitalize">
+          {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
         </select>
-        <input
-          value={statusNote}
-          onChange={(e) => setStatusNote(e.target.value)}
-          placeholder="Note (optional)"
-          className="w-full border rounded-lg p-2 text-sm"
-        />
-        <button
-          onClick={handleUpdateStatus}
-          disabled={statusLoading}
-          className="w-full bg-black text-white rounded-lg p-2 text-sm font-medium"
-        >
+        <input value={statusNote} onChange={(e) => setStatusNote(e.target.value)} placeholder="Note (optional)" className="w-full border border-border bg-background rounded-md p-1.5 text-xs" />
+        <button onClick={handleUpdateStatus} disabled={statusLoading} className="w-full bg-brand text-brand-foreground rounded-md p-1.5 text-xs font-medium">
           {statusLoading ? "Updating..." : "Update Status"}
         </button>
       </div>

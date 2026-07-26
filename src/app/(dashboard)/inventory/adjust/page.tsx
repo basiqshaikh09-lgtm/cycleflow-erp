@@ -4,144 +4,94 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
-import { getOrCreateDefaultWarehouse } from "@/services/warehouse.service";
 import { recordStockMovement } from "@/services/stock-ledger.service";
 
-export default function AdjustStockPage() {
+interface Product { id: string; name: string; sku: string; }
+interface Warehouse { id: string; name: string; }
+
+export default function StockTransferPage() {
   const router = useRouter();
   const supabase = createClient();
-  const [products, setProducts] = useState<any[]>([]);
+  const [orgId, setOrgId] = useState<string | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    async function loadProducts() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+    async function loadData() {
+      const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-
-      const { data: org } = await supabase
-        .from("organizations")
-        .select("id")
-        .eq("owner_id", user.id)
-        .maybeSingle();
+      const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
       if (!org) return;
+      setOrgId(org.id);
 
-      const { data } = await supabase
-        .from("products")
-        .select("id, name, sku, stock")
-        .eq("organization_id", org.id)
-        .order("name");
+      const { data: productData } = await supabase.from("products").select("id, name, sku").eq("organization_id", org.id).order("name");
+      setProducts(productData ?? []);
 
-      setProducts(data ?? []);
+      const { data: warehouseData } = await supabase.from("warehouses").select("id, name").eq("organization_id", org.id).order("name");
+      setWarehouses(warehouseData ?? []);
     }
-    loadProducts();
+    loadData();
   }, []);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setLoading(true);
-
     const form = new FormData(e.currentTarget);
     const productId = form.get("product_id") as string;
-    const type = form.get("type") as string;
-    const rawQuantity = Number(form.get("quantity"));
+    const fromWarehouseId = form.get("from_warehouse") as string;
+    const toWarehouseId = form.get("to_warehouse") as string;
+    const quantity = Number(form.get("quantity"));
     const notes = form.get("notes") as string;
 
-    const quantity =
-      type === "damaged" || type === "lost"
-        ? -Math.abs(rawQuantity)
-        : Math.abs(rawQuantity);
+    if (fromWarehouseId === toWarehouseId) { toast.error("Source and destination warehouses must be different."); return; }
+    if (!orgId) return;
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      setLoading(false);
-      return;
-    }
-
-    const { data: org } = await supabase
-      .from("organizations")
-      .select("id")
-      .eq("owner_id", user.id)
-      .maybeSingle();
-    if (!org) {
-      setLoading(false);
-      return;
-    }
-
+    setLoading(true);
     try {
-      const warehouse = await getOrCreateDefaultWarehouse(supabase, org.id);
-
-      await recordStockMovement(supabase, {
-        organizationId: org.id,
-        productId,
-        warehouseId: warehouse.id,
-        type,
-        quantity,
-        notes,
-      });
-
-      toast.success("Stock adjustment recorded.");
+      await recordStockMovement(supabase, { organizationId: orgId, productId, warehouseId: fromWarehouseId, type: "transfer_out", quantity: -Math.abs(quantity), notes });
+      await recordStockMovement(supabase, { organizationId: orgId, productId, warehouseId: toWarehouseId, type: "transfer_in", quantity: Math.abs(quantity), notes });
+      toast.success("Stock transferred.");
       router.push("/inventory/stock-ledger");
       router.refresh();
     } catch (err: any) {
-      toast.error(err.message ?? "Failed to record adjustment.");
+      toast.error(err.message ?? "Failed to transfer stock.");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="max-w-xl space-y-6">
+    <div className="max-w-xl space-y-4">
       <div>
-        <h1 className="text-3xl font-bold">Adjust Stock</h1>
-        <p className="text-slate-500">
-          Correct stock levels for damage, loss, or manual counts.
-        </p>
+        <h1 className="text-xl font-bold text-foreground">Transfer Stock</h1>
+        <p className="text-muted-foreground text-xs">Move stock between warehouses</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl border p-8 space-y-4">
-        <select name="product_id" required className="w-full border rounded-lg p-3">
-          <option value="">Select a product</option>
-          {products.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name} ({p.sku}) — current stock: {p.stock}
-            </option>
-          ))}
-        </select>
-
-        <select name="type" required className="w-full border rounded-lg p-3">
-          <option value="damaged">Damaged</option>
-          <option value="lost">Lost</option>
-          <option value="found">Found</option>
-          <option value="correction">Correction (add)</option>
-        </select>
-
-        <input
-          name="quantity"
-          type="number"
-          min="1"
-          placeholder="Quantity"
-          required
-          className="w-full border rounded-lg p-3"
-        />
-
-        <textarea
-          name="notes"
-          placeholder="Reason / notes"
-          className="w-full border rounded-lg p-3"
-        />
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-black text-white rounded-lg p-3 font-medium"
-        >
-          {loading ? "Saving..." : "Record Adjustment"}
-        </button>
-      </form>
+      {warehouses.length < 2 ? (
+        <div className="bg-amber-50 text-amber-700 rounded-lg p-3 text-xs">You need at least 2 warehouses to transfer stock. Add another warehouse first.</div>
+      ) : (
+        <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-5 space-y-3">
+          <select name="product_id" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs">
+            <option value="">Select product</option>
+            {products.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>)}
+          </select>
+          <div className="grid grid-cols-2 gap-2">
+            <select name="from_warehouse" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs">
+              <option value="">From warehouse</option>
+              {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+            </select>
+            <select name="to_warehouse" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs">
+              <option value="">To warehouse</option>
+              {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+            </select>
+          </div>
+          <input name="quantity" type="number" min="1" placeholder="Quantity" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+          <textarea name="notes" placeholder="Notes (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+          <button type="submit" disabled={loading} className="w-full bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">
+            {loading ? "Transferring..." : "Transfer Stock"}
+          </button>
+        </form>
+      )}
     </div>
   );
 }
