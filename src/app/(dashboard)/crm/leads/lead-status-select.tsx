@@ -34,15 +34,8 @@ export default function LeadStatusSelect({
   }
 
   return (
-    <select
-      value={status}
-      onChange={(e) => handleChange(e.target.value)}
-      disabled={loading}
-      className="border rounded-lg p-1 text-xs capitalize"
-    >
-      {STATUSES.map((s) => (
-        <option key={s} value={s}>{s}</option>
-      ))}
+    <select value={status} onChange={(e) => handleChange(e.target.value)} disabled={loading} className="border border-border bg-background text-foreground rounded-md p-1 text-[11px] capitalize">
+      {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
     </select>
   );
 }

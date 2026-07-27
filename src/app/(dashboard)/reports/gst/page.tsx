@@ -51,65 +51,50 @@ export default async function GSTReportPage({
   }
 
   const purchases = purchaseInvoices ?? [];
-
-  const months = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
-  ];
+  const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="max-w-3xl space-y-3">
       <div>
-        <h1 className="text-2xl md:text-3xl font-bold">GST Summary Reports</h1>
-        <p className="text-slate-500 text-sm">
-          Reference summary for {months[month - 1]} {year} — use alongside your CA for actual GSTR filing.
-        </p>
+        <h1 className="text-xl font-bold text-foreground">GST Summary Reports</h1>
+        <p className="text-muted-foreground text-xs">Reference summary for {months[month - 1]} {year} — use alongside your CA for actual GSTR filing</p>
       </div>
 
-      <form className="flex gap-3">
-        <select name="month" defaultValue={month} className="border rounded-lg p-2 text-sm">
-          {months.map((m, i) => (
-            <option key={m} value={i + 1}>{m}</option>
-          ))}
+      <form className="flex gap-2">
+        <select name="month" defaultValue={month} className="border border-border bg-background text-foreground rounded-md p-1.5 text-xs">
+          {months.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
         </select>
-        <select name="year" defaultValue={year} className="border rounded-lg p-2 text-sm">
-          {[year - 1, year, year + 1].map((y) => (
-            <option key={y} value={y}>{y}</option>
-          ))}
+        <select name="year" defaultValue={year} className="border border-border bg-background text-foreground rounded-md p-1.5 text-xs">
+          {[year - 1, year, year + 1].map((y) => <option key={y} value={y}>{y}</option>)}
         </select>
-        <button type="submit" className="border rounded-lg px-4 py-2 text-sm font-medium">
-          View
-        </button>
+        <button type="submit" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-foreground">View</button>
       </form>
 
-      <div className="bg-white rounded-2xl border p-6">
-        <h2 className="font-semibold mb-3">GSTR-1 — Outward Supplies (Sales)</h2>
-
-        <p className="text-sm font-medium mb-2">B2B Invoices (customer has GSTIN)</p>
+      <div className="bg-card border border-border rounded-lg p-4">
+        <h2 className="font-semibold mb-2 text-xs text-foreground">GSTR-1 — Outward Supplies (Sales)</h2>
+        <p className="text-xs font-medium mb-1.5 text-foreground">B2B Invoices (customer has GSTIN)</p>
         {b2b.length === 0 ? (
-          <p className="text-slate-500 text-sm mb-4">No B2B invoices this period.</p>
+          <p className="text-muted-foreground text-xs mb-3">No B2B invoices this period.</p>
         ) : (
-          <div className="overflow-x-auto mb-4">
-            <table className="w-full text-xs">
-              <thead className="bg-slate-50 text-left">
+          <div className="overflow-x-auto mb-3">
+            <table className="w-full text-[11px]">
+              <thead className="bg-muted text-left">
                 <tr>
-                  <th className="p-2">Invoice #</th>
-                  <th className="p-2">Customer</th>
-                  <th className="p-2">GSTIN</th>
-                  <th className="p-2 text-right">Taxable Value</th>
-                  <th className="p-2 text-right">Tax</th>
+                  <th className="p-1.5 text-foreground">Invoice #</th>
+                  <th className="p-1.5 text-foreground">Customer</th>
+                  <th className="p-1.5 text-foreground">GSTIN</th>
+                  <th className="p-1.5 text-right text-foreground">Taxable</th>
+                  <th className="p-1.5 text-right text-foreground">Tax</th>
                 </tr>
               </thead>
               <tbody>
                 {b2b.map((inv: any) => (
-                  <tr key={inv.id} className="border-t">
-                    <td className="p-2">{inv.invoice_number}</td>
-                    <td className="p-2">{inv.customers?.name}</td>
-                    <td className="p-2">{inv.customers?.gst}</td>
-                    <td className="p-2 text-right">
-                      ₹{(Number(inv.subtotal) - Number(inv.discount)).toFixed(2)}
-                    </td>
-                    <td className="p-2 text-right">₹{Number(inv.tax).toFixed(2)}</td>
+                  <tr key={inv.id} className="border-t border-border">
+                    <td className="p-1.5 text-muted-foreground">{inv.invoice_number}</td>
+                    <td className="p-1.5 text-muted-foreground">{inv.customers?.name}</td>
+                    <td className="p-1.5 text-muted-foreground">{inv.customers?.gst}</td>
+                    <td className="p-1.5 text-right text-foreground">₹{(Number(inv.subtotal) - Number(inv.discount)).toFixed(2)}</td>
+                    <td className="p-1.5 text-right text-foreground">₹{Number(inv.tax).toFixed(2)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -117,36 +102,26 @@ export default async function GSTReportPage({
           </div>
         )}
 
-        <p className="text-sm font-medium mb-2">B2C Aggregate (no GSTIN)</p>
-        <div className="text-sm flex justify-between border-t pt-2">
-          <span className="text-slate-500">Taxable Value</span>
-          <span>₹{b2cTaxable.toFixed(2)}</span>
-        </div>
-        <div className="text-sm flex justify-between">
-          <span className="text-slate-500">Total Tax</span>
-          <span>₹{b2cTax.toFixed(2)}</span>
-        </div>
+        <p className="text-xs font-medium mb-1.5 text-foreground">B2C Aggregate (no GSTIN)</p>
+        <div className="text-xs flex justify-between border-t border-border pt-1.5"><span className="text-muted-foreground">Taxable Value</span><span className="text-foreground">₹{b2cTaxable.toFixed(2)}</span></div>
+        <div className="text-xs flex justify-between"><span className="text-muted-foreground">Total Tax</span><span className="text-foreground">₹{b2cTax.toFixed(2)}</span></div>
       </div>
 
-      <div className="bg-white rounded-2xl border p-6">
-        <h2 className="font-semibold mb-3">HSN-wise Summary</h2>
+      <div className="bg-card border border-border rounded-lg p-4">
+        <h2 className="font-semibold mb-2 text-xs text-foreground">HSN-wise Summary</h2>
         {Object.keys(hsnSummary).length === 0 ? (
-          <p className="text-slate-500 text-sm">No sales this period.</p>
+          <p className="text-muted-foreground text-xs">No sales this period.</p>
         ) : (
-          <table className="w-full text-xs">
-            <thead className="bg-slate-50 text-left">
-              <tr>
-                <th className="p-2">HSN Code</th>
-                <th className="p-2">Quantity</th>
-                <th className="p-2 text-right">Taxable Value</th>
-              </tr>
+          <table className="w-full text-[11px]">
+            <thead className="bg-muted text-left">
+              <tr><th className="p-1.5 text-foreground">HSN Code</th><th className="p-1.5 text-foreground">Quantity</th><th className="p-1.5 text-right text-foreground">Taxable Value</th></tr>
             </thead>
             <tbody>
               {Object.values(hsnSummary).map((h) => (
-                <tr key={h.hsn} className="border-t">
-                  <td className="p-2">{h.hsn}</td>
-                  <td className="p-2">{h.qty}</td>
-                  <td className="p-2 text-right">₹{h.taxable.toFixed(2)}</td>
+                <tr key={h.hsn} className="border-t border-border">
+                  <td className="p-1.5 text-muted-foreground">{h.hsn}</td>
+                  <td className="p-1.5 text-muted-foreground">{h.qty}</td>
+                  <td className="p-1.5 text-right text-foreground">₹{h.taxable.toFixed(2)}</td>
                 </tr>
               ))}
             </tbody>
@@ -154,32 +129,30 @@ export default async function GSTReportPage({
         )}
       </div>
 
-      <div className="bg-white rounded-2xl border p-6">
-        <h2 className="font-semibold mb-3">GSTR-2 — Inward Supplies (Purchases)</h2>
+      <div className="bg-card border border-border rounded-lg p-4">
+        <h2 className="font-semibold mb-2 text-xs text-foreground">GSTR-2 — Inward Supplies (Purchases)</h2>
         {purchases.length === 0 ? (
-          <p className="text-slate-500 text-sm">No purchases this period.</p>
+          <p className="text-muted-foreground text-xs">No purchases this period.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead className="bg-slate-50 text-left">
+            <table className="w-full text-[11px]">
+              <thead className="bg-muted text-left">
                 <tr>
-                  <th className="p-2">Invoice #</th>
-                  <th className="p-2">Supplier</th>
-                  <th className="p-2">GSTIN</th>
-                  <th className="p-2 text-right">Taxable Value</th>
-                  <th className="p-2 text-right">Tax</th>
+                  <th className="p-1.5 text-foreground">Invoice #</th>
+                  <th className="p-1.5 text-foreground">Supplier</th>
+                  <th className="p-1.5 text-foreground">GSTIN</th>
+                  <th className="p-1.5 text-right text-foreground">Taxable</th>
+                  <th className="p-1.5 text-right text-foreground">Tax</th>
                 </tr>
               </thead>
               <tbody>
                 {purchases.map((inv: any) => (
-                  <tr key={inv.id} className="border-t">
-                    <td className="p-2">{inv.invoice_number}</td>
-                    <td className="p-2">{inv.suppliers?.name}</td>
-                    <td className="p-2">{inv.suppliers?.gst ?? "—"}</td>
-                    <td className="p-2 text-right">
-                      ₹{(Number(inv.subtotal) - Number(inv.discount)).toFixed(2)}
-                    </td>
-                    <td className="p-2 text-right">₹{Number(inv.tax).toFixed(2)}</td>
+                  <tr key={inv.id} className="border-t border-border">
+                    <td className="p-1.5 text-muted-foreground">{inv.invoice_number}</td>
+                    <td className="p-1.5 text-muted-foreground">{inv.suppliers?.name}</td>
+                    <td className="p-1.5 text-muted-foreground">{inv.suppliers?.gst ?? "—"}</td>
+                    <td className="p-1.5 text-right text-foreground">₹{(Number(inv.subtotal) - Number(inv.discount)).toFixed(2)}</td>
+                    <td className="p-1.5 text-right text-foreground">₹{Number(inv.tax).toFixed(2)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -188,10 +161,8 @@ export default async function GSTReportPage({
         )}
       </div>
 
-      <p className="text-xs text-slate-400">
-        This is a reference summary generated from your own transaction data — it is not a
-        submission to the GST portal. Actual GSTR filing requires your GSTIN login or a
-        GST-registered filing service.
+      <p className="text-[10px] text-muted-foreground">
+        This is a reference summary generated from your own transaction data — it is not a submission to the GST portal.
       </p>
     </div>
   );

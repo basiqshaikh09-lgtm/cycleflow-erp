@@ -1,121 +1,75 @@
-"use client";
+import Link from "next/link";
+import { getCurrentOrg } from "@/lib/get-current-org";
+import ExportButton from "./export-button";
+import ProductsTable from "./products-table";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
-import { createClient } from "@/lib/supabase/client";
-import { createProduct } from "@/services/product.service";
-import { getOrCreateDefaultWarehouse } from "@/services/warehouse.service";
-import { recordStockMovement } from "@/services/stock-ledger.service";
+const PAGE_SIZE = 20;
+const SORTABLE_COLUMNS = ["name", "sku", "selling_price", "stock"];
 
-export default function AddProductPage() {
-  const router = useRouter();
-  const supabase = createClient();
-  const [loading, setLoading] = useState(false);
+export default async function ProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; sort?: string; dir?: string }>;
+}) {
+  const { supabase, org, role } = await getCurrentOrg();
+  const params = await searchParams;
+  const page = Math.max(1, Number(params.page ?? "1"));
+  const from = (page - 1) * PAGE_SIZE;
+  const to = from + PAGE_SIZE - 1;
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setLoading(true);
+  const sortColumn = SORTABLE_COLUMNS.includes(params.sort ?? "") ? params.sort! : "created_at";
+  const sortAscending = params.dir === "asc";
 
-    const form = new FormData(e.currentTarget);
+  const { data: products, count } = await supabase
+    .from("products")
+    .select("*", { count: "exact" })
+    .eq("organization_id", org.id)
+    .order(sortColumn, { ascending: sortAscending })
+    .range(from, to);
 
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      toast.error("Please login first.");
-      setLoading(false);
-      return;
-    }
-
-    const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
-    if (!org) {
-      toast.error("No organization found.");
-      setLoading(false);
-      return;
-    }
-
-    const openingStock = Number(form.get("stock")) || 0;
-
-    const { data: newProduct, error } = await createProduct({
-      organization_id: org.id,
-      name: form.get("name") as string,
-      sku: form.get("sku") as string,
-      barcode: (form.get("barcode") as string) || undefined,
-      category: form.get("category") as string,
-      brand: (form.get("brand") as string) || undefined,
-      hsn: (form.get("hsn") as string) || undefined,
-      bin_location: (form.get("bin_location") as string) || undefined,
-      purchase_price: Number(form.get("purchase_price")),
-      selling_price: Number(form.get("selling_price")),
-      dealer_price: form.get("dealer_price") ? Number(form.get("dealer_price")) : undefined,
-      mrp: form.get("mrp") ? Number(form.get("mrp")) : undefined,
-      stock: 0,
-      min_stock: Number(form.get("min_stock")) || 0,
-    });
-
-    if (error || !newProduct) {
-      toast.error(error?.message ?? "Failed to create product.");
-      setLoading(false);
-      return;
-    }
-
-    if (openingStock > 0) {
-      const warehouse = await getOrCreateDefaultWarehouse(supabase, org.id);
-      await recordStockMovement(supabase, {
-        organizationId: org.id,
-        productId: newProduct.id,
-        warehouseId: warehouse.id,
-        type: "opening",
-        quantity: openingStock,
-        notes: "Opening stock on product creation",
-      });
-    }
-
-    setLoading(false);
-    toast.success("Product created successfully.");
-    router.push("/products");
-    router.refresh();
-  }
+  const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
+  const isAdmin = role === "owner" || role === "admin";
 
   return (
-    <div className="max-w-xl space-y-4">
-      <div>
-        <h1 className="text-xl font-bold text-foreground">Add Product</h1>
-        <p className="text-muted-foreground text-xs">Create a new product for your catalog</p>
+    <div className="space-y-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h1 className="text-xl font-bold text-foreground">Products</h1>
+          <p className="text-muted-foreground text-xs">{count ?? 0} total products</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <ExportButton products={products ?? []} />
+          <Link href="/products/import" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">
+            Import CSV
+          </Link>
+          <Link href="/products/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
+            + Add Product
+          </Link>
+        </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-5 space-y-3">
-        <input name="name" placeholder="Product Name" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="sku" placeholder="SKU" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="barcode" placeholder="Barcode (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+      <ProductsTable
+        products={products ?? []}
+        isAdmin={isAdmin}
+        currentSort={sortColumn}
+        currentDir={sortAscending ? "asc" : "desc"}
+      />
 
-        <select name="category" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs">
-          <option value="cycle">Cycle</option>
-          <option value="accessory">Accessory</option>
-          <option value="spare_part">Spare Part</option>
-          <option value="service_item">Service Item</option>
-        </select>
-
-        <input name="brand" placeholder="Brand (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="hsn" placeholder="HSN Code (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="bin_location" placeholder="Bin / Rack Location (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-
-        <div className="grid grid-cols-2 gap-2">
-          <input name="purchase_price" type="number" step="0.01" placeholder="Purchase Price" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-          <input name="selling_price" type="number" step="0.01" placeholder="Selling Price" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+      {totalPages > 1 && (
+        <div className="flex justify-center gap-2">
+          {page > 1 && (
+            <Link href={`/products?page=${page - 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">
+              Previous
+            </Link>
+          )}
+          <span className="px-3 py-1.5 text-xs text-muted-foreground">Page {page} of {totalPages}</span>
+          {page < totalPages && (
+            <Link href={`/products?page=${page + 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">
+              Next
+            </Link>
+          )}
         </div>
-
-        <input name="dealer_price" type="number" step="0.01" placeholder="Dealer Price (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="mrp" type="number" step="0.01" placeholder="MRP (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-
-        <div className="grid grid-cols-2 gap-2">
-          <input name="stock" type="number" placeholder="Opening Stock" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-          <input name="min_stock" type="number" placeholder="Minimum Stock" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        </div>
-
-        <button type="submit" disabled={loading} className="w-full bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">
-          {loading ? "Saving..." : "Save Product"}
-        </button>
-      </form>
+      )}
     </div>
   );
 }

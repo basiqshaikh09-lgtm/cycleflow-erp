@@ -28,20 +28,16 @@ export default async function BankReconciliationPage() {
     reconciled: l.reconciled,
   }));
 
-  const unreconciledTotal = rows
-    .filter((r) => !r.reconciled)
-    .reduce((sum, r) => sum + r.debit - r.credit, 0);
+  const unreconciledTotal = rows.filter((r) => !r.reconciled).reduce((sum, r) => sum + r.debit - r.credit, 0);
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="max-w-2xl space-y-3">
       <div>
-        <h1 className="text-2xl md:text-3xl font-bold">Bank Reconciliation</h1>
-        <p className="text-slate-500 text-sm">
-          Check off each transaction as it appears on your bank statement.
-        </p>
+        <h1 className="text-xl font-bold text-foreground">Bank Reconciliation</h1>
+        <p className="text-muted-foreground text-xs">Check off each transaction as it appears on your bank statement</p>
       </div>
 
-      <div className="bg-amber-50 text-amber-700 rounded-xl p-4 text-sm">
+      <div className="bg-amber-50 text-amber-700 rounded-lg p-3 text-xs">
         Unreconciled amount: ₹{unreconciledTotal.toFixed(2)}
       </div>
 

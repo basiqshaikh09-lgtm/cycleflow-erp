@@ -16,20 +16,11 @@ export default function AddLeadPage() {
     setLoading(true);
 
     const form = new FormData(e.currentTarget);
-
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      toast.error("Please login first.");
-      setLoading(false);
-      return;
-    }
+    if (!user) { toast.error("Please login first."); setLoading(false); return; }
 
     const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
-    if (!org) {
-      toast.error("No organization found.");
-      setLoading(false);
-      return;
-    }
+    if (!org) { toast.error("No organization found."); setLoading(false); return; }
 
     try {
       await createLead(supabase, {
@@ -40,7 +31,6 @@ export default function AddLeadPage() {
         source: (form.get("source") as string) || undefined,
         notes: (form.get("notes") as string) || undefined,
       });
-
       toast.success("Lead added.");
       router.push("/crm/leads");
       router.refresh();
@@ -52,20 +42,19 @@ export default function AddLeadPage() {
   }
 
   return (
-    <div className="max-w-xl space-y-6">
+    <div className="max-w-xl space-y-4">
       <div>
-        <h1 className="text-3xl font-bold">Add Lead</h1>
-        <p className="text-slate-500">Log a potential customer.</p>
+        <h1 className="text-xl font-bold text-foreground">Add Lead</h1>
+        <p className="text-muted-foreground text-xs">Log a potential customer</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl border p-8 space-y-4">
-        <input name="name" placeholder="Name" required className="w-full border rounded-lg p-3" />
-        <input name="phone" placeholder="Phone (optional)" className="w-full border rounded-lg p-3" />
-        <input name="email" type="email" placeholder="Email (optional)" className="w-full border rounded-lg p-3" />
-        <input name="source" placeholder="Source (e.g. Walk-in, Referral, Instagram)" className="w-full border rounded-lg p-3" />
-        <textarea name="notes" placeholder="Notes (optional)" className="w-full border rounded-lg p-3" />
-
-        <button type="submit" disabled={loading} className="w-full bg-black text-white rounded-lg p-3 font-medium">
+      <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-5 space-y-3">
+        <input name="name" placeholder="Name" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="phone" placeholder="Phone (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="email" type="email" placeholder="Email (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="source" placeholder="Source (e.g. Walk-in, Referral, Instagram)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <textarea name="notes" placeholder="Notes (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <button type="submit" disabled={loading} className="w-full bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">
           {loading ? "Saving..." : "Add Lead"}
         </button>
       </form>

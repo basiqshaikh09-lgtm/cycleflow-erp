@@ -19,12 +19,7 @@ export default function ReconciliationTable({ rows: initialRows }: { rows: Row[]
 
   async function toggle(id: string, current: boolean) {
     setRows((prev) => prev.map((r) => (r.id === id ? { ...r, reconciled: !current } : r)));
-
-    const { error } = await supabase
-      .from("journal_entry_lines")
-      .update({ reconciled: !current })
-      .eq("id", id);
-
+    const { error } = await supabase.from("journal_entry_lines").update({ reconciled: !current }).eq("id", id);
     if (error) {
       toast.error(error.message);
       setRows((prev) => prev.map((r) => (r.id === id ? { ...r, reconciled: current } : r)));
@@ -32,31 +27,29 @@ export default function ReconciliationTable({ rows: initialRows }: { rows: Row[]
   }
 
   return (
-    <div className="bg-white rounded-2xl border">
+    <div className="bg-card border border-border rounded-lg">
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left">
+        <table className="w-full text-xs">
+          <thead className="bg-muted text-left">
             <tr>
-              <th className="p-3 whitespace-nowrap">Matched</th>
-              <th className="p-3 whitespace-nowrap">Date</th>
-              <th className="p-3 whitespace-nowrap">Description</th>
-              <th className="p-3 text-right whitespace-nowrap">In</th>
-              <th className="p-3 text-right whitespace-nowrap">Out</th>
+              <th className="px-3 py-2 text-foreground font-medium">Matched</th>
+              <th className="px-3 py-2 text-foreground font-medium">Date</th>
+              <th className="px-3 py-2 text-foreground font-medium">Description</th>
+              <th className="px-3 py-2 text-right text-foreground font-medium">In</th>
+              <th className="px-3 py-2 text-right text-foreground font-medium">Out</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? (
-              <tr><td colSpan={5} className="p-6 text-slate-500 text-center">No transactions yet.</td></tr>
+              <tr><td colSpan={5} className="p-4 text-muted-foreground text-center">No transactions yet.</td></tr>
             ) : (
               rows.map((r) => (
-                <tr key={r.id} className={`border-t ${r.reconciled ? "bg-green-50" : ""}`}>
-                  <td className="p-3">
-                    <input type="checkbox" checked={r.reconciled} onChange={() => toggle(r.id, r.reconciled)} />
-                  </td>
-                  <td className="p-3 whitespace-nowrap">{new Date(r.date).toLocaleDateString()}</td>
-                  <td className="p-3 whitespace-nowrap">{r.description}</td>
-                  <td className="p-3 text-right whitespace-nowrap">{r.debit > 0 ? `₹${r.debit.toFixed(2)}` : "—"}</td>
-                  <td className="p-3 text-right whitespace-nowrap">{r.credit > 0 ? `₹${r.credit.toFixed(2)}` : "—"}</td>
+                <tr key={r.id} className={`border-t border-border ${r.reconciled ? "bg-green-50 dark:bg-green-950/30" : ""}`}>
+                  <td className="px-3 py-1.5"><input type="checkbox" checked={r.reconciled} onChange={() => toggle(r.id, r.reconciled)} /></td>
+                  <td className="px-3 py-1.5 text-muted-foreground">{new Date(r.date).toLocaleDateString()}</td>
+                  <td className="px-3 py-1.5 text-foreground">{r.description}</td>
+                  <td className="px-3 py-1.5 text-right text-foreground">{r.debit > 0 ? `₹${r.debit.toFixed(2)}` : "—"}</td>
+                  <td className="px-3 py-1.5 text-right text-foreground">{r.credit > 0 ? `₹${r.credit.toFixed(2)}` : "—"}</td>
                 </tr>
               ))
             )}

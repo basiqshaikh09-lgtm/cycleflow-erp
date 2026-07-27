@@ -31,35 +31,35 @@ export default async function CashBookPage() {
   });
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="max-w-2xl space-y-3">
       <div>
-        <h1 className="text-2xl md:text-3xl font-bold">Cash Book</h1>
-        <p className="text-slate-500 text-sm">Every cash transaction, in order.</p>
+        <h1 className="text-xl font-bold text-foreground">Cash Book</h1>
+        <p className="text-muted-foreground text-xs">Every cash transaction, in order</p>
       </div>
 
-      <div className="bg-white rounded-2xl border">
+      <div className="bg-card border border-border rounded-lg">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left">
+          <table className="w-full text-xs">
+            <thead className="bg-muted text-left">
               <tr>
-                <th className="p-3 whitespace-nowrap">Date</th>
-                <th className="p-3 whitespace-nowrap">Description</th>
-                <th className="p-3 text-right whitespace-nowrap">Debit (In)</th>
-                <th className="p-3 text-right whitespace-nowrap">Credit (Out)</th>
-                <th className="p-3 text-right whitespace-nowrap">Balance</th>
+                <th className="px-3 py-2 text-foreground font-medium">Date</th>
+                <th className="px-3 py-2 text-foreground font-medium">Description</th>
+                <th className="px-3 py-2 text-right text-foreground font-medium">In</th>
+                <th className="px-3 py-2 text-right text-foreground font-medium">Out</th>
+                <th className="px-3 py-2 text-right text-foreground font-medium">Balance</th>
               </tr>
             </thead>
             <tbody>
               {rows.length === 0 ? (
-                <tr><td colSpan={5} className="p-6 text-slate-500 text-center">No cash transactions yet.</td></tr>
+                <tr><td colSpan={5} className="p-4 text-muted-foreground text-center">No cash transactions yet.</td></tr>
               ) : (
                 rows.map((r, i) => (
-                  <tr key={i} className="border-t">
-                    <td className="p-3 whitespace-nowrap">{new Date(r.date).toLocaleDateString()}</td>
-                    <td className="p-3 whitespace-nowrap">{r.description}</td>
-                    <td className="p-3 text-right whitespace-nowrap">{r.debit > 0 ? `₹${r.debit.toFixed(2)}` : "—"}</td>
-                    <td className="p-3 text-right whitespace-nowrap">{r.credit > 0 ? `₹${r.credit.toFixed(2)}` : "—"}</td>
-                    <td className="p-3 text-right whitespace-nowrap font-medium">₹{r.balance.toFixed(2)}</td>
+                  <tr key={i} className="border-t border-border">
+                    <td className="px-3 py-1.5 text-muted-foreground">{new Date(r.date).toLocaleDateString()}</td>
+                    <td className="px-3 py-1.5 text-foreground">{r.description}</td>
+                    <td className="px-3 py-1.5 text-right text-foreground">{r.debit > 0 ? `₹${r.debit.toFixed(2)}` : "—"}</td>
+                    <td className="px-3 py-1.5 text-right text-foreground">{r.credit > 0 ? `₹${r.credit.toFixed(2)}` : "—"}</td>
+                    <td className="px-3 py-1.5 text-right font-medium text-foreground">₹{r.balance.toFixed(2)}</td>
                   </tr>
                 ))
               )}

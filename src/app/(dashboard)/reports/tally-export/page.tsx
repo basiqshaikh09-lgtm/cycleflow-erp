@@ -12,26 +12,14 @@ export default function TallyExportPage() {
   const [loading, setLoading] = useState(false);
 
   async function handleExport() {
-    if (!fromDate || !toDate) {
-      toast.error("Select both dates.");
-      return;
-    }
-
+    if (!fromDate || !toDate) { toast.error("Select both dates."); return; }
     setLoading(true);
 
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      toast.error("Please login first.");
-      setLoading(false);
-      return;
-    }
+    if (!user) { toast.error("Please login first."); setLoading(false); return; }
 
     const { data: org } = await supabase.from("organizations").select("id, name").eq("owner_id", user.id).maybeSingle();
-    if (!org) {
-      toast.error("No organization found.");
-      setLoading(false);
-      return;
-    }
+    if (!org) { toast.error("No organization found."); setLoading(false); return; }
 
     const { data: invoices } = await supabase
       .from("sales_invoices")
@@ -41,11 +29,7 @@ export default function TallyExportPage() {
       .gte("created_at", fromDate)
       .lte("created_at", toDate + "T23:59:59");
 
-    if (!invoices || invoices.length === 0) {
-      toast.error("No invoices found in that date range.");
-      setLoading(false);
-      return;
-    }
+    if (!invoices || invoices.length === 0) { toast.error("No invoices found in that date range."); setLoading(false); return; }
 
     const tallyInvoices = invoices.map((inv: any) => ({
       invoiceNumber: inv.invoice_number,
@@ -56,7 +40,6 @@ export default function TallyExportPage() {
     }));
 
     const xml = generateTallySalesXML(org.name, tallyInvoices);
-
     const blob = new Blob([xml], { type: "application/xml" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -70,28 +53,24 @@ export default function TallyExportPage() {
   }
 
   return (
-    <div className="max-w-xl space-y-6">
+    <div className="max-w-xl space-y-4">
       <div>
-        <h1 className="text-3xl font-bold">Export to Tally</h1>
-        <p className="text-slate-500">
-          Generate a Tally-compatible XML file of your sales for a date range. Your
-          accountant can import this directly into Tally via Gateway of Tally → Import Data.
-        </p>
+        <h1 className="text-xl font-bold text-foreground">Export to Tally</h1>
+        <p className="text-muted-foreground text-xs">Generate a Tally-compatible XML file for a date range. Import via Gateway of Tally → Import Data.</p>
       </div>
 
-      <div className="bg-white rounded-2xl border p-8 space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+      <div className="bg-card border border-border rounded-lg p-5 space-y-3">
+        <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="text-sm font-medium block mb-1">From Date</label>
-            <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="w-full border rounded-lg p-3" />
+            <label className="text-xs font-medium block mb-1 text-foreground">From Date</label>
+            <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
           </div>
           <div>
-            <label className="text-sm font-medium block mb-1">To Date</label>
-            <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="w-full border rounded-lg p-3" />
+            <label className="text-xs font-medium block mb-1 text-foreground">To Date</label>
+            <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
           </div>
         </div>
-
-        <button onClick={handleExport} disabled={loading} className="w-full bg-black text-white rounded-lg p-3 font-medium">
+        <button onClick={handleExport} disabled={loading} className="w-full bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">
           {loading ? "Generating..." : "Export XML"}
         </button>
       </div>
