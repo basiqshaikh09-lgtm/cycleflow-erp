@@ -4,26 +4,18 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
+import { Bike } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 
 export default function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const supabase = createClient();
 
-  const [status, setStatus] = useState<"verifying" | "ready" | "failed">(
-    "verifying"
-  );
-  const [debugError, setDebugError] = useState<string | null>(null);
+  const [status, setStatus] = useState<"verifying" | "ready" | "failed">("verifying");
   const [loading, setLoading] = useState(false);
 
- useEffect(() => {
-    console.log("PROOF OF LIFE: new reset-password code is running");
+  useEffect(() => {
     let resolved = false;
 
     function markReady() {
@@ -32,31 +24,22 @@ export default function ResetPasswordForm() {
       setStatus("ready");
     }
 
-    function markFailed(reason: string) {
+    function markFailed() {
       if (resolved) return;
       resolved = true;
-      setDebugError(reason);
       setStatus("failed");
     }
 
     async function tryCodeExchange() {
       const code = searchParams.get("code");
       if (!code) return;
-
       const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (error) {
-        markFailed(error.message);
-      } else {
-        markReady();
-      }
+      if (error) markFailed();
+      else markReady();
     }
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") {
-        markReady();
-      }
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") markReady();
     });
 
     async function checkExistingSession() {
@@ -68,11 +51,7 @@ export default function ResetPasswordForm() {
     checkExistingSession();
 
     const timeout = setTimeout(() => {
-      if (!resolved) {
-        resolved = true;
-        setDebugError("Timed out waiting for verification.");
-        setStatus("failed");
-      }
+      if (!resolved) { resolved = true; setStatus("failed"); }
     }, 6000);
 
     return () => {
@@ -96,77 +75,59 @@ export default function ResetPasswordForm() {
     }
 
     const { error } = await supabase.auth.updateUser({ password });
-
     setLoading(false);
 
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
+    if (error) { toast.error(error.message); return; }
 
     toast.success("Password updated. Please log in.");
     router.push("/login");
   }
 
-  if (status === "verifying") {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-muted p-6">
-        <Card className="w-full max-w-md">
-          <CardContent className="py-10 text-center text-slate-500">
-            Verifying your reset link...
-          </CardContent>
-        </Card>
+  const Shell = ({ children }: { children: React.ReactNode }) => (
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
+      <div className="w-full max-w-sm space-y-6">
+        <div className="flex items-center gap-2 justify-center">
+          <div className="bg-slate-900 text-white rounded-xl p-2"><Bike size={22} /></div>
+          <span className="text-lg font-bold text-slate-900">CycleFlow ERP</span>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">{children}</div>
       </div>
-    );
+    </div>
+  );
+
+  if (status === "verifying") {
+    return <Shell><p className="text-slate-500 text-sm text-center">Verifying your reset link...</p></Shell>;
   }
 
   if (status === "failed") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-muted p-6">
-        <Card className="w-full max-w-md">
-          <CardContent className="py-10 text-center space-y-4">
-            <p className="text-slate-600">
-              This reset link is invalid or has expired.
-            </p>
-            {debugError && (
-              <p className="text-xs text-red-500 bg-red-50 rounded p-2 break-words">
-                Debug: {debugError}
-              </p>
-            )}
-            <Link
-              href="/forgot-password"
-              className="text-black font-medium hover:underline"
-            >
-              Request a new link
-            </Link>
-          </CardContent>
-        </Card>
-      </div>
+      <Shell>
+        <div className="text-center space-y-3">
+          <p className="text-slate-600 text-sm">This reset link is invalid or has expired.</p>
+          <Link href="/forgot-password" className="text-slate-900 font-medium text-sm hover:underline">
+            Request a new link
+          </Link>
+        </div>
+      </Shell>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted p-6">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>Set a New Password</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <Label>New Password</Label>
-              <Input name="password" type="password" required minLength={6} />
-            </div>
-            <div>
-              <Label>Confirm Password</Label>
-              <Input name="confirm_password" type="password" required minLength={6} />
-            </div>
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Updating..." : "Update Password"}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+    <Shell>
+      <h1 className="text-xl font-bold text-slate-900 mb-4">Set a New Password</h1>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="text-sm font-medium text-slate-700 block mb-1.5">New Password</label>
+          <input name="password" type="password" required minLength={6} className="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+        <div>
+          <label className="text-sm font-medium text-slate-700 block mb-1.5">Confirm Password</label>
+          <input name="confirm_password" type="password" required minLength={6} className="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+        <button type="submit" disabled={loading} className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-lg py-2.5 text-sm font-medium transition">
+          {loading ? "Updating..." : "Update Password"}
+        </button>
+      </form>
+    </Shell>
   );
 }

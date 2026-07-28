@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { Bike } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function ForgotPasswordPage() {
@@ -33,39 +34,46 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100 p-6">
-      <div className="bg-white shadow-lg rounded-xl p-8 w-full max-w-md space-y-4">
-        <h1 className="text-2xl font-bold">Reset Password</h1>
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
+      <div className="w-full max-w-sm space-y-6">
+        <div className="flex items-center gap-2 justify-center">
+          <div className="bg-slate-900 text-white rounded-xl p-2">
+            <Bike size={22} />
+          </div>
+          <span className="text-lg font-bold text-slate-900">CycleFlow ERP</span>
+        </div>
 
-        {sent ? (
-          <p className="text-slate-600">
-            Check your email for a link to reset your password.
-          </p>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <p className="text-slate-500 text-sm">
-              Enter your email and we&apos;ll send you a reset link.
+        <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+          <h1 className="text-xl font-bold text-slate-900">Reset Password</h1>
+
+          {sent ? (
+            <p className="text-slate-600 text-sm mt-3">
+              Check your email for a link to reset your password.
             </p>
-            <input
-              name="email"
-              type="email"
-              placeholder="Email"
-              required
-              className="w-full border rounded-lg p-3"
-            />
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-black text-white rounded-lg p-3 font-medium"
-            >
-              {loading ? "Sending..." : "Send Reset Link"}
-            </button>
-          </form>
-        )}
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+              <p className="text-slate-500 text-sm">Enter your email and we&apos;ll send you a reset link.</p>
+              <input
+                name="email"
+                type="email"
+                placeholder="you@business.com"
+                required
+                className="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+              />
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-lg py-2.5 text-sm font-medium transition"
+              >
+                {loading ? "Sending..." : "Send Reset Link"}
+              </button>
+            </form>
+          )}
 
-        <Link href="/login" className="block text-center text-sm text-blue-600">
-          Back to login
-        </Link>
+          <Link href="/login" className="block text-center text-sm text-slate-500 hover:text-slate-900 mt-4">
+            Back to login
+          </Link>
+        </div>
       </div>
     </div>
   );
