@@ -17,29 +17,35 @@ export default function SignupPage() {
   const supabase = createClient();
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [agreed, setAgreed] = useState(false);
 
   async function handleSignup(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    setLoading(true);
-
-    const form = new FormData(e.currentTarget);
-
-    const email = form.get("email") as string;
-    const password = form.get("password") as string;
-
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-    });
-
-    setLoading(false);
-
-    if (error) {
-      toast.error(error.message);
+    if (!agreed) {
+      toast.error("Please agree to the Terms & Conditions to continue.");
       return;
     }
 
+    setLoading(true);
+
+    const form = new FormData(e.currentTarget);
+    const email = form.get("email") as string;
+    const password = form.get("password") as string;
+
+    const { data, error } = await supabase.auth.signUp({ email, password });
+
+    if (error) {
+      toast.error(error.message);
+      setLoading(false);
+      return;
+    }
+
+    if (data.user) {
+      await supabase.from("terms_acceptances").insert({ user_id: data.user.id });
+    }
+
+    setLoading(false);
     toast.success("Account created. Please log in.");
     router.push("/login");
   }
@@ -52,9 +58,7 @@ export default function SignupPage() {
             <Bike size={28} />
           </div>
           <h1 className="text-2xl font-bold">Create your account</h1>
-          <p className="text-slate-500 text-sm">
-            Start running your shop on CycleStack
-          </p>
+          <p className="text-slate-500 text-sm">Start running your shop on CycleFlow</p>
         </div>
 
         <Card className="shadow-lg border-slate-200">
@@ -62,12 +66,7 @@ export default function SignupPage() {
             <form onSubmit={handleSignup} className="space-y-5">
               <div>
                 <Label>Email</Label>
-                <Input
-                  name="email"
-                  type="email"
-                  placeholder="you@business.com"
-                  required
-                />
+                <Input name="email" type="email" placeholder="you@business.com" required />
               </div>
 
               <div>
@@ -89,6 +88,25 @@ export default function SignupPage() {
                   </button>
                 </div>
               </div>
+
+              <label className="flex items-start gap-2 text-xs text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={agreed}
+                  onChange={(e) => setAgreed(e.target.checked)}
+                  className="mt-0.5"
+                />
+                <span>
+                  I agree to the{" "}
+                  <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-black underline font-medium">
+                    Terms &amp; Conditions
+                  </a>{" "}
+                  and{" "}
+                  <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-black underline font-medium">
+                    Privacy Notice
+                  </a>
+                </span>
+              </label>
 
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? "Creating Account..." : "Create Account"}

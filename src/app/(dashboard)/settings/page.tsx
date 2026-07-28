@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
 export default function SettingsPage() {
@@ -9,6 +10,7 @@ export default function SettingsPage() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [lastBackup, setLastBackup] = useState<string | null>(null);
 
   const [form, setForm] = useState({
     name: "", owner_name: "", email: "", phone: "", gst_number: "",
@@ -31,6 +33,7 @@ export default function SettingsPage() {
         const org = membership.organizations as any;
         if (org) {
           setOrgId(org.id);
+          setLastBackup(org.last_backup_at ?? null);
           setForm({
             name: org.name ?? "", owner_name: org.owner_name ?? "", email: org.email ?? "",
             phone: org.phone ?? "", gst_number: org.gst_number ?? "", address: org.address ?? "",
@@ -66,11 +69,28 @@ export default function SettingsPage() {
     );
   }
 
+  const daysSinceBackup = lastBackup ? Math.floor((Date.now() - new Date(lastBackup).getTime()) / 86400000) : null;
+
   return (
     <div className="max-w-xl space-y-4">
       <div>
         <h1 className="text-xl font-bold text-foreground">Settings</h1>
         <p className="text-muted-foreground text-xs">Manage your organization details</p>
+      </div>
+
+      <div className="bg-card border border-border rounded-lg p-5 space-y-2">
+        <h2 className="font-semibold text-sm text-foreground">Data Backup</h2>
+        {lastBackup ? (
+          <p className={`text-xs ${daysSinceBackup !== null && daysSinceBackup > 3 ? "text-amber-600" : "text-muted-foreground"}`}>
+            Last backup: {new Date(lastBackup).toLocaleString()} ({daysSinceBackup} day{daysSinceBackup === 1 ? "" : "s"} ago)
+            {daysSinceBackup !== null && daysSinceBackup > 3 && " — consider backing up again."}
+          </p>
+        ) : (
+          <p className="text-xs text-amber-600">You've never downloaded a backup. Recommended during beta.</p>
+        )}
+        <Link href="/settings/backup" className="inline-block bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium mt-1">
+          Go to Backup Page
+        </Link>
       </div>
 
       <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-5 space-y-3">
