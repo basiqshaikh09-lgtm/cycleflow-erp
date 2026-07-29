@@ -4,13 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Bike, Eye, EyeOff } from "lucide-react";
+import { Bike, Eye, EyeOff, TrendingUp, ShieldCheck, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -51,76 +46,127 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 via-white to-slate-100 p-6">
-      <div className="w-full max-w-md space-y-6">
-        <div className="flex flex-col items-center gap-2">
-          <div className="bg-black text-white rounded-2xl p-3">
-            <Bike size={28} />
+    <div className="min-h-screen flex">
+      {/* Left: brand panel */}
+      <div className="hidden lg:flex lg:w-1/2 bg-slate-900 relative overflow-hidden flex-col justify-between p-12">
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-950 via-slate-900 to-slate-950" />
+        <div className="relative z-10 flex items-center gap-3">
+          <div className="bg-white/10 backdrop-blur rounded-xl p-2.5">
+            <Bike size={24} className="text-white" />
           </div>
-          <h1 className="text-2xl font-bold">Create your account</h1>
-          <p className="text-slate-500 text-sm">Start running your shop on CycleFlow</p>
+          <span className="text-white text-xl font-bold tracking-tight">CycleFlow ERP</span>
         </div>
 
-        <Card className="shadow-lg border-slate-200">
-          <CardContent className="pt-6">
-            <form onSubmit={handleSignup} className="space-y-5">
-              <div>
-                <Label>Email</Label>
-                <Input name="email" type="email" placeholder="you@business.com" required />
-              </div>
+        <div className="relative z-10 space-y-8">
+          <h1 className="text-4xl font-bold text-white leading-tight">
+            The first cloud ERP<br />built for bicycle shops.
+          </h1>
+          <p className="text-slate-400 text-base max-w-md">
+            Billing, inventory, repairs, and accounting in one place — no more juggling separate tools.
+          </p>
 
-              <div>
-                <Label>Password</Label>
-                <div className="relative">
-                  <Input
-                    name="password"
-                    type={showPassword ? "text" : "password"}
-                    placeholder="At least 6 characters"
-                    required
-                    minLength={6}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  >
-                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                </div>
-              </div>
+          <div className="space-y-4 pt-4">
+            <div className="flex items-center gap-3 text-slate-300">
+              <div className="bg-white/10 rounded-lg p-2"><TrendingUp size={16} /></div>
+              <span className="text-sm">Real-time inventory &amp; GST-ready invoicing</span>
+            </div>
+            <div className="flex items-center gap-3 text-slate-300">
+              <div className="bg-white/10 rounded-lg p-2"><Wrench size={16} /></div>
+              <span className="text-sm">Full repair workflow, from intake to delivery</span>
+            </div>
+            <div className="flex items-center gap-3 text-slate-300">
+              <div className="bg-white/10 rounded-lg p-2"><ShieldCheck size={16} /></div>
+              <span className="text-sm">Secure, isolated data for every business</span>
+            </div>
+          </div>
+        </div>
 
-              <label className="flex items-start gap-2 text-xs text-slate-600">
+        <p className="relative z-10 text-slate-500 text-xs">© {new Date().getFullYear()} CycleFlow ERP. Currently in beta.</p>
+      </div>
+
+      {/* Right: form */}
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 bg-white">
+        <div className="w-full max-w-sm space-y-8">
+          <div className="lg:hidden flex items-center gap-2 justify-center mb-4">
+            <div className="bg-slate-900 text-white rounded-xl p-2">
+              <Bike size={22} />
+            </div>
+            <span className="text-lg font-bold">CycleFlow ERP</span>
+          </div>
+
+          <div>
+            <h2 className="text-2xl font-bold text-slate-900">Create your account</h2>
+            <p className="text-slate-500 text-sm mt-1">Start running your shop on CycleFlow</p>
+          </div>
+
+          <form onSubmit={handleSignup} className="space-y-4">
+            <div>
+              <label className="text-sm font-medium text-slate-700 block mb-1.5">Email</label>
+              <input
+                name="email"
+                type="email"
+                placeholder="you@business.com"
+                required
+                className="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+              />
+            </div>
+
+            <div>
+              <label className="text-sm font-medium text-slate-700 block mb-1.5">Password</label>
+              <div className="relative">
                 <input
-                  type="checkbox"
-                  checked={agreed}
-                  onChange={(e) => setAgreed(e.target.checked)}
-                  className="mt-0.5"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="At least 6 characters"
+                  required
+                  minLength={6}
+                  className="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent pr-10"
                 />
-                <span>
-                  I agree to the{" "}
-                  <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-black underline font-medium">
-                    Terms &amp; Conditions
-                  </a>{" "}
-                  and{" "}
-                  <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-black underline font-medium">
-                    Privacy Notice
-                  </a>
-                </span>
-              </label>
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </div>
 
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? "Creating Account..." : "Create Account"}
-              </Button>
-            </form>
+            <label className="flex items-start gap-2 text-xs text-slate-600">
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+                className="mt-0.5"
+              />
+              <span>
+                I agree to the{" "}
+                <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-slate-900 underline font-medium">
+                  Terms &amp; Conditions
+                </a>{" "}
+                and{" "}
+                <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-slate-900 underline font-medium">
+                  Privacy Notice
+                </a>
+              </span>
+            </label>
 
-            <p className="text-center text-sm text-slate-500 mt-6">
-              Already have an account?{" "}
-              <Link href="/login" className="font-medium text-black hover:underline">
-                Sign in
-              </Link>
-            </p>
-          </CardContent>
-        </Card>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-lg py-2.5 text-sm font-medium transition"
+            >
+              {loading ? "Creating Account..." : "Create Account"}
+            </button>
+          </form>
+
+          <p className="text-center text-sm text-slate-500">
+            Already have an account?{" "}
+            <Link href="/login" className="font-medium text-slate-900 hover:underline">
+              Sign in
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );
