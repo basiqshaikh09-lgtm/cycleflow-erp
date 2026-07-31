@@ -1,19 +1,39 @@
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
+import { canAccess } from "@/lib/permissions";
 
-export default async function ExpensesPage() {
-  const { supabase, org } = await getCurrentOrg();
+const PAGE_SIZE = 20;
 
-  const { data: expenses } = await supabase
+export default async function ExpensesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { supabase, org, role } = await getCurrentOrg();
+
+  if (!canAccess(role, "Expenses")) {
+    return <div className="bg-card border border-border rounded-lg p-6"><p className="text-muted-foreground text-xs">You don't have access to Expenses.</p></div>;
+  }
+
+  const params = await searchParams;
+  const page = Math.max(1, Number(params.page ?? "1"));
+  const from = (page - 1) * PAGE_SIZE;
+  const to = from + PAGE_SIZE - 1;
+
+  const { data: expenses, count } = await supabase
     .from("expenses")
-    .select("*, expense_categories(name)")
+    .select("*, expense_categories(name)", { count: "exact" })
     .eq("organization_id", org.id)
-    .order("expense_date", { ascending: false });
+    .order("expense_date", { ascending: false })
+    .range(from, to);
 
-  const total = (expenses ?? []).reduce((sum, e) => sum + Number(e.amount), 0);
+  const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
+
+  const { data: allExpenses } = await supabase.from("expenses").select("amount").eq("organization_id", org.id);
+  const total = (allExpenses ?? []).reduce((sum, e) => sum + Number(e.amount), 0);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold text-foreground">Expenses</h1>
@@ -54,6 +74,14 @@ export default async function ExpensesPage() {
           </div>
         )}
       </div>
+
+      {totalPages > 1 && (
+        <div className="flex justify-center gap-2">
+          {page > 1 && <Link href={`/expenses?page=${page - 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
+          <span className="px-3 py-1.5 text-xs text-muted-foreground">Page {page} of {totalPages}</span>
+          {page < totalPages && <Link href={`/expenses?page=${page + 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
+        </div>
+      )}
     </div>
   );
 }

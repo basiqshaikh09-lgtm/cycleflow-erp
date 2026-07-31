@@ -33,15 +33,20 @@ export default async function CustomersPage({
   const isAdmin = role === "owner" || role === "admin";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold text-foreground">Customers</h1>
           <p className="text-muted-foreground text-xs">{count ?? 0} total customers</p>
         </div>
-        <Link href="/customers/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
-          + Add Customer
-        </Link>
+        <div className="flex gap-2">
+          <Link href="/crm/loyalty" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">
+            Loyalty Tiers
+          </Link>
+          <Link href="/customers/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
+            + Add Customer
+          </Link>
+        </div>
       </div>
 
       <div className="rounded-lg border border-border bg-card">

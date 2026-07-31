@@ -2,8 +2,8 @@ import { TableSkeleton } from "@/components/skeleton";
 
 export default function SalesLoading() {
   return (
-    <div className="space-y-6">
-      <div className="h-8 w-48 bg-slate-200 rounded animate-pulse" />
+    <div className="space-y-3">
+      <div className="h-5 w-40 bg-muted rounded animate-pulse" />
       <TableSkeleton />
     </div>
   );

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
 
+const PAGE_SIZE = 20;
+
 const STATUS_COLORS: Record<string, string> = {
   received: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
   diagnosed: "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300",
@@ -11,21 +13,32 @@ const STATUS_COLORS: Record<string, string> = {
   cancelled: "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300",
 };
 
-export default async function RepairsPage() {
+export default async function RepairsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   const { supabase, org } = await getCurrentOrg();
+  const params = await searchParams;
+  const page = Math.max(1, Number(params.page ?? "1"));
+  const from = (page - 1) * PAGE_SIZE;
+  const to = from + PAGE_SIZE - 1;
 
-  const { data: repairs } = await supabase
+  const { data: repairs, count } = await supabase
     .from("repair_tickets")
-    .select("*, customers(name), employees(name)")
+    .select("*, customers(name), employees(name)", { count: "exact" })
     .eq("organization_id", org.id)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .range(from, to);
+
+  const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold text-foreground">Repairs</h1>
-          <p className="text-muted-foreground text-xs">Track repair jobs from intake to delivery</p>
+          <p className="text-muted-foreground text-xs">{count ?? 0} total repair tickets</p>
         </div>
         <Link href="/repairs/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
           + New Repair Ticket
@@ -70,6 +83,14 @@ export default async function RepairsPage() {
           </div>
         )}
       </div>
+
+      {totalPages > 1 && (
+        <div className="flex justify-center gap-2">
+          {page > 1 && <Link href={`/repairs?page=${page - 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
+          <span className="px-3 py-1.5 text-xs text-muted-foreground">Page {page} of {totalPages}</span>
+          {page < totalPages && <Link href={`/repairs?page=${page + 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
+        </div>
+      )}
     </div>
   );
 }

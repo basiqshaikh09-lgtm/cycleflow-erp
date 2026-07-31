@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
+import { canAccess } from "@/lib/permissions";
 import EmployeeRowActions from "./employee-row-actions";
 
 const PAGE_SIZE = 20;
@@ -10,6 +11,11 @@ export default async function EmployeesPage({
   searchParams: Promise<{ page?: string }>;
 }) {
   const { supabase, org, role } = await getCurrentOrg();
+
+  if (!canAccess(role, "Employees")) {
+    return <div className="bg-card border border-border rounded-lg p-6"><p className="text-muted-foreground text-xs">You don't have access to Employees.</p></div>;
+  }
+
   const params = await searchParams;
   const page = Math.max(1, Number(params.page ?? "1"));
   const from = (page - 1) * PAGE_SIZE;
@@ -26,7 +32,7 @@ export default async function EmployeesPage({
   const isAdmin = role === "owner" || role === "admin";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold text-foreground">Employees</h1>

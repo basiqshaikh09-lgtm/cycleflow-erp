@@ -1,6 +1,4 @@
 import { SupabaseClient } from "@supabase/supabase-js";
-import { recordStockMovement } from "./stock-ledger.service";
-import { getOrCreateDefaultWarehouse } from "./warehouse.service";
 
 export interface CreateRepairInput {
   organizationId: string;
@@ -57,31 +55,15 @@ export async function addRepairPart(
     cost: number;
   }
 ) {
-  const { error: partError } = await supabase.from("repair_parts").insert({
-    repair_id: input.repairId,
-    product_id: input.productId,
-    quantity: input.quantity,
-    cost: input.cost,
+  const { error } = await supabase.rpc("add_repair_part", {
+    p_organization_id: input.organizationId,
+    p_repair_id: input.repairId,
+    p_product_id: input.productId,
+    p_quantity: input.quantity,
+    p_cost: input.cost,
   });
 
-  if (partError) throw partError;
-
-  const warehouse = await getOrCreateDefaultWarehouse(supabase, input.organizationId);
-
-  await recordStockMovement(supabase, {
-    organizationId: input.organizationId,
-    productId: input.productId,
-    warehouseId: warehouse.id,
-    type: "repair",
-    quantity: -Math.abs(input.quantity),
-    referenceType: "repair_ticket",
-    referenceId: input.repairId,
-  });
-
-  const { data: ticket } = await supabase.from("repair_tickets").select("actual_cost").eq("id", input.repairId).single();
-  if (ticket) {
-    await supabase.from("repair_tickets").update({ actual_cost: (ticket.actual_cost ?? 0) + input.quantity * input.cost }).eq("id", input.repairId);
-  }
+  if (error) throw error;
 }
 
 export async function updateRepairStatus(

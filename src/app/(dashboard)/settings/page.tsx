@@ -83,13 +83,20 @@ export default function SettingsPage() {
         {lastBackup ? (
           <p className={`text-xs ${daysSinceBackup !== null && daysSinceBackup > 3 ? "text-amber-600" : "text-muted-foreground"}`}>
             Last backup: {new Date(lastBackup).toLocaleString()} ({daysSinceBackup} day{daysSinceBackup === 1 ? "" : "s"} ago)
-            {daysSinceBackup !== null && daysSinceBackup > 3 && " — consider backing up again."}
           </p>
         ) : (
           <p className="text-xs text-amber-600">You've never downloaded a backup. Recommended during beta.</p>
         )}
         <Link href="/settings/backup" className="inline-block bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium mt-1">
           Go to Backup Page
+        </Link>
+      </div>
+
+      <div className="bg-card border border-border rounded-lg p-5 space-y-2">
+        <h2 className="font-semibold text-sm text-foreground">Coupon Codes</h2>
+        <p className="text-muted-foreground text-xs">Create and manage discount codes usable at checkout.</p>
+        <Link href="/settings/coupons" className="inline-block bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium mt-1">
+          Manage Coupons
         </Link>
       </div>
 

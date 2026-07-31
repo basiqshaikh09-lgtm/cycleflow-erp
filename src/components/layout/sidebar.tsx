@@ -5,8 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
 import { navigation } from "@/constants/navigation";
-
-const ADMIN_ONLY_TITLES = ["Team", "Settings"];
+import { canAccess } from "@/lib/permissions";
 
 export default function Sidebar({
   mobileOpen,
@@ -25,10 +24,7 @@ export default function Sidebar({
     onClose();
   }, [pathname]);
 
-  const isAdmin = role === "owner" || role === "admin";
-  const visibleNav = navigation.filter(
-    (item) => !ADMIN_ONLY_TITLES.includes(item.title) || isAdmin
-  );
+  const visibleNav = navigation.filter((item) => canAccess(role, item.title));
 
   const sidebarContent = (
     <>
@@ -52,9 +48,7 @@ export default function Sidebar({
                 key={item.title}
                 href={item.href}
                 className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition ${
-                  active
-                    ? "bg-brand text-brand-foreground font-medium"
-                    : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                  active ? "bg-brand text-brand-foreground font-medium" : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground"
                 }`}
               >
                 <Icon className="w-4 h-4 flex-shrink-0" />
