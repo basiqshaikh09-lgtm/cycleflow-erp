@@ -11,24 +11,14 @@ interface Notification {
   href: string;
 }
 
-export default function NotificationsBell() {
+export default function NotificationsBell({ organizationId }: { organizationId: string }) {
   const supabase = createClient();
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
 
   useEffect(() => {
     async function load() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { data: membership } = await supabase
-        .from("org_members")
-        .select("organization_id")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (!membership) return;
-      const orgId = membership.organization_id;
+      const orgId = organizationId;
 
       const [{ data: lowStock }, { data: dueCustomers }, { data: readyRepairs }, { data: warrantyRepairs }] = await Promise.all([
         supabase.from("products").select("id, name, stock, min_stock").eq("organization_id", orgId),
@@ -59,7 +49,7 @@ export default function NotificationsBell() {
       setNotifications(list.slice(0, 15));
     }
     load();
-  }, []);
+  }, [organizationId]);
 
   return (
     <div className="relative">

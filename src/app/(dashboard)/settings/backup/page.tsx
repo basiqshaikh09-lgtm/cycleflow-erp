@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 
 const TABLES = [
   { key: "products", label: "Products" },
@@ -25,9 +26,9 @@ export default function BackupPage() {
 
   useEffect(() => {
     async function loadLastBackup() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data: org } = await supabase.from("organizations").select("last_backup_at").eq("owner_id", user.id).maybeSingle();
+      const orgId = await getMyActiveOrgId(supabase);
+      if (!orgId) return;
+      const { data: org } = await supabase.from("organizations").select("last_backup_at").eq("id", orgId).maybeSingle();
       setLastBackup(org?.last_backup_at ?? null);
     }
     loadLastBackup();
@@ -36,16 +37,17 @@ export default function BackupPage() {
   async function handleExport() {
     setLoading(true);
 
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { toast.error("Please login first."); setLoading(false); return; }
+    const orgId = await getMyActiveOrgId(supabase);
+    if (!orgId) {
+      toast.error("No organization found.");
+      setLoading(false);
+      return;
+    }
 
-    const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
-    if (!org) { toast.error("No organization found."); setLoading(false); return; }
-
-    const backup: Record<string, any> = { exported_at: new Date().toISOString(), organization_id: org.id };
+    const backup: Record<string, any> = { exported_at: new Date().toISOString(), organization_id: orgId };
 
     for (const table of TABLES) {
-      const { data } = await supabase.from(table.key).select("*").eq("organization_id", org.id);
+      const { data } = await supabase.from(table.key).select("*").eq("organization_id", orgId);
       backup[table.key] = data ?? [];
     }
 
@@ -58,7 +60,7 @@ export default function BackupPage() {
     URL.revokeObjectURL(url);
 
     const now = new Date().toISOString();
-    await supabase.from("organizations").update({ last_backup_at: now }).eq("id", org.id);
+    await supabase.from("organizations").update({ last_backup_at: now }).eq("id", orgId);
     setLastBackup(now);
 
     setLoading(false);

@@ -38,7 +38,7 @@ export default function DashboardShell({
         allOrgs={allOrgs}
       />
       <div className="flex-1 bg-background min-h-screen w-full">
-        <Navbar onMenuClick={() => setMobileOpen(true)} orgName={orgName} />
+        <Navbar onMenuClick={() => setMobileOpen(true)} orgName={orgName} orgId={orgId} />
         <main className="p-4 md:p-8 min-h-[calc(100vh-4rem)]">{children}</main>
       </div>
       <AskCycleFlowWidget organizationId={orgId} />

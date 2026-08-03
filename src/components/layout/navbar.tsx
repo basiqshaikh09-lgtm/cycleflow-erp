@@ -11,9 +11,11 @@ import ThemeToggle from "@/components/theme-toggle";
 export default function Navbar({
   onMenuClick,
   orgName,
+  orgId,
 }: {
   onMenuClick: () => void;
   orgName: string | null;
+  orgId: string;
 }) {
   const router = useRouter();
   const supabase = createClient();
@@ -57,7 +59,7 @@ export default function Navbar({
 
       <div className="flex items-center gap-4 flex-shrink-0">
         <ThemeToggle />
-        <NotificationsBell />
+        <NotificationsBell organizationId={orgId} />
 
         <div className="relative">
           <button onClick={() => setMenuOpen((v) => !v)} className="flex items-center gap-2 text-muted-foreground hover:text-foreground">

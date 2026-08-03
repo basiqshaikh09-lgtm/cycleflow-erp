@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 
 export default function AddWarehousePage() {
   const router = useRouter();
@@ -15,14 +16,15 @@ export default function AddWarehousePage() {
     setLoading(true);
 
     const form = new FormData(e.currentTarget);
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { toast.error("Please login first."); setLoading(false); return; }
-
-    const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
-    if (!org) { toast.error("No organization found."); setLoading(false); return; }
+    const orgId = await getMyActiveOrgId(supabase);
+    if (!orgId) {
+      toast.error("No organization found.");
+      setLoading(false);
+      return;
+    }
 
     const { error } = await supabase.from("warehouses").insert({
-      organization_id: org.id, name: form.get("name") as string, address: (form.get("address") as string) || undefined, is_default: false,
+      organization_id: orgId, name: form.get("name") as string, address: (form.get("address") as string) || undefined, is_default: false,
     });
 
     setLoading(false);

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { createLead } from "@/services/lead.service";
+import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 
 export default function AddLeadPage() {
   const router = useRouter();
@@ -16,15 +17,16 @@ export default function AddLeadPage() {
     setLoading(true);
 
     const form = new FormData(e.currentTarget);
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { toast.error("Please login first."); setLoading(false); return; }
-
-    const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
-    if (!org) { toast.error("No organization found."); setLoading(false); return; }
+    const orgId = await getMyActiveOrgId(supabase);
+    if (!orgId) {
+      toast.error("No organization found.");
+      setLoading(false);
+      return;
+    }
 
     try {
       await createLead(supabase, {
-        organizationId: org.id,
+        organizationId: orgId,
         name: form.get("name") as string,
         phone: (form.get("phone") as string) || undefined,
         email: (form.get("email") as string) || undefined,

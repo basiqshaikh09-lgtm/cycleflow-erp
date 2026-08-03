@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { createSupplier } from "@/services/supplier.service";
+import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 
 export default function AddSupplierPage() {
   const router = useRouter();
@@ -17,22 +18,15 @@ export default function AddSupplierPage() {
 
     const form = new FormData(e.currentTarget);
 
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      toast.error("Please login first.");
-      setLoading(false);
-      return;
-    }
-
-    const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
-    if (!org) {
+    const orgId = await getMyActiveOrgId(supabase);
+    if (!orgId) {
       toast.error("No organization found.");
       setLoading(false);
       return;
     }
 
     const { error } = await createSupplier({
-      organization_id: org.id,
+      organization_id: orgId,
       name: form.get("name") as string,
       contact_person: (form.get("contact_person") as string) || undefined,
       email: (form.get("email") as string) || undefined,

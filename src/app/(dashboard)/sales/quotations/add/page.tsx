@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { createSalesInvoice } from "@/services/sales.service";
+import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 
 interface Product {
   id: string;
@@ -42,23 +43,21 @@ export default function NewQuotationPage() {
 
   useEffect(() => {
     async function loadData() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
-      if (!org) return;
-      setOrgId(org.id);
+      const id = await getMyActiveOrgId(supabase);
+      if (!id) return;
+      setOrgId(id);
 
       const { data: productData } = await supabase
         .from("products")
         .select("id, name, sku, selling_price, dealer_price")
-        .eq("organization_id", org.id)
+        .eq("organization_id", id)
         .order("name");
       setProducts(productData ?? []);
 
       const { data: customerData } = await supabase
         .from("customers")
         .select("id, name, pricing_tier")
-        .eq("organization_id", org.id)
+        .eq("organization_id", id)
         .order("name");
       setCustomers(customerData ?? []);
     }
@@ -97,7 +96,10 @@ export default function NewQuotationPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!orgId) return;
+    if (!orgId) {
+      toast.error("No organization found.");
+      return;
+    }
 
     const validItems = items.filter((i) => i.product_id && i.quantity > 0);
     if (validItems.length === 0) {
@@ -129,16 +131,16 @@ export default function NewQuotationPage() {
   }
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="max-w-3xl space-y-4">
       <div>
-        <h1 className="text-3xl font-bold">New Quotation</h1>
-        <p className="text-slate-500">Create an estimate for a customer.</p>
+        <h1 className="text-xl font-bold text-foreground">New Quotation</h1>
+        <p className="text-muted-foreground text-xs">Create an estimate for a customer</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl border p-8 space-y-6">
+      <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-5 space-y-4">
         <div>
-          <label className="text-sm font-medium block mb-1">Customer</label>
-          <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className="w-full border rounded-lg p-3">
+          <label className="text-xs font-medium block mb-1 text-foreground">Customer</label>
+          <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs">
             <option value="">Select customer</option>
             {customers.map((c) => (
               <option key={c.id} value={c.id}>
@@ -148,49 +150,49 @@ export default function NewQuotationPage() {
           </select>
         </div>
 
-        <div className="space-y-3">
-          <label className="text-sm font-medium block">Products</label>
+        <div className="space-y-2">
+          <label className="text-xs font-medium block text-foreground">Products</label>
           {items.map((item, index) => (
-            <div key={index} className="flex gap-3 items-center">
+            <div key={index} className="flex gap-2 items-center">
               <select
                 value={item.product_id}
                 onChange={(e) => handleProductChange(index, e.target.value)}
-                className="flex-1 border rounded-lg p-3"
+                className="flex-1 border border-border bg-background text-foreground rounded-md p-2 text-xs"
               >
                 <option value="">Select product</option>
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>
                 ))}
               </select>
-              <input type="number" min="1" value={item.quantity} onChange={(e) => updateItem(index, { quantity: Number(e.target.value) })} className="w-20 border rounded-lg p-3" />
-              <input type="number" step="0.01" value={item.unit_price} onChange={(e) => updateItem(index, { unit_price: Number(e.target.value) })} className="w-28 border rounded-lg p-3" />
-              <button type="button" onClick={() => removeLine(index)} className="text-red-600 text-sm px-2">Remove</button>
+              <input type="number" min="1" value={item.quantity} onChange={(e) => updateItem(index, { quantity: Number(e.target.value) })} className="w-16 border border-border bg-background rounded-md p-2 text-xs" />
+              <input type="number" step="0.01" value={item.unit_price} onChange={(e) => updateItem(index, { unit_price: Number(e.target.value) })} className="w-24 border border-border bg-background rounded-md p-2 text-xs" />
+              <button type="button" onClick={() => removeLine(index)} className="text-red-600 text-xs px-1">Remove</button>
             </div>
           ))}
-          <button type="button" onClick={addLine} className="text-sm font-medium text-blue-600">+ Add another product</button>
+          <button type="button" onClick={addLine} className="text-xs font-medium text-brand">+ Add another product</button>
         </div>
 
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-3 gap-2">
           <div>
-            <label className="text-sm font-medium block mb-1">Discount (₹)</label>
-            <input type="number" step="0.01" value={discount} onChange={(e) => setDiscount(Number(e.target.value))} className="w-full border rounded-lg p-3" />
+            <label className="text-xs font-medium block mb-1 text-foreground">Discount (₹)</label>
+            <input type="number" step="0.01" value={discount} onChange={(e) => setDiscount(Number(e.target.value))} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
           </div>
           <div>
-            <label className="text-sm font-medium block mb-1">Tax (%)</label>
-            <input type="number" step="0.01" value={taxPercent} onChange={(e) => setTaxPercent(Number(e.target.value))} className="w-full border rounded-lg p-3" />
+            <label className="text-xs font-medium block mb-1 text-foreground">Tax (%)</label>
+            <input type="number" step="0.01" value={taxPercent} onChange={(e) => setTaxPercent(Number(e.target.value))} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
           </div>
           <div>
-            <label className="text-sm font-medium block mb-1">Valid Until</label>
-            <input type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} className="w-full border rounded-lg p-3" />
+            <label className="text-xs font-medium block mb-1 text-foreground">Valid Until</label>
+            <input type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
           </div>
         </div>
 
-        <div className="border-t pt-4 space-y-1 text-sm">
-          <div className="flex justify-between"><span className="text-slate-500">Subtotal</span><span>₹{subtotal.toFixed(2)}</span></div>
-          <div className="flex justify-between font-semibold text-base"><span>Total</span><span>₹{total.toFixed(2)}</span></div>
+        <div className="border-t border-border pt-3 space-y-1 text-xs">
+          <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className="text-foreground">₹{subtotal.toFixed(2)}</span></div>
+          <div className="flex justify-between font-semibold text-sm text-foreground"><span>Total</span><span>₹{total.toFixed(2)}</span></div>
         </div>
 
-        <button type="submit" disabled={loading} className="w-full bg-black text-white rounded-lg p-3 font-medium">
+        <button type="submit" disabled={loading} className="w-full bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">
           {loading ? "Saving..." : "Create Quotation"}
         </button>
       </form>

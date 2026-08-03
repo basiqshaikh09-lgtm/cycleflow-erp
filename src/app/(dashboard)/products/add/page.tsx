@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { createProduct } from "@/services/product.service";
 import { getOrCreateDefaultWarehouse } from "@/services/warehouse.service";
 import { recordStockMovement } from "@/services/stock-ledger.service";
+import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 
 export default function AddProductPage() {
   const router = useRouter();
@@ -19,15 +20,8 @@ export default function AddProductPage() {
 
     const form = new FormData(e.currentTarget);
 
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      toast.error("Please login first.");
-      setLoading(false);
-      return;
-    }
-
-    const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
-    if (!org) {
+    const orgId = await getMyActiveOrgId(supabase);
+    if (!orgId) {
       toast.error("No organization found.");
       setLoading(false);
       return;
@@ -36,7 +30,7 @@ export default function AddProductPage() {
     const openingStock = Number(form.get("stock")) || 0;
 
     const { data: newProduct, error } = await createProduct({
-      organization_id: org.id,
+      organization_id: orgId,
       name: form.get("name") as string,
       sku: form.get("sku") as string,
       barcode: (form.get("barcode") as string) || undefined,
@@ -59,9 +53,9 @@ export default function AddProductPage() {
     }
 
     if (openingStock > 0) {
-      const warehouse = await getOrCreateDefaultWarehouse(supabase, org.id);
+      const warehouse = await getOrCreateDefaultWarehouse(supabase, orgId);
       await recordStockMovement(supabase, {
-        organizationId: org.id,
+        organizationId: orgId,
         productId: newProduct.id,
         warehouseId: warehouse.id,
         type: "opening",
@@ -77,42 +71,42 @@ export default function AddProductPage() {
   }
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="max-w-xl space-y-4">
       <div>
-        <h1 className="text-3xl font-bold">Add Product</h1>
-        <p className="text-slate-500">Create a new product for your catalog.</p>
+        <h1 className="text-xl font-bold text-foreground">Add Product</h1>
+        <p className="text-muted-foreground text-xs">Create a new product for your catalog</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl border p-8 space-y-4">
-        <input name="name" placeholder="Product Name" required className="w-full border rounded-lg p-3" />
-        <input name="sku" placeholder="SKU" required className="w-full border rounded-lg p-3" />
-        <input name="barcode" placeholder="Barcode (optional)" className="w-full border rounded-lg p-3" />
+      <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-5 space-y-3">
+        <input name="name" placeholder="Product Name" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="sku" placeholder="SKU" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="barcode" placeholder="Barcode (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
 
-        <select name="category" required className="w-full border rounded-lg p-3">
+        <select name="category" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs">
           <option value="cycle">Cycle</option>
           <option value="accessory">Accessory</option>
           <option value="spare_part">Spare Part</option>
           <option value="service_item">Service Item</option>
         </select>
 
-        <input name="brand" placeholder="Brand (optional)" className="w-full border rounded-lg p-3" />
-        <input name="hsn" placeholder="HSN Code (optional)" className="w-full border rounded-lg p-3" />
-        <input name="bin_location" placeholder="Bin / Rack Location (optional, e.g. Rack 3B)" className="w-full border rounded-lg p-3" />
+        <input name="brand" placeholder="Brand (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="hsn" placeholder="HSN Code (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="bin_location" placeholder="Bin / Rack Location (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
 
-        <div className="grid grid-cols-2 gap-4">
-          <input name="purchase_price" type="number" step="0.01" placeholder="Purchase Price" required className="border rounded-lg p-3" />
-          <input name="selling_price" type="number" step="0.01" placeholder="Selling Price (Retail)" required className="border rounded-lg p-3" />
+        <div className="grid grid-cols-2 gap-2">
+          <input name="purchase_price" type="number" step="0.01" placeholder="Purchase Price" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+          <input name="selling_price" type="number" step="0.01" placeholder="Selling Price" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         </div>
 
-        <input name="dealer_price" type="number" step="0.01" placeholder="Dealer Price (optional)" className="w-full border rounded-lg p-3" />
-        <input name="mrp" type="number" step="0.01" placeholder="MRP (optional)" className="w-full border rounded-lg p-3" />
+        <input name="dealer_price" type="number" step="0.01" placeholder="Dealer Price (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="mrp" type="number" step="0.01" placeholder="MRP (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
 
-        <div className="grid grid-cols-2 gap-4">
-          <input name="stock" type="number" placeholder="Opening Stock" className="border rounded-lg p-3" />
-          <input name="min_stock" type="number" placeholder="Minimum Stock" className="border rounded-lg p-3" />
+        <div className="grid grid-cols-2 gap-2">
+          <input name="stock" type="number" placeholder="Opening Stock" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+          <input name="min_stock" type="number" placeholder="Minimum Stock" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         </div>
 
-        <button type="submit" disabled={loading} className="w-full bg-black text-white rounded-lg p-3 font-medium">
+        <button type="submit" disabled={loading} className="w-full bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">
           {loading ? "Saving..." : "Save Product"}
         </button>
       </form>

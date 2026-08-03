@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { createCustomer } from "@/services/customer.service";
+import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 
 export default function AddCustomerPage() {
   const router = useRouter();
@@ -17,22 +18,15 @@ export default function AddCustomerPage() {
 
     const form = new FormData(e.currentTarget);
 
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      toast.error("Please login first.");
-      setLoading(false);
-      return;
-    }
-
-    const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
-    if (!org) {
+    const orgId = await getMyActiveOrgId(supabase);
+    if (!orgId) {
       toast.error("No organization found.");
       setLoading(false);
       return;
     }
 
     const { error } = await createCustomer({
-      organization_id: org.id,
+      organization_id: orgId,
       name: form.get("name") as string,
       email: (form.get("email") as string) || undefined,
       phone: (form.get("phone") as string) || undefined,

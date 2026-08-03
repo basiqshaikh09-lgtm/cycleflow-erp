@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 
 export default function CouponsPage() {
   const supabase = createClient();
@@ -17,12 +18,10 @@ export default function CouponsPage() {
 
   useEffect(() => {
     async function init() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
-      if (!org) return;
-      setOrgId(org.id);
-      loadCoupons(org.id);
+      const id = await getMyActiveOrgId(supabase);
+      if (!id) return;
+      setOrgId(id);
+      loadCoupons(id);
     }
     init();
   }, []);
@@ -54,38 +53,38 @@ export default function CouponsPage() {
   }
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="max-w-2xl space-y-4">
       <div>
-        <h1 className="text-3xl font-bold">Coupon Codes</h1>
-        <p className="text-slate-500">Create discount codes to use at checkout.</p>
+        <h1 className="text-xl font-bold text-foreground">Coupon Codes</h1>
+        <p className="text-muted-foreground text-xs">Create discount codes to use at checkout</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl border p-6 grid grid-cols-3 gap-3">
-        <input name="code" placeholder="CODE10" required className="border rounded-lg p-3 uppercase" />
-        <select name="discount_type" className="border rounded-lg p-3">
+      <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-4 grid grid-cols-3 gap-2">
+        <input name="code" placeholder="CODE10" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs uppercase" />
+        <select name="discount_type" className="border border-border bg-background text-foreground rounded-md p-2 text-xs">
           <option value="flat">Flat (₹)</option>
           <option value="percent">Percent (%)</option>
         </select>
-        <input name="discount_value" type="number" step="0.01" placeholder="Value" required className="border rounded-lg p-3" />
-        <button type="submit" disabled={loading} className="col-span-3 bg-black text-white rounded-lg p-3 font-medium">
+        <input name="discount_value" type="number" step="0.01" placeholder="Value" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <button type="submit" disabled={loading} className="col-span-3 bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">
           {loading ? "Adding..." : "Create Coupon"}
         </button>
       </form>
 
-      <div className="bg-white rounded-2xl border overflow-hidden">
+      <div className="bg-card border border-border rounded-lg overflow-hidden">
         {coupons.length === 0 ? (
-          <p className="p-8 text-slate-500">No coupons yet.</p>
+          <p className="p-6 text-muted-foreground text-xs">No coupons yet.</p>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left">
-              <tr><th className="p-3">Code</th><th className="p-3">Type</th><th className="p-3">Value</th></tr>
+          <table className="w-full text-xs">
+            <thead className="bg-muted text-left">
+              <tr><th className="px-3 py-2 text-foreground font-medium">Code</th><th className="px-3 py-2 text-foreground font-medium">Type</th><th className="px-3 py-2 text-foreground font-medium">Value</th></tr>
             </thead>
             <tbody>
               {coupons.map((c) => (
-                <tr key={c.id} className="border-t">
-                  <td className="p-3 font-medium">{c.code}</td>
-                  <td className="p-3 capitalize">{c.discount_type}</td>
-                  <td className="p-3">{c.discount_type === "percent" ? `${c.discount_value}%` : `₹${c.discount_value}`}</td>
+                <tr key={c.id} className="border-t border-border">
+                  <td className="px-3 py-1.5 font-medium text-foreground">{c.code}</td>
+                  <td className="px-3 py-1.5 capitalize text-muted-foreground">{c.discount_type}</td>
+                  <td className="px-3 py-1.5 text-muted-foreground">{c.discount_type === "percent" ? `${c.discount_value}%` : `₹${c.discount_value}`}</td>
                 </tr>
               ))}
             </tbody>

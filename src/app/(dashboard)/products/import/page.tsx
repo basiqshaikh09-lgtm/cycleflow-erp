@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Papa from "papaparse";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 
 interface ParsedRow {
   name: string; sku: string; barcode?: string; category: string; brand?: string;
@@ -34,17 +35,18 @@ export default function ImportProductsPage() {
     if (rows.length === 0) { toast.error("No rows to import."); return; }
     setLoading(true);
 
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { toast.error("Please login first."); setLoading(false); return; }
-
-    const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
-    if (!org) { toast.error("No organization found."); setLoading(false); return; }
+    const orgId = await getMyActiveOrgId(supabase);
+    if (!orgId) {
+      toast.error("No organization found.");
+      setLoading(false);
+      return;
+    }
 
     const validRows = rows.filter((r) => r.name && r.sku);
     if (validRows.length === 0) { toast.error("No valid rows found (name and sku are required)."); setLoading(false); return; }
 
     const payload = validRows.map((r) => ({
-      organization_id: org.id, name: r.name, sku: r.sku, barcode: r.barcode || null,
+      organization_id: orgId, name: r.name, sku: r.sku, barcode: r.barcode || null,
       category: r.category || "accessory", brand: r.brand || null,
       purchase_price: Number(r.purchase_price) || 0, selling_price: Number(r.selling_price) || 0,
       mrp: r.mrp ? Number(r.mrp) : null, stock: Number(r.stock) || 0, min_stock: Number(r.min_stock) || 0,

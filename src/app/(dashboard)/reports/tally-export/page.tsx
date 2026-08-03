@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { generateTallySalesXML } from "@/lib/tally-export";
+import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 
 export default function TallyExportPage() {
   const supabase = createClient();
@@ -15,16 +16,19 @@ export default function TallyExportPage() {
     if (!fromDate || !toDate) { toast.error("Select both dates."); return; }
     setLoading(true);
 
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { toast.error("Please login first."); setLoading(false); return; }
+    const orgId = await getMyActiveOrgId(supabase);
+    if (!orgId) {
+      toast.error("No organization found.");
+      setLoading(false);
+      return;
+    }
 
-    const { data: org } = await supabase.from("organizations").select("id, name").eq("owner_id", user.id).maybeSingle();
-    if (!org) { toast.error("No organization found."); setLoading(false); return; }
+    const { data: org } = await supabase.from("organizations").select("name").eq("id", orgId).maybeSingle();
 
     const { data: invoices } = await supabase
       .from("sales_invoices")
       .select("*, customers(name)")
-      .eq("organization_id", org.id)
+      .eq("organization_id", orgId)
       .eq("type", "invoice")
       .gte("created_at", fromDate)
       .lte("created_at", toDate + "T23:59:59");
@@ -39,7 +43,7 @@ export default function TallyExportPage() {
       narration: `Sales invoice ${inv.invoice_number}`,
     }));
 
-    const xml = generateTallySalesXML(org.name, tallyInvoices);
+    const xml = generateTallySalesXML(org?.name ?? "CycleFlow ERP", tallyInvoices);
     const blob = new Blob([xml], { type: "application/xml" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { createPurchaseInvoice } from "@/services/purchase.service";
+import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 
 interface Product { id: string; name: string; sku: string; purchase_price: number; stock: number; }
 interface Supplier { id: string; name: string; }
@@ -27,16 +28,14 @@ export default function NewPurchasePage() {
 
   useEffect(() => {
     async function loadData() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
-      if (!org) return;
-      setOrgId(org.id);
+      const id = await getMyActiveOrgId(supabase);
+      if (!id) return;
+      setOrgId(id);
 
-      const { data: productData } = await supabase.from("products").select("id, name, sku, purchase_price, stock").eq("organization_id", org.id).order("name");
+      const { data: productData } = await supabase.from("products").select("id, name, sku, purchase_price, stock").eq("organization_id", id).order("name");
       setProducts(productData ?? []);
 
-      const { data: supplierData } = await supabase.from("suppliers").select("id, name").eq("organization_id", org.id).order("name");
+      const { data: supplierData } = await supabase.from("suppliers").select("id, name").eq("organization_id", id).order("name");
       setSuppliers(supplierData ?? []);
     }
     loadData();
@@ -62,7 +61,10 @@ export default function NewPurchasePage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!orgId) return;
+    if (!orgId) {
+      toast.error("No organization found.");
+      return;
+    }
     const validItems = items.filter((i) => i.product_id && i.quantity > 0);
     if (validItems.length === 0) { toast.error("Add at least one product."); return; }
 
