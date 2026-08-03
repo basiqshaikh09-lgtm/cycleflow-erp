@@ -20,6 +20,21 @@ export default function OnboardingForm() {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
+  function focusNextField(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    const formEl = e.currentTarget.form;
+    if (!formEl) return;
+    const fields = Array.from(formEl.querySelectorAll<HTMLElement>("input"));
+    const index = fields.indexOf(e.currentTarget);
+    const next = fields[index + 1];
+    if (next) {
+      next.focus();
+    } else {
+      formEl.requestSubmit();
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
@@ -66,16 +81,16 @@ export default function OnboardingForm() {
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-3">
-          <input name="name" value={form.name} onChange={handleChange} placeholder="Shop Name" className="w-full border rounded-lg p-2.5 text-sm" />
-          <input name="owner_name" value={form.owner_name} onChange={handleChange} placeholder="Owner Name" className="w-full border rounded-lg p-2.5 text-sm" />
-          <input name="email" value={form.email} onChange={handleChange} placeholder="Business Email" className="w-full border rounded-lg p-2.5 text-sm" />
-          <input name="phone" value={form.phone} onChange={handleChange} placeholder="Phone Number" className="w-full border rounded-lg p-2.5 text-sm" />
-          <input name="gst_number" value={form.gst_number} onChange={handleChange} placeholder="GST Number (Optional)" className="w-full border rounded-lg p-2.5 text-sm" />
-          <input name="address" value={form.address} onChange={handleChange} placeholder="Address" className="w-full border rounded-lg p-2.5 text-sm" />
+          <input name="name" value={form.name} onChange={handleChange} onKeyDown={focusNextField} placeholder="Shop Name" className="w-full border rounded-lg p-2.5 text-sm" />
+          <input name="owner_name" value={form.owner_name} onChange={handleChange} onKeyDown={focusNextField} placeholder="Owner Name" className="w-full border rounded-lg p-2.5 text-sm" />
+          <input name="email" value={form.email} onChange={handleChange} onKeyDown={focusNextField} placeholder="Business Email" className="w-full border rounded-lg p-2.5 text-sm" />
+          <input name="phone" value={form.phone} onChange={handleChange} onKeyDown={focusNextField} placeholder="Phone Number" className="w-full border rounded-lg p-2.5 text-sm" />
+          <input name="gst_number" value={form.gst_number} onChange={handleChange} onKeyDown={focusNextField} placeholder="GST Number (Optional)" className="w-full border rounded-lg p-2.5 text-sm" />
+          <input name="address" value={form.address} onChange={handleChange} onKeyDown={focusNextField} placeholder="Address" className="w-full border rounded-lg p-2.5 text-sm" />
           <div className="grid grid-cols-3 gap-2">
-            <input name="city" value={form.city} onChange={handleChange} placeholder="City" className="border rounded-lg p-2.5 text-sm" />
-            <input name="state" value={form.state} onChange={handleChange} placeholder="State" className="border rounded-lg p-2.5 text-sm" />
-            <input name="pincode" value={form.pincode} onChange={handleChange} placeholder="Pincode" className="border rounded-lg p-2.5 text-sm" />
+            <input name="city" value={form.city} onChange={handleChange} onKeyDown={focusNextField} placeholder="City" className="border rounded-lg p-2.5 text-sm" />
+            <input name="state" value={form.state} onChange={handleChange} onKeyDown={focusNextField} placeholder="State" className="border rounded-lg p-2.5 text-sm" />
+            <input name="pincode" value={form.pincode} onChange={handleChange} onKeyDown={focusNextField} placeholder="Pincode" className="border rounded-lg p-2.5 text-sm" />
           </div>
           <button type="submit" className="w-full bg-slate-900 text-white rounded-lg p-2.5 text-sm font-medium">
             {isAddingNew ? "Create Shop" : "Create Organization"}
