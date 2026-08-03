@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
+import { canAccess } from "@/lib/permissions";
 import ExportButton from "./export-button";
 import ProductsTable from "./products-table";
 
@@ -12,6 +13,11 @@ export default async function ProductsPage({
   searchParams: Promise<{ page?: string; sort?: string; dir?: string }>;
 }) {
   const { supabase, org, role } = await getCurrentOrg();
+
+  if (!canAccess(role, "Products")) {
+    return <div className="bg-card border border-border rounded-lg p-6"><p className="text-muted-foreground text-xs">You don't have access to Products.</p></div>;
+  }
+
   const params = await searchParams;
   const page = Math.max(1, Number(params.page ?? "1"));
   const from = (page - 1) * PAGE_SIZE;
