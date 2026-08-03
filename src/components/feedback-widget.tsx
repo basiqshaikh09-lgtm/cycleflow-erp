@@ -6,7 +6,7 @@ import { MessageSquarePlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 
-export default function FeedbackWidget() {
+export default function FeedbackWidget({ organizationId }: { organizationId: string }) {
   const supabase = createClient();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -29,10 +29,8 @@ export default function FeedbackWidget() {
       return;
     }
 
-    const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
-
     const { error } = await supabase.from("feedback").insert({
-      organization_id: org?.id ?? null,
+      organization_id: organizationId,
       user_id: user.id,
       type,
       message: message.trim(),

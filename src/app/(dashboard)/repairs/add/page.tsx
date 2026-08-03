@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { createRepairTicket } from "@/services/repair.service";
+import { getMyActiveOrgId } from "@/lib/get-active-org-client";
+import QuickAddCustomer from "@/components/quick-add-customer";
 
 interface Customer { id: string; name: string; }
 interface Employee { id: string; name: string; }
@@ -13,50 +15,55 @@ export default function NewRepairPage() {
   const router = useRouter();
   const supabase = createClient();
 
+  const [orgId, setOrgId] = useState<string | null>(null);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
+  const [customerId, setCustomerId] = useState("");
+  const [showQuickAdd, setShowQuickAdd] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     async function loadData() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
-      if (!org) return;
+      const id = await getMyActiveOrgId(supabase);
+      if (!id) return;
+      setOrgId(id);
 
-      const { data: customerData } = await supabase.from("customers").select("id, name").eq("organization_id", org.id).order("name");
+      const { data: customerData } = await supabase.from("customers").select("id, name").eq("organization_id", id).order("name");
       setCustomers(customerData ?? []);
 
-      const { data: employeeData } = await supabase.from("employees").select("id, name").eq("organization_id", org.id).order("name");
+      const { data: employeeData } = await supabase.from("employees").select("id, name").eq("organization_id", id).order("name");
       setEmployees(employeeData ?? []);
     }
     loadData();
   }, []);
 
+  function handleCustomerCreated(newCustomer: { id: string; name: string }) {
+    setCustomers((prev) => [...prev, newCustomer]);
+    setCustomerId(newCustomer.id);
+    setShowQuickAdd(false);
+  }
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
+    if (!customerId) {
+      toast.error("Select or add a customer first.");
+      return;
+    }
+
+    if (!orgId) {
+      toast.error("No organization found.");
+      return;
+    }
+
     setLoading(true);
 
     const form = new FormData(e.currentTarget);
 
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      toast.error("Please login first.");
-      setLoading(false);
-      return;
-    }
-
-    const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
-    if (!org) {
-      toast.error("No organization found.");
-      setLoading(false);
-      return;
-    }
-
     try {
       const ticket = await createRepairTicket(supabase, {
-        organizationId: org.id,
-        customerId: form.get("customer_id") as string,
+        organizationId: orgId,
+        customerId,
         cycleDetails: (form.get("cycle_details") as string) || undefined,
         problem: form.get("problem") as string,
         mechanicId: (form.get("mechanic_id") as string) || undefined,
@@ -83,10 +90,21 @@ export default function NewRepairPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-5 space-y-3">
-        <select name="customer_id" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs">
-          <option value="">Select customer</option>
-          {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
+        <div>
+          <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs mb-1.5">
+            <option value="">Select customer</option>
+            {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+          {orgId && (
+            showQuickAdd ? (
+              <QuickAddCustomer organizationId={orgId} onCreated={handleCustomerCreated} />
+            ) : (
+              <button type="button" onClick={() => setShowQuickAdd(true)} className="w-full flex items-center justify-center gap-1.5 border border-dashed border-border rounded-md p-2 text-xs text-muted-foreground hover:text-foreground hover:border-foreground">
+                Not an existing customer? + New customer
+              </button>
+            )
+          )}
+        </div>
 
         <input name="cycle_details" placeholder="Cycle Details (brand, model, color)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <textarea name="problem" placeholder="Problem description" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />

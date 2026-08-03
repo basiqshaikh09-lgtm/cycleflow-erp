@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 export async function getCurrentOrg() {
@@ -12,20 +13,34 @@ export async function getCurrentOrg() {
     redirect("/login");
   }
 
-  const { data: membership } = await supabase
+  const { data: memberships } = await supabase
     .from("org_members")
-    .select("role, organizations(*)")
-    .eq("user_id", user.id)
-    .maybeSingle();
+    .select("organization_id, role, organizations(*)")
+    .eq("user_id", user.id);
 
-  if (!membership || !membership.organizations) {
+  if (!memberships || memberships.length === 0) {
     redirect("/onboarding");
   }
+
+  const cookieStore = await cookies();
+  const activeOrgId = cookieStore.get("active_org_id")?.value;
+
+  let active = memberships.find((m) => m.organization_id === activeOrgId);
+  if (!active) {
+    active = memberships[0];
+  }
+
+  const allOrgs = memberships.map((m) => ({
+    id: m.organization_id,
+    name: (m.organizations as any)?.name ?? "Unnamed Shop",
+    role: m.role as string,
+  }));
 
   return {
     supabase,
     user,
-    org: membership.organizations as any,
-    role: membership.role as string,
+    org: active.organizations as any,
+    role: active.role as string,
+    allOrgs,
   };
 }

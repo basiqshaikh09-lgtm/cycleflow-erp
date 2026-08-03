@@ -13,20 +13,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
-  const { data: callerMembership } = await supabase
-    .from("org_members")
-    .select("organization_id, role")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const { organizationId, memberId } = await request.json();
 
-  if (
-    !callerMembership ||
-    !["owner", "admin"].includes(callerMembership.role)
-  ) {
-    return NextResponse.json({ error: "Not authorized" }, { status: 403 });
+  if (!organizationId || !memberId) {
+    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
 
-  const { memberId } = await request.json();
+  const { data: callerMembership } = await supabase
+    .from("org_members")
+    .select("role")
+    .eq("user_id", user.id)
+    .eq("organization_id", organizationId)
+    .maybeSingle();
+
+  if (!callerMembership || !["owner", "admin"].includes(callerMembership.role)) {
+    return NextResponse.json({ error: "Not authorized" }, { status: 403 });
+  }
 
   const admin = createAdminClient();
 
@@ -34,7 +36,7 @@ export async function POST(request: Request) {
     .from("org_members")
     .delete()
     .eq("id", memberId)
-    .eq("organization_id", callerMembership.organization_id);
+    .eq("organization_id", organizationId);
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 400 });

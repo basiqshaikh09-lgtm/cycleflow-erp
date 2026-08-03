@@ -9,7 +9,7 @@ interface Message {
   text: string;
 }
 
-export default function AskCycleFlowWidget() {
+export default function AskCycleFlowWidget({ organizationId }: { organizationId: string }) {
   const supabase = createClient();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
@@ -18,15 +18,9 @@ export default function AskCycleFlowWidget() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function getOrgId(): Promise<string | null> {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return null;
-    const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
-    return org?.id ?? null;
-  }
-
-  async function answer(question: string, orgId: string): Promise<string> {
+  async function answer(question: string): Promise<string> {
     const q = question.toLowerCase();
+    const orgId = organizationId;
 
     if (q.includes("today") && q.includes("sale")) {
       const start = new Date();
@@ -104,14 +98,7 @@ export default function AskCycleFlowWidget() {
     setInput("");
     setLoading(true);
 
-    const orgId = await getOrgId();
-    if (!orgId) {
-      setMessages((prev) => [...prev, { role: "assistant", text: "Couldn't find your organization." }]);
-      setLoading(false);
-      return;
-    }
-
-    const responseText = await answer(question, orgId);
+    const responseText = await answer(question);
     setMessages((prev) => [...prev, { role: "assistant", text: responseText }]);
     setLoading(false);
   }

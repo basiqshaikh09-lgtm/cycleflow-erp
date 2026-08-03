@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 const ROLES = ["admin", "manager", "staff", "mechanic", "accountant"];
 
-export default function AddMemberForm() {
+export default function AddMemberForm({ organizationId }: { organizationId: string }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
@@ -20,6 +20,7 @@ export default function AddMemberForm() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        organizationId,
         fullName: form.get("full_name"),
         email: form.get("email"),
         password: form.get("password"),

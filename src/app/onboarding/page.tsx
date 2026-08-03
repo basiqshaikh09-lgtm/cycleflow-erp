@@ -1,66 +1,10 @@
-"use client";
-
-import { useState } from "react";
-import { createClient } from "@/lib/supabase/client";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { Suspense } from "react";
+import OnboardingForm from "./onboarding-form";
 
 export default function OnboardingPage() {
-  const router = useRouter();
-  const supabase = createClient();
-
-  const [form, setForm] = useState({
-    name: "", owner_name: "", email: "", phone: "", gst_number: "",
-    address: "", city: "", state: "", pincode: "", currency: "INR", timezone: "Asia/Kolkata",
-  });
-
-  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  }
-
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { toast.error("Please login first."); return; }
-
-    const { data: existingMembership } = await supabase.from("org_members").select("organization_id").eq("user_id", user.id).maybeSingle();
-    if (existingMembership) { router.push("/dashboard"); router.refresh(); return; }
-
-    const { data: newOrg, error } = await supabase.from("organizations").insert({ ...form, owner_id: user.id }).select().single();
-    if (error || !newOrg) { toast.error(error?.message ?? "Failed to create organization."); return; }
-
-    const { error: memberError } = await supabase.from("org_members").insert({ organization_id: newOrg.id, user_id: user.id, role: "owner" });
-    if (memberError) { toast.error(memberError.message); return; }
-
-    toast.success("Organization created!");
-    router.push("/dashboard");
-    router.refresh();
-  }
-
   return (
-    <div className="min-h-screen bg-slate-100 flex justify-center items-center p-6">
-      <div className="bg-white rounded-xl shadow-lg p-6 w-full max-w-2xl">
-        <h1 className="text-2xl font-bold">Welcome to CycleFlow 🚴</h1>
-        <p className="text-slate-500 mt-1 mb-6 text-sm">Create your organization.</p>
-
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <input name="name" value={form.name} onChange={handleChange} placeholder="Shop Name" className="w-full border rounded-lg p-2.5 text-sm" />
-          <input name="owner_name" value={form.owner_name} onChange={handleChange} placeholder="Owner Name" className="w-full border rounded-lg p-2.5 text-sm" />
-          <input name="email" value={form.email} onChange={handleChange} placeholder="Business Email" className="w-full border rounded-lg p-2.5 text-sm" />
-          <input name="phone" value={form.phone} onChange={handleChange} placeholder="Phone Number" className="w-full border rounded-lg p-2.5 text-sm" />
-          <input name="gst_number" value={form.gst_number} onChange={handleChange} placeholder="GST Number (Optional)" className="w-full border rounded-lg p-2.5 text-sm" />
-          <input name="address" value={form.address} onChange={handleChange} placeholder="Address" className="w-full border rounded-lg p-2.5 text-sm" />
-          <div className="grid grid-cols-3 gap-2">
-            <input name="city" value={form.city} onChange={handleChange} placeholder="City" className="border rounded-lg p-2.5 text-sm" />
-            <input name="state" value={form.state} onChange={handleChange} placeholder="State" className="border rounded-lg p-2.5 text-sm" />
-            <input name="pincode" value={form.pincode} onChange={handleChange} placeholder="Pincode" className="border rounded-lg p-2.5 text-sm" />
-          </div>
-          <button type="submit" className="w-full bg-slate-900 text-white rounded-lg p-2.5 text-sm font-medium">
-            Create Organization
-          </button>
-        </form>
-      </div>
-    </div>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-slate-500">Loading...</div>}>
+      <OnboardingForm />
+    </Suspense>
   );
 }

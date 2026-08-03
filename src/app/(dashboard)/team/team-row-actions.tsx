@@ -6,9 +6,11 @@ import { Trash2 } from "lucide-react";
 import ConfirmDialog from "@/components/confirm-dialog";
 
 export default function TeamRowActions({
+  organizationId,
   memberId,
   memberName,
 }: {
+  organizationId: string;
   memberId: string;
   memberName: string;
 }) {
@@ -18,7 +20,7 @@ export default function TeamRowActions({
     const res = await fetch("/api/team/remove", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ memberId }),
+      body: JSON.stringify({ organizationId, memberId }),
     });
     const result = await res.json();
     if (!res.ok) { toast.error(result.error ?? "Failed to remove member."); return; }

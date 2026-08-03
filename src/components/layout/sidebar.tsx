@@ -6,17 +6,28 @@ import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
 import { navigation } from "@/constants/navigation";
 import { canAccess } from "@/lib/permissions";
+import OrgSwitcher from "./org-switcher";
+
+interface OrgOption {
+  id: string;
+  name: string;
+  role: string;
+}
 
 export default function Sidebar({
   mobileOpen,
   onClose,
+  orgId,
   orgName,
   role,
+  allOrgs,
 }: {
   mobileOpen: boolean;
   onClose: () => void;
-  orgName: string | null;
+  orgId: string;
+  orgName: string;
   role: string | null;
+  allOrgs: OrgOption[];
 }) {
   const pathname = usePathname();
 
@@ -28,14 +39,14 @@ export default function Sidebar({
 
   const sidebarContent = (
     <>
-      <div className="px-4 py-4 border-b border-sidebar-border flex items-center justify-between">
-        <div className="min-w-0">
+      <div className="px-4 py-4 border-b border-sidebar-border">
+        <div className="flex items-center justify-between mb-2">
           <h1 className="text-base font-bold text-sidebar-foreground tracking-tight">🚲 CycleFlow</h1>
-          <p className="text-sidebar-foreground/60 text-xs mt-0.5 truncate">{orgName ?? "Loading..."}</p>
+          <button onClick={onClose} className="md:hidden text-sidebar-foreground/60 hover:text-sidebar-foreground">
+            <X size={20} />
+          </button>
         </div>
-        <button onClick={onClose} className="md:hidden text-sidebar-foreground/60 hover:text-sidebar-foreground">
-          <X size={20} />
-        </button>
+        <OrgSwitcher orgId={orgId} orgName={orgName} allOrgs={allOrgs} />
       </div>
 
       <nav className="flex-1 px-2 py-2 overflow-y-auto">

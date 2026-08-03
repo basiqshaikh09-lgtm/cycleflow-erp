@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { createSalesInvoice } from "@/services/sales.service";
 import { validateCoupon } from "@/services/coupon.service";
+import { getMyActiveOrgId } from "@/lib/get-active-org-client";
+import QuickAddCustomer from "@/components/quick-add-customer";
 
 interface Product {
   id: string;
@@ -73,26 +75,25 @@ export default function POSPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(false);
   const [couponLoading, setCouponLoading] = useState(false);
+  const [showQuickAdd, setShowQuickAdd] = useState(false);
 
   useEffect(() => {
     async function loadData() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data: org } = await supabase.from("organizations").select("id").eq("owner_id", user.id).maybeSingle();
-      if (!org) return;
-      setOrgId(org.id);
+      const id = await getMyActiveOrgId(supabase);
+      if (!id) return;
+      setOrgId(id);
 
       const { data: productData } = await supabase
         .from("products")
         .select("id, name, sku, barcode, selling_price, dealer_price, stock")
-        .eq("organization_id", org.id)
+        .eq("organization_id", id)
         .order("name");
       setProducts(productData ?? []);
 
       const { data: customerData } = await supabase
         .from("customers")
         .select("id, name, pricing_tier")
-        .eq("organization_id", org.id)
+        .eq("organization_id", id)
         .order("name");
       setCustomers(customerData ?? []);
     }
@@ -155,6 +156,12 @@ export default function POSPage() {
     if (activeCartId === cartId) setActiveCartId(remaining[0].id);
   }
 
+  function handleCustomerCreated(newCustomer: { id: string; name: string; phone?: string | null }) {
+    setCustomers((prev) => [...prev, { id: newCustomer.id, name: newCustomer.name, pricing_tier: "retail" }]);
+    updateActiveCart({ customerId: newCustomer.id });
+    setShowQuickAdd(false);
+  }
+
   const filteredProducts = searchTerm.trim() === "" ? [] : products.filter((p) =>
     p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     p.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -200,7 +207,12 @@ export default function POSPage() {
     if (activeCart.items.length === 0) { toast.error("Cart is empty."); return; }
 
     if (activeCart.customerId && due > 0) {
-      const { data: customer } = await supabase.from("customers").select("credit_limit, pending_amount").eq("id", activeCart.customerId).single();
+      const { data: customer } = await supabase
+        .from("customers")
+        .select("credit_limit, pending_amount")
+        .eq("id", activeCart.customerId)
+        .single();
+
       if (customer && customer.credit_limit > 0) {
         const projectedPending = (customer.pending_amount ?? 0) + due;
         if (projectedPending > customer.credit_limit) {
@@ -243,9 +255,11 @@ export default function POSPage() {
 
   return (
     <div className="space-y-3">
-      <div>
-        <h1 className="text-xl font-bold text-foreground">Point of Sale</h1>
-        <p className="text-muted-foreground text-xs">Scan or search products to build a sale</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-bold text-foreground">Point of Sale</h1>
+          <p className="text-muted-foreground text-xs">Scan or search products to build a sale</p>
+        </div>
       </div>
 
       <div className="flex gap-1.5 flex-wrap items-center">
@@ -299,29 +313,29 @@ export default function POSPage() {
               <table className="w-full text-xs">
                 <thead className="bg-muted text-left">
                   <tr>
-                    <th className="px-3 py-2 text-foreground font-medium">Product</th>
-                    <th className="px-3 py-2 text-foreground font-medium">Qty</th>
-                    <th className="px-3 py-2 text-foreground font-medium">Price</th>
-                    <th className="px-3 py-2 text-foreground font-medium">Total</th>
-                    <th className="px-3 py-2"></th>
+                    <th className="p-3">Product</th>
+                    <th className="p-3">Qty</th>
+                    <th className="p-3">Price</th>
+                    <th className="p-3">Total</th>
+                    <th className="p-3"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {activeCart.items.map((item) => (
                     <tr key={item.product_id} className="border-t border-border">
-                      <td className="px-3 py-1.5 font-medium text-foreground">
+                      <td className="p-3 font-medium text-foreground">
                         {item.name}
                         <div className="text-[10px] text-muted-foreground">{item.sku}</div>
                       </td>
-                      <td className="px-3 py-1.5">
+                      <td className="p-3">
                         <input type="number" min="1" value={item.quantity} onChange={(e) => updateItemQuantity(item.product_id, Math.max(1, Number(e.target.value)))} className="w-14 border border-border bg-background rounded p-1 text-xs" />
                         {item.quantity > item.stock && <div className="text-[10px] text-red-600">exceeds stock ({item.stock})</div>}
                       </td>
-                      <td className="px-3 py-1.5">
+                      <td className="p-3">
                         <input type="number" step="0.01" value={item.unit_price} onChange={(e) => updateItemPrice(item.product_id, Number(e.target.value))} className="w-20 border border-border bg-background rounded p-1 text-xs" />
                       </td>
-                      <td className="px-3 py-1.5 text-foreground">₹{(item.quantity * item.unit_price).toFixed(2)}</td>
-                      <td className="px-3 py-1.5">
+                      <td className="p-3 text-foreground">₹{(item.quantity * item.unit_price).toFixed(2)}</td>
+                      <td className="p-3">
                         <button onClick={() => removeItem(item.product_id)} className="text-red-600 text-[10px]">Remove</button>
                       </td>
                     </tr>
@@ -336,16 +350,32 @@ export default function POSPage() {
           <div className="bg-card border border-border rounded-lg p-3 space-y-2.5">
             <div>
               <label className="text-xs font-medium block mb-1 text-foreground">Customer</label>
-              <select value={activeCart.customerId} onChange={(e) => updateActiveCart({ customerId: e.target.value })} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs">
+              <select value={activeCart.customerId} onChange={(e) => updateActiveCart({ customerId: e.target.value })} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs mb-1.5">
                 <option value="">Walk-in Customer</option>
-                {customers.map((c) => <option key={c.id} value={c.id}>{c.name} {c.pricing_tier === "dealer" ? "(Dealer)" : ""}</option>)}
+                {customers.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name} {c.pricing_tier === "dealer" ? "(Dealer)" : ""}</option>
+                ))}
               </select>
+              {orgId && (
+                showQuickAdd ? (
+                  <QuickAddCustomer organizationId={orgId} onCreated={handleCustomerCreated} />
+                ) : (
+                  <button type="button" onClick={() => setShowQuickAdd(true)} className="w-full flex items-center justify-center gap-1.5 border border-dashed border-border rounded-md p-2 text-xs text-muted-foreground hover:text-foreground hover:border-foreground">
+                    + New customer
+                  </button>
+                )
+              )}
             </div>
 
             <div>
               <label className="text-xs font-medium block mb-1 text-foreground">Coupon Code</label>
-              <div className="flex gap-1.5">
-                <input value={activeCart.couponCode} onChange={(e) => updateActiveCart({ couponCode: e.target.value, couponDiscount: 0 })} placeholder="Enter code" className="flex-1 border border-border bg-background text-foreground rounded-md p-2 text-xs uppercase" />
+              <div className="flex gap-2">
+                <input
+                  value={activeCart.couponCode}
+                  onChange={(e) => updateActiveCart({ couponCode: e.target.value, couponDiscount: 0 })}
+                  placeholder="Enter code"
+                  className="flex-1 border border-border bg-background text-foreground rounded-md p-2 text-xs uppercase"
+                />
                 <button type="button" onClick={handleApplyCoupon} disabled={couponLoading} className="border border-border rounded-md px-2.5 py-1 text-xs font-medium text-foreground">
                   {couponLoading ? "..." : "Apply"}
                 </button>
@@ -388,11 +418,11 @@ export default function POSPage() {
             <div className="flex justify-between"><span className="text-muted-foreground">Discount</span><span className="text-foreground">-₹{activeCart.discount.toFixed(2)}</span></div>
             {activeCart.couponDiscount > 0 && <div className="flex justify-between"><span className="text-muted-foreground">Coupon</span><span className="text-foreground">-₹{activeCart.couponDiscount.toFixed(2)}</span></div>}
             <div className="flex justify-between"><span className="text-muted-foreground">Tax</span><span className="text-foreground">+₹{tax.toFixed(2)}</span></div>
-            <div className="flex justify-between font-semibold text-sm border-t border-border pt-1.5 mt-1.5 text-foreground"><span>Total</span><span>₹{total.toFixed(2)}</span></div>
+            <div className="flex justify-between font-semibold text-base border-t border-border pt-2 mt-2 text-foreground"><span>Total</span><span>₹{total.toFixed(2)}</span></div>
             <div className="flex justify-between text-red-600 font-medium"><span>Due</span><span>₹{due.toFixed(2)}</span></div>
           </div>
 
-          <button onClick={handleCompleteSale} disabled={loading} className="w-full bg-brand text-brand-foreground rounded-lg p-3 font-semibold text-sm">
+          <button onClick={handleCompleteSale} disabled={loading} className="w-full bg-brand text-brand-foreground rounded-lg p-4 font-semibold text-lg">
             {loading ? "Processing..." : "Complete Sale"}
           </button>
         </div>

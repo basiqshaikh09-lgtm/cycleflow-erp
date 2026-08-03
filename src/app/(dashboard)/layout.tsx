@@ -1,9 +1,16 @@
+import { getCurrentOrg } from "@/lib/get-current-org";
 import DashboardShell from "@/components/layout/dashboard-shell";
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <DashboardShell>{children}</DashboardShell>;
+  const { org, role, allOrgs } = await getCurrentOrg();
+
+  return (
+    <DashboardShell orgId={org.id} orgName={org.name} role={role} allOrgs={allOrgs}>
+      {children}
+    </DashboardShell>
+  );
 }

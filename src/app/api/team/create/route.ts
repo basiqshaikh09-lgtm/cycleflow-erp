@@ -13,45 +13,38 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
-  // Confirm the caller is an owner/admin of their org
-  const { data: callerMembership } = await supabase
-    .from("org_members")
-    .select("organization_id, role")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const body = await request.json();
+  const { organizationId, email, password, fullName, role } = body;
 
-  if (
-    !callerMembership ||
-    !["owner", "admin"].includes(callerMembership.role)
-  ) {
-    return NextResponse.json({ error: "Not authorized" }, { status: 403 });
+  if (!organizationId || !email || !password || !fullName || !role) {
+    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
 
-  const body = await request.json();
-  const { email, password, fullName, role } = body;
+  const { data: callerMembership } = await supabase
+    .from("org_members")
+    .select("role")
+    .eq("user_id", user.id)
+    .eq("organization_id", organizationId)
+    .maybeSingle();
 
-  if (!email || !password || !fullName || !role) {
-    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+  if (!callerMembership || !["owner", "admin"].includes(callerMembership.role)) {
+    return NextResponse.json({ error: "Not authorized" }, { status: 403 });
   }
 
   const admin = createAdminClient();
 
-  const { data: newUser, error: createError } =
-    await admin.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-    });
+  const { data: newUser, error: createError } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+  });
 
   if (createError || !newUser.user) {
-    return NextResponse.json(
-      { error: createError?.message ?? "Failed to create user" },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: createError?.message ?? "Failed to create user" }, { status: 400 });
   }
 
   const { error: memberError } = await admin.from("org_members").insert({
-    organization_id: callerMembership.organization_id,
+    organization_id: organizationId,
     user_id: newUser.user.id,
     role,
     full_name: fullName,

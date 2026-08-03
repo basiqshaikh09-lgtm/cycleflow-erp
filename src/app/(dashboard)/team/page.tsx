@@ -14,7 +14,7 @@ export default async function TeamPage() {
     .order("created_at");
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div>
         <h1 className="text-xl font-bold text-foreground">Team</h1>
         <p className="text-muted-foreground text-xs">Manage who has access to {org.name}</p>
@@ -26,7 +26,7 @@ export default async function TeamPage() {
         </div>
       ) : (
         <>
-          <AddMemberForm />
+          <AddMemberForm organizationId={org.id} />
 
           <div className="rounded-lg border border-border bg-card">
             <div className="overflow-x-auto">
@@ -47,7 +47,7 @@ export default async function TeamPage() {
                       <td className="px-3 py-1.5 capitalize whitespace-nowrap text-foreground">{m.role}</td>
                       <td className="px-3 py-1.5">
                         {m.role !== "owner" && (
-                          <TeamRowActions memberId={m.id} memberName={m.full_name ?? m.email ?? "this member"} />
+                          <TeamRowActions organizationId={org.id} memberId={m.id} memberName={m.full_name ?? m.email ?? "this member"} />
                         )}
                       </td>
                     </tr>
