@@ -1,21 +1,15 @@
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
 import { canAccess } from "@/lib/permissions";
-import CustomerRowActions from "./customer-row-actions";
+import CustomersTable from "./customers-table";
 
 const PAGE_SIZE = 20;
-
-const TIER_COLORS: Record<string, string> = {
-  silver: "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200",
-  gold: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300",
-  platinum: "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300",
-  diamond: "bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300",
-};
+const SORTABLE_COLUMNS = ["name", "loyalty_points", "pending_amount"];
 
 export default async function CustomersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; sort?: string; dir?: string }>;
 }) {
   const { supabase, org, role } = await getCurrentOrg();
 
@@ -28,11 +22,14 @@ export default async function CustomersPage({
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
 
+  const sortColumn = SORTABLE_COLUMNS.includes(params.sort ?? "") ? params.sort! : "created_at";
+  const sortAscending = params.dir === "asc";
+
   const { data: customers, count } = await supabase
     .from("customers")
     .select("*", { count: "exact" })
     .eq("organization_id", org.id)
-    .order("created_at", { ascending: false })
+    .order(sortColumn, { ascending: sortAscending })
     .range(from, to);
 
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
@@ -55,50 +52,12 @@ export default async function CustomersPage({
         </div>
       </div>
 
-      <div className="rounded-lg border border-border bg-card">
-        {!customers || customers.length === 0 ? (
-          <p className="text-muted-foreground p-6 text-xs">No customers yet. Click "Add Customer" to create your first one.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead className="bg-muted text-left">
-                <tr>
-                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Name</th>
-                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Phone</th>
-                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Tier</th>
-                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Points</th>
-                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Pending</th>
-                  <th className="px-3 py-2"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {customers.map((c) => (
-                  <tr key={c.id} className="border-t border-border hover:bg-muted/50">
-                    <td className="px-3 py-1.5 font-medium whitespace-nowrap text-foreground">{c.name}</td>
-                    <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{c.phone ?? "—"}</td>
-                    <td className="px-3 py-1.5 whitespace-nowrap">
-                      <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium capitalize ${TIER_COLORS[c.membership_tier ?? "silver"]}`}>
-                        {c.membership_tier ?? "silver"}
-                      </span>
-                    </td>
-                    <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{c.loyalty_points}</td>
-                    <td className="px-3 py-1.5 whitespace-nowrap">
-                      {c.pending_amount > 0 ? (
-                        <span className="text-red-600 font-medium">₹{c.pending_amount}</span>
-                      ) : (
-                        <span className="text-foreground">₹0</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-1.5">
-                      <CustomerRowActions customerId={c.id} customerName={c.name} canDelete={isAdmin} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <CustomersTable
+        customers={customers ?? []}
+        isAdmin={isAdmin}
+        currentSort={sortColumn}
+        currentDir={sortAscending ? "asc" : "desc"}
+      />
 
       {totalPages > 1 && (
         <div className="flex justify-center gap-2">

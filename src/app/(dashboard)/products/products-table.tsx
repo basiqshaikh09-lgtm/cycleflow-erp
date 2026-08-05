@@ -66,7 +66,8 @@ export default function ProductsTable({
       toast.error(error.message);
     } else {
       toast.success("Price updated.");
-      products.find((p) => p.id === productId)!.selling_price = newPrice;
+      const p = products.find((p) => p.id === productId);
+      if (p) p.selling_price = newPrice;
     }
     setEditingPriceId(null);
   }
@@ -82,15 +83,15 @@ export default function ProductsTable({
   return (
     <div className="rounded-lg border border-border bg-card">
       <div className="px-3 py-1.5 border-b border-border flex justify-end relative">
-        <button onClick={() => setShowColumnMenu((v) => !v)} className="text-xs border border-border rounded-md px-2.5 py-1 text-foreground">
+        <button onClick={() => setShowColumnMenu((v) => !v)} className="hidden sm:block text-xs border border-border rounded-md px-2.5 py-1 text-foreground">
           Columns
         </button>
         {showColumnMenu && (
           <>
             <div className="fixed inset-0 z-10" onClick={() => setShowColumnMenu(false)} />
-            <div className="absolute right-3 top-9 bg-popover border border-border rounded-lg shadow-lg p-2.5 z-20 w-44">
+            <div className="absolute right-3 top-9 bg-popover border border-border rounded-xl shadow-lg p-3 z-20 w-48">
               {ALL_COLUMNS.map((col) => (
-                <label key={col.key} className="flex items-center gap-2 text-xs py-1 text-foreground">
+                <label key={col.key} className="flex items-center gap-2 text-sm py-1 text-foreground">
                   <input
                     type="checkbox"
                     checked={visibleColumns[col.key]}
@@ -104,42 +105,43 @@ export default function ProductsTable({
         )}
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-xs">
+      {/* Desktop table */}
+      <div className="hidden sm:block overflow-x-auto">
+        <table className="w-full text-sm">
           <thead className="bg-muted text-left">
             <tr>
-              <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">
+              <th className="p-4 whitespace-nowrap text-foreground">
                 <Link href={sortLink("name")}>Name{sortIndicator("name")}</Link>
               </th>
               {visibleColumns.sku && (
-                <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">
+                <th className="p-4 whitespace-nowrap text-foreground">
                   <Link href={sortLink("sku")}>SKU{sortIndicator("sku")}</Link>
                 </th>
               )}
-              {visibleColumns.category && <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Category</th>}
-              {visibleColumns.purchase_price && <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Cost</th>}
+              {visibleColumns.category && <th className="p-4 whitespace-nowrap text-foreground">Category</th>}
+              {visibleColumns.purchase_price && <th className="p-4 whitespace-nowrap text-foreground">Purchase Price</th>}
               {visibleColumns.selling_price && (
-                <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">
-                  <Link href={sortLink("selling_price")}>Price{sortIndicator("selling_price")}</Link>
+                <th className="p-4 whitespace-nowrap text-foreground">
+                  <Link href={sortLink("selling_price")}>Selling Price{sortIndicator("selling_price")}</Link>
                 </th>
               )}
               {visibleColumns.stock && (
-                <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">
+                <th className="p-4 whitespace-nowrap text-foreground">
                   <Link href={sortLink("stock")}>Stock{sortIndicator("stock")}</Link>
                 </th>
               )}
-              <th className="px-3 py-2"></th>
+              <th className="p-4"></th>
             </tr>
           </thead>
           <tbody>
             {products.map((p) => (
-              <tr key={p.id} className="border-t border-border hover:bg-muted/50">
-                <td className="px-3 py-1.5 font-medium whitespace-nowrap text-foreground">{p.name}</td>
-                {visibleColumns.sku && <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{p.sku}</td>}
-                {visibleColumns.category && <td className="px-3 py-1.5 capitalize whitespace-nowrap text-muted-foreground">{p.category}</td>}
-                {visibleColumns.purchase_price && <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">₹{p.purchase_price}</td>}
+              <tr key={p.id} className="border-t border-border">
+                <td className="p-4 font-medium whitespace-nowrap text-foreground">{p.name}</td>
+                {visibleColumns.sku && <td className="p-4 whitespace-nowrap text-foreground">{p.sku}</td>}
+                {visibleColumns.category && <td className="p-4 capitalize whitespace-nowrap text-foreground">{p.category}</td>}
+                {visibleColumns.purchase_price && <td className="p-4 whitespace-nowrap text-foreground">₹{p.purchase_price}</td>}
                 {visibleColumns.selling_price && (
-                  <td className="px-3 py-1.5 whitespace-nowrap text-foreground">
+                  <td className="p-4 whitespace-nowrap">
                     {editingPriceId === p.id ? (
                       <input
                         autoFocus
@@ -149,14 +151,11 @@ export default function ProductsTable({
                         onChange={(e) => setEditValue(e.target.value)}
                         onBlur={() => savePrice(p.id)}
                         onKeyDown={(e) => e.key === "Enter" && savePrice(p.id)}
-                        className="w-20 border border-border rounded px-1 py-0.5 text-xs"
+                        className="w-24 border border-border rounded p-1"
                       />
                     ) : (
                       <span
-                        onClick={() => {
-                          setEditingPriceId(p.id);
-                          setEditValue(String(p.selling_price));
-                        }}
+                        onClick={() => { setEditingPriceId(p.id); setEditValue(String(p.selling_price)); }}
                         className="cursor-pointer hover:bg-muted rounded px-1"
                         title="Click to edit"
                       >
@@ -166,17 +165,38 @@ export default function ProductsTable({
                   </td>
                 )}
                 {visibleColumns.stock && (
-                  <td className="px-3 py-1.5 whitespace-nowrap">
+                  <td className="p-4 whitespace-nowrap">
                     <span className={p.stock <= p.min_stock ? "text-red-600 font-medium" : "text-foreground"}>{p.stock}</span>
                   </td>
                 )}
-                <td className="px-3 py-1.5">
+                <td className="p-4">
                   <ProductRowActions productId={p.id} productName={p.name} canDelete={isAdmin} />
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+      </div>
+
+      {/* Mobile card view */}
+      <div className="sm:hidden divide-y divide-border">
+        {products.map((p) => (
+          <div key={p.id} className="p-3 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="font-medium text-sm text-foreground">{p.name}</span>
+              <span className={p.stock <= p.min_stock ? "text-red-600 font-medium text-xs" : "text-xs text-muted-foreground"}>
+                {p.stock} in stock
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>{p.sku} • <span className="capitalize">{p.category}</span></span>
+              <span className="text-foreground font-medium">₹{p.selling_price}</span>
+            </div>
+            <div className="flex items-center justify-end">
+              <ProductRowActions productId={p.id} productName={p.name} canDelete={isAdmin} />
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

@@ -34,6 +34,7 @@ export default async function InventoryPage() {
 
       <div>
         <h2 className="text-lg font-semibold mb-3 text-foreground">Warehouses</h2>
+        <p className="text-xs text-muted-foreground mb-2">Click a warehouse name to see what's stocked there.</p>
         <div className="rounded-lg border border-border bg-card">
           {!warehouses || warehouses.length === 0 ? (
             <p className="text-muted-foreground p-6 text-xs">No warehouses yet — one will be created automatically the first time you add stock.</p>
@@ -51,16 +52,13 @@ export default async function InventoryPage() {
                 <tbody>
                   {warehouses.map((w) => (
                     <tr key={w.id} className="border-t border-border hover:bg-muted/50">
-                      <td className="px-3 py-1.5 font-medium whitespace-nowrap text-foreground">{w.name}</td>
+                      <td className="px-3 py-1.5 font-medium whitespace-nowrap">
+                        <Link href={`/inventory/warehouses/${w.id}`} className="text-brand">{w.name}</Link>
+                      </td>
                       <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{w.address ?? "—"}</td>
                       <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{w.is_default ? "Yes" : "No"}</td>
                       <td className="px-3 py-1.5">
-                        <WarehouseRowActions
-                          warehouseId={w.id}
-                          warehouseName={w.name}
-                          isDefault={w.is_default}
-                          canDelete={isAdmin}
-                        />
+                        <WarehouseRowActions warehouseId={w.id} warehouseName={w.name} isDefault={w.is_default} canDelete={isAdmin} />
                       </td>
                     </tr>
                   ))}
