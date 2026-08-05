@@ -1,14 +1,9 @@
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
-import { canAccess } from "@/lib/permissions";
 import ReportsCharts from "./reports-charts";
 
 export default async function ReportsPage() {
-  const { supabase, org, role } = await getCurrentOrg();
-
-  if (!canAccess(role, "Reports")) {
-    return <div className="bg-card border border-border rounded-lg p-6"><p className="text-muted-foreground text-xs">You don't have access to Reports.</p></div>;
-  }
+  const { supabase, org } = await getCurrentOrg();
 
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
@@ -22,8 +17,10 @@ export default async function ReportsPage() {
 
   const { data: invoiceItems } = await supabase
     .from("sales_invoice_items")
-    .select("quantity, total, products(name)")
-    .eq("products.organization_id", org.id);
+    .select("quantity, total, products(name), sales_invoices!inner(organization_id, type, created_at)")
+    .eq("sales_invoices.organization_id", org.id)
+    .eq("sales_invoices.type", "invoice")
+    .gte("sales_invoices.created_at", thirtyDaysAgo.toISOString());
 
   const salesByDay: Record<string, number> = {};
   for (const inv of invoices ?? []) {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
 import { canAccess } from "@/lib/permissions";
+import SalesTable from "./sales-table";
 
 const PAGE_SIZE = 20;
 
@@ -51,50 +52,7 @@ export default async function SalesPage({
         </div>
       </div>
 
-      <div className="rounded-lg border border-border bg-card">
-        {!invoices || invoices.length === 0 ? (
-          <p className="text-muted-foreground p-6 text-xs">No sales yet. Click "New Sale" to create your first invoice.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead className="bg-muted text-left">
-                <tr>
-                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Invoice #</th>
-                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Customer</th>
-                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Date</th>
-                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Total</th>
-                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Paid</th>
-                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Due</th>
-                  <th className="px-3 py-2"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {invoices.map((inv: any) => (
-                  <tr key={inv.id} className="border-t border-border hover:bg-muted/50">
-                    <td className="px-3 py-1.5 font-medium whitespace-nowrap text-foreground">{inv.invoice_number}</td>
-                    <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{inv.customers?.name ?? "Walk-in"}</td>
-                    <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{new Date(inv.created_at).toLocaleDateString()}</td>
-                    <td className="px-3 py-1.5 whitespace-nowrap text-foreground">₹{inv.total}</td>
-                    <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">₹{inv.amount_paid}</td>
-                    <td className="px-3 py-1.5 whitespace-nowrap">
-                      {inv.amount_due > 0 ? (
-                        <span className="text-red-600 font-medium">₹{inv.amount_due}</span>
-                      ) : (
-                        <span className="text-foreground">₹0</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-1.5">
-                      <Link href={`/sales/${inv.id}/return`} className="text-brand text-xs font-medium whitespace-nowrap">
-                        Return
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <SalesTable invoices={invoices ?? []} />
 
       {totalPages > 1 && (
         <div className="flex justify-center gap-2">

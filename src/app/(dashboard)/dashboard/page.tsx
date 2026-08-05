@@ -7,6 +7,9 @@ export default async function DashboardPage() {
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
 
+  const thirtyDaysAgo = new Date();
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
   const [
     { data: todaysInvoices },
     { data: allInvoices },
@@ -22,7 +25,12 @@ export default async function DashboardPage() {
     supabase.from("repair_tickets").select("id, problem, status, customers(name)").eq("organization_id", org.id).not("status", "in", "(delivered,cancelled)").order("created_at", { ascending: false }).limit(5),
     supabase.from("customers").select("id, pending_amount").eq("organization_id", org.id),
     supabase.from("suppliers").select("id, outstanding_amount").eq("organization_id", org.id),
-    supabase.from("sales_invoice_items").select("product_id, quantity, products(name)").eq("products.organization_id", org.id),
+    supabase
+      .from("sales_invoice_items")
+      .select("product_id, quantity, products(name), sales_invoices!inner(organization_id, type, created_at)")
+      .eq("sales_invoices.organization_id", org.id)
+      .eq("sales_invoices.type", "invoice")
+      .gte("sales_invoices.created_at", thirtyDaysAgo.toISOString()),
   ]);
 
   const todaysSales = (todaysInvoices ?? []).reduce((sum, inv) => sum + Number(inv.total), 0);
@@ -55,11 +63,11 @@ export default async function DashboardPage() {
     { label: "Suppliers", value: suppliers?.length ?? 0 },
     { label: "Customer Dues", value: `₹${outstandingFromCustomers.toFixed(2)}` },
     { label: "Supplier Dues", value: `₹${outstandingToSuppliers.toFixed(2)}` },
-    { label: "Top Selling Product", value: topProduct ? `${topProduct.name} (${topProduct.qty})` : "—" },
+    { label: "Top Product (30d)", value: topProduct ? `${topProduct.name} (${topProduct.qty})` : "—" },
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div>
         <h1 className="text-xl font-bold text-foreground">Dashboard</h1>
         <p className="text-muted-foreground text-xs mt-0.5">Welcome back to {org.name}</p>
@@ -85,7 +93,7 @@ export default async function DashboardPage() {
           ) : (
             <div className="divide-y divide-border">
               {allInvoices.map((inv) => (
-                <div key={inv.id} className="px-3 py-2 flex justify-between text-xs text-foreground">
+                <div key={inv.id} className="p-4 flex justify-between text-xs text-foreground">
                   <span>{new Date(inv.created_at).toLocaleDateString()}</span>
                   <span className="font-medium">₹{inv.total}</span>
                 </div>
@@ -104,7 +112,7 @@ export default async function DashboardPage() {
           ) : (
             <div className="divide-y divide-border">
               {activeRepairs.map((r: any) => (
-                <div key={r.id} className="px-3 py-2 flex justify-between text-xs gap-2 text-foreground">
+                <div key={r.id} className="p-4 flex justify-between text-xs gap-2 text-foreground">
                   <span className="truncate">{r.customers?.name} — {r.problem}</span>
                   <span className="capitalize text-muted-foreground whitespace-nowrap">{r.status.replace(/_/g, " ")}</span>
                 </div>
@@ -123,7 +131,7 @@ export default async function DashboardPage() {
         ) : (
           <div className="divide-y divide-border">
             {lowStockItems.slice(0, 5).map((p) => (
-              <div key={p.id} className="px-3 py-2 flex justify-between text-xs text-foreground">
+              <div key={p.id} className="p-4 flex justify-between text-xs text-foreground">
                 <span>{p.name}</span>
                 <span className="text-red-600 font-medium">{p.stock} left (min {p.min_stock})</span>
               </div>

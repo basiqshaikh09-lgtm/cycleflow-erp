@@ -8,6 +8,7 @@ import { createSalesInvoice } from "@/services/sales.service";
 import { validateCoupon } from "@/services/coupon.service";
 import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 import QuickAddCustomer from "@/components/quick-add-customer";
+import { getPOSCache, setPOSCache, invalidatePOSCache } from "@/lib/pos-cache";
 
 interface Product {
   id: string;
@@ -83,19 +84,28 @@ export default function POSPage() {
       if (!id) return;
       setOrgId(id);
 
+      const cached = getPOSCache(id);
+      if (cached) {
+        setProducts(cached.products);
+        setCustomers(cached.customers);
+        return;
+      }
+
       const { data: productData } = await supabase
         .from("products")
         .select("id, name, sku, barcode, selling_price, dealer_price, stock")
         .eq("organization_id", id)
         .order("name");
-      setProducts(productData ?? []);
 
       const { data: customerData } = await supabase
         .from("customers")
         .select("id, name, pricing_tier")
         .eq("organization_id", id)
         .order("name");
+
+      setProducts(productData ?? []);
       setCustomers(customerData ?? []);
+      setPOSCache(id, productData ?? [], customerData ?? []);
     }
     loadData();
   }, []);
@@ -160,6 +170,7 @@ export default function POSPage() {
     setCustomers((prev) => [...prev, { id: newCustomer.id, name: newCustomer.name, pricing_tier: "retail" }]);
     updateActiveCart({ customerId: newCustomer.id });
     setShowQuickAdd(false);
+    invalidatePOSCache();
   }
 
   const filteredProducts = searchTerm.trim() === "" ? [] : products.filter((p) =>
@@ -234,6 +245,8 @@ export default function POSPage() {
         amountPaid: activeCart.amountPaid,
       });
 
+      invalidatePOSCache();
+
       if (carts.length === 1) {
         const freshCart = createEmptyCart(1);
         setCarts([freshCart]);
@@ -282,8 +295,8 @@ export default function POSPage() {
         </button>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
-        <div className="col-span-2 space-y-3">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <div className="lg:col-span-2 space-y-3">
           <div className="bg-card border border-border rounded-lg p-3">
             <input
               ref={searchInputRef}
