@@ -3,14 +3,15 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 
 export default function SettingsPage() {
   const supabase = createClient();
-  const [orgId, setOrgId] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [lastBackup, setLastBackup] = useState<string | null>(null);
+  const [activeOrgId, setActiveOrgId] = useState<string | null>(null);
 
   const [form, setForm] = useState({
     name: "", owner_name: "", email: "", phone: "", gst_number: "",
@@ -20,27 +21,37 @@ export default function SettingsPage() {
   useEffect(() => {
     async function loadOrg() {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) { setLoading(false); return; }
+
+      const orgId = await getMyActiveOrgId(supabase);
+      if (!orgId) { setLoading(false); return; }
+      setActiveOrgId(orgId);
 
       const { data: membership } = await supabase
         .from("org_members")
-        .select("role, organizations(*)")
+        .select("role")
         .eq("user_id", user.id)
+        .eq("organization_id", orgId)
         .maybeSingle();
 
       if (membership) {
         setIsAdmin(membership.role === "owner" || membership.role === "admin");
-        const org = membership.organizations as any;
-        if (org) {
-          setOrgId(org.id);
-          setLastBackup(org.last_backup_at ?? null);
-          setForm({
-            name: org.name ?? "", owner_name: org.owner_name ?? "", email: org.email ?? "",
-            phone: org.phone ?? "", gst_number: org.gst_number ?? "", address: org.address ?? "",
-            city: org.city ?? "", state: org.state ?? "", pincode: org.pincode ?? "",
-            currency: org.currency ?? "INR", timezone: org.timezone ?? "Asia/Kolkata",
-          });
-        }
+      }
+
+      const { data: org } = await supabase
+        .from("organizations")
+        .select("*")
+        .eq("id", orgId)
+        .maybeSingle();
+
+      if (org) {
+        setLastBackup(org.last_backup_at ?? null);
+        setForm({
+          name: org.name ?? "", owner_name: org.owner_name ?? "", email: org.email ?? "",
+          phone: org.phone ?? "", gst_number: org.gst_number ?? "", address: org.address ?? "",
+          city: org.city ?? "", state: org.state ?? "", pincode: org.pincode ?? "",
+          currency: org.currency ?? "INR", timezone: org.timezone ?? "Asia/Kolkata",
+        });
       }
       setLoading(false);
     }
@@ -53,9 +64,9 @@ export default function SettingsPage() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!orgId) return;
+    if (!activeOrgId) return;
     setSaving(true);
-    await supabase.from("organizations").update(form).eq("id", orgId);
+    await supabase.from("organizations").update(form).eq("id", activeOrgId);
     setSaving(false);
   }
 
