@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password"];
 const ALWAYS_ACCESSIBLE = ["/reset-password"];
+const NO_ORG_REQUIRED = ["/admin"];
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -35,6 +36,7 @@ export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const isPublicPath = PUBLIC_PATHS.some((p) => path.startsWith(p));
   const isAlwaysAccessible = ALWAYS_ACCESSIBLE.some((p) => path.startsWith(p));
+  const isNoOrgRequired = NO_ORG_REQUIRED.some((p) => path.startsWith(p));
 
   if (isAlwaysAccessible) {
     return supabaseResponse;
@@ -52,7 +54,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (user && path !== "/onboarding" && !isPublicPath) {
+  if (user && path !== "/onboarding" && !isPublicPath && !isNoOrgRequired) {
     const { data: memberships } = await supabase
       .from("org_members")
       .select("organization_id")
