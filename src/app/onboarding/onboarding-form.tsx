@@ -15,6 +15,8 @@ export default function OnboardingForm() {
     name: "", owner_name: "", email: "", phone: "", gst_number: "",
     address: "", city: "", state: "", pincode: "", currency: "INR", timezone: "Asia/Kolkata",
   });
+  const [submitting, setSubmitting] = useState(false);
+  const [statusText, setStatusText] = useState("");
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -37,39 +39,77 @@ export default function OnboardingForm() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
 
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { toast.error("Please login first."); return; }
+    try {
+      setStatusText("Checking your account...");
 
-    if (!isAddingNew) {
-      const { data: existingMemberships } = await supabase
-        .from("org_members")
-        .select("organization_id")
-        .eq("user_id", user.id)
-        .limit(1);
-
-      if (existingMemberships && existingMemberships.length > 0) {
-        router.push("/dashboard");
-        router.refresh();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        toast.error("Please login first.");
+        setSubmitting(false);
         return;
       }
+
+      if (!isAddingNew) {
+        const { data: existingMemberships } = await supabase
+          .from("org_members")
+          .select("organization_id")
+          .eq("user_id", user.id)
+          .limit(1);
+
+        if (existingMemberships && existingMemberships.length > 0) {
+          router.push("/dashboard");
+          router.refresh();
+          return;
+        }
+      }
+
+      setStatusText("Creating your shop...");
+
+      const { data: newOrgId, error } = await supabase.rpc("create_organization_with_owner", {
+        p_name: form.name,
+        p_owner_name: form.owner_name,
+        p_email: form.email,
+        p_phone: form.phone,
+        p_gst_number: form.gst_number || null,
+        p_address: form.address,
+        p_city: form.city,
+        p_state: form.state,
+        p_pincode: form.pincode,
+        p_currency: form.currency,
+        p_timezone: form.timezone,
+      });
+
+      if (error || !newOrgId) {
+        toast.error(error?.message ?? "Failed to create organization. Please try again.");
+        setSubmitting(false);
+        setStatusText("");
+        return;
+      }
+
+      if (isAddingNew) {
+        setStatusText("Switching to your new shop...");
+        const switchRes = await fetch("/api/org/switch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ organizationId: newOrgId }),
+        });
+
+        if (!switchRes.ok) {
+          toast.error("Shop created — use the shop switcher in the sidebar to open it.");
+        }
+      }
+
+      toast.success(isAddingNew ? "New shop created!" : "Organization created!");
+      router.push(isAddingNew ? "/dashboard" : "/getting-started");
+      router.refresh();
+    } catch (err: any) {
+      toast.error(err?.message ?? "Something went wrong. Please try again.");
+      setSubmitting(false);
+      setStatusText("");
     }
-
-    const { data: newOrg, error } = await supabase.from("organizations").insert({ ...form, owner_id: user.id }).select().single();
-    if (error || !newOrg) { toast.error(error?.message ?? "Failed to create organization."); return; }
-
-    const { error: memberError } = await supabase.from("org_members").insert({ organization_id: newOrg.id, user_id: user.id, role: "owner" });
-    if (memberError) { toast.error(memberError.message); return; }
-
-    await fetch("/api/org/switch", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ organizationId: newOrg.id }),
-    });
-
-    toast.success(isAddingNew ? "New shop created!" : "Organization created!");
-    router.push(isAddingNew ? "/dashboard" : "/getting-started");
-    router.refresh();
   }
 
   return (
@@ -81,21 +121,24 @@ export default function OnboardingForm() {
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-3">
-          <input name="name" value={form.name} onChange={handleChange} onKeyDown={focusNextField} placeholder="Shop Name" className="w-full border rounded-lg p-2.5 text-sm" />
-          <input name="owner_name" value={form.owner_name} onChange={handleChange} onKeyDown={focusNextField} placeholder="Owner Name" className="w-full border rounded-lg p-2.5 text-sm" />
-          <input name="email" value={form.email} onChange={handleChange} onKeyDown={focusNextField} placeholder="Business Email" className="w-full border rounded-lg p-2.5 text-sm" />
-          <input name="phone" value={form.phone} onChange={handleChange} onKeyDown={focusNextField} placeholder="Phone Number" className="w-full border rounded-lg p-2.5 text-sm" />
-          <input name="gst_number" value={form.gst_number} onChange={handleChange} onKeyDown={focusNextField} placeholder="GST Number (Optional)" className="w-full border rounded-lg p-2.5 text-sm" />
-          <input name="address" value={form.address} onChange={handleChange} onKeyDown={focusNextField} placeholder="Address" className="w-full border rounded-lg p-2.5 text-sm" />
+          <input name="name" value={form.name} onChange={handleChange} onKeyDown={focusNextField} placeholder="Shop Name" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm disabled:bg-slate-50" />
+          <input name="owner_name" value={form.owner_name} onChange={handleChange} onKeyDown={focusNextField} placeholder="Owner Name" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm disabled:bg-slate-50" />
+          <input name="email" value={form.email} onChange={handleChange} onKeyDown={focusNextField} placeholder="Business Email" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm disabled:bg-slate-50" />
+          <input name="phone" value={form.phone} onChange={handleChange} onKeyDown={focusNextField} placeholder="Phone Number" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm disabled:bg-slate-50" />
+          <input name="gst_number" value={form.gst_number} onChange={handleChange} onKeyDown={focusNextField} placeholder="GST Number (Optional)" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm disabled:bg-slate-50" />
+          <input name="address" value={form.address} onChange={handleChange} onKeyDown={focusNextField} placeholder="Address" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm disabled:bg-slate-50" />
           <div className="grid grid-cols-3 gap-2">
-            <input name="city" value={form.city} onChange={handleChange} onKeyDown={focusNextField} placeholder="City" className="border rounded-lg p-2.5 text-sm" />
-            <input name="state" value={form.state} onChange={handleChange} onKeyDown={focusNextField} placeholder="State" className="border rounded-lg p-2.5 text-sm" />
-            <input name="pincode" value={form.pincode} onChange={handleChange} onKeyDown={focusNextField} placeholder="Pincode" className="border rounded-lg p-2.5 text-sm" />
+            <input name="city" value={form.city} onChange={handleChange} onKeyDown={focusNextField} placeholder="City" disabled={submitting} className="border rounded-lg p-2.5 text-sm disabled:bg-slate-50" />
+            <input name="state" value={form.state} onChange={handleChange} onKeyDown={focusNextField} placeholder="State" disabled={submitting} className="border rounded-lg p-2.5 text-sm disabled:bg-slate-50" />
+            <input name="pincode" value={form.pincode} onChange={handleChange} onKeyDown={focusNextField} placeholder="Pincode" disabled={submitting} className="border rounded-lg p-2.5 text-sm disabled:bg-slate-50" />
           </div>
-          <button type="submit" className="w-full bg-slate-900 text-white rounded-lg p-2.5 text-sm font-medium">
-            {isAddingNew ? "Create Shop" : "Create Organization"}
+          <button type="submit" disabled={submitting} className="w-full bg-slate-900 text-white rounded-lg p-2.5 text-sm font-medium disabled:opacity-70 flex items-center justify-center gap-2">
+            {submitting && (
+              <span className="inline-block w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+            )}
+            {submitting ? statusText : (isAddingNew ? "Create Shop" : "Create Organization")}
           </button>
-          {isAddingNew && (
+          {isAddingNew && !submitting && (
             <button type="button" onClick={() => router.push("/dashboard")} className="w-full text-center text-xs text-slate-500 hover:text-slate-900">
               Cancel
             </button>
