@@ -1,13 +1,13 @@
 import Link from "next/link";
 
 const STEPS = [
-  { title: "1. Add your products", body: "Include SKU, prices, and opening stock — this becomes your live inventory.", href: "/products/add", cta: "Add a Product" },
-  { title: "2. Add a customer (optional)", body: "Or just use \"Walk-in Customer\" at checkout for one-off sales.", href: "/customers/add", cta: "Add a Customer" },
-  { title: "3. Make your first sale", body: "Search or scan a product, pick a customer, choose payment method, complete the sale.", href: "/sales/pos", cta: "Open POS" },
-  { title: "4. Check your Dashboard", body: "Your first sale should show up in Today's Sales and Recent Orders.", href: "/dashboard", cta: "View Dashboard" },
-  { title: "5. Try a repair ticket", body: "If you handle bicycle servicing, track a job from intake to delivery.", href: "/repairs/add", cta: "New Repair Ticket" },
-  { title: "6. Explore Reports", body: "Profit & Loss, GST Summary, and more — all calculated live from your data.", href: "/reports", cta: "View Reports" },
-  { title: "7. Something broken or confusing?", body: "Use the message icon in the bottom-left corner of any page to send feedback directly.", href: null, cta: null },
+  { title: "1. Add your products", body: "Include SKU, prices, and opening stock — this becomes your live inventory.", href: "/products/add", cta: "Add a Product", hard: false },
+  { title: "2. Add a customer (optional)", body: "Or just use \"Walk-in Customer\" at checkout for one-off sales.", href: "/customers/add", cta: "Add a Customer", hard: false },
+  { title: "3. Make your first sale", body: "Search or scan a product, pick a customer, choose payment method, complete the sale.", href: "/sales/pos", cta: "Open POS", hard: false },
+  { title: "4. Check your Dashboard", body: "Your first sale should show up in Today's Sales and Recent Orders.", href: "/dashboard", cta: "View Dashboard", hard: true },
+  { title: "5. Try a repair ticket", body: "If you handle bicycle servicing, track a job from intake to delivery.", href: "/repairs/add", cta: "New Repair Ticket", hard: false },
+  { title: "6. Explore Reports", body: "Profit & Loss, GST Summary, and more — all calculated live from your data.", href: "/reports", cta: "View Reports", hard: false },
+  { title: "7. Something broken or confusing?", body: "Use the message icon in the bottom-left corner of any page to send feedback directly — it comes straight to us.", href: null, cta: null, hard: false },
 ];
 
 export default function GettingStartedPage() {
@@ -18,9 +18,11 @@ export default function GettingStartedPage() {
           <h1 className="text-xl font-bold text-foreground">Getting Started with CycleFlow</h1>
           <p className="text-muted-foreground text-xs">A quick walkthrough for your first day</p>
         </div>
-        <Link href="/dashboard" className="text-xs text-muted-foreground hover:text-foreground whitespace-nowrap underline">
+        {/* Plain <a> here on purpose — guarantees a fresh server check every time,
+            no chance of a stale cached navigation result. */}
+        <a href="/dashboard" className="text-xs text-muted-foreground hover:text-foreground whitespace-nowrap underline">
           Skip to Dashboard
-        </Link>
+        </a>
       </div>
 
       <div className="space-y-2.5">
@@ -31,17 +33,24 @@ export default function GettingStartedPage() {
               <p className="text-xs text-muted-foreground">{step.body}</p>
             </div>
             {step.href && (
-              <Link href={step.href} className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap">
-                {step.cta}
-              </Link>
+              step.hard ? (
+                <a href={step.href} className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap">
+                  {step.cta}
+                </a>
+              ) : (
+                <Link href={step.href} prefetch={false} className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap">
+                  {step.cta}
+                </Link>
+              )
             )}
           </div>
         ))}
       </div>
 
-      <Link href="/dashboard" className="block text-center bg-brand text-brand-foreground rounded-lg p-2.5 text-sm font-medium">
+      {/* Plain <a>, not next/link — same reasoning as "Skip to Dashboard" above */}
+      <a href="/dashboard" className="block text-center bg-brand text-brand-foreground rounded-lg p-2.5 text-sm font-medium">
         Go to Dashboard
-      </Link>
+      </a>
     </div>
   );
 }
