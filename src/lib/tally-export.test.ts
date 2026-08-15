@@ -10,7 +10,6 @@ describe("generateTallySalesXML", () => {
     expect(xml).toContain("<ENVELOPE>");
     expect(xml).toContain("INV-1");
   });
-
   it("escapes special characters in party names", () => {
     const xml = generateTallySalesXML("Test Shop", [
       { invoiceNumber: "INV-2", date: "20260815", partyName: "R&D Cycles", amount: 500 },
