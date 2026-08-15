@@ -1,5 +1,5 @@
 "use client";
-
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -47,8 +47,8 @@ export default function RepairActions({
       setPartProductId(""); setPartQuantity(1); setPartCost(0);
       toast.success("Part added.");
       router.refresh();
-    } catch (err: any) {
-      toast.error(err.message ?? "Failed to add part.");
+   } catch (err: any) {
+      toast.error(getFriendlyErrorMessage(err));
     } finally {
       setPartLoading(false);
     }

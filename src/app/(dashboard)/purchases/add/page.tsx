@@ -74,8 +74,8 @@ export default function NewPurchasePage() {
       toast.success("Purchase recorded.");
       router.push("/purchases");
       router.refresh();
-    } catch (err: any) {
-      toast.error(err.message ?? "Failed to record purchase.");
+   } catch (err: any) {
+      toast.error(getFriendlyErrorMessage(err));
     } finally {
       setLoading(false);
     }

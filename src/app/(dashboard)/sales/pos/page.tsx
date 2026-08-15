@@ -1,5 +1,5 @@
 "use client";
-
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -261,7 +261,7 @@ export default function POSPage() {
       toast.success("Sale completed.");
       router.push(`/receipt/${invoice.id}`);
     } catch (err: any) {
-      toast.error(err.message ?? "Failed to complete sale.");
+      toast.error(getFriendlyErrorMessage(err));
     } finally {
       setLoading(false);
     }

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Trash2, Tag, Pencil } from "lucide-react";
 import ConfirmDialog from "@/components/confirm-dialog";
 import { deleteProduct } from "@/services/product.service";
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 
 export default function ProductRowActions({
   productId,
@@ -20,7 +21,7 @@ export default function ProductRowActions({
 
   async function handleDelete() {
     const { error } = await deleteProduct(productId);
-    if (error) { toast.error(error.message); return; }
+    if (error) { toast.error(getFriendlyErrorMessage(error)); return; }
     toast.success(`${productName} deleted.`);
     router.refresh();
   }

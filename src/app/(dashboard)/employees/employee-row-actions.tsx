@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Trash2, Pencil } from "lucide-react";
 import ConfirmDialog from "@/components/confirm-dialog";
 import { deleteEmployee } from "@/services/employee.service";
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 
 export default function EmployeeRowActions({
   employeeId,
@@ -20,7 +21,7 @@ export default function EmployeeRowActions({
 
   async function handleDelete() {
     const { error } = await deleteEmployee(employeeId);
-    if (error) { toast.error(error.message); return; }
+    if (error) { toast.error(getFriendlyErrorMessage(error)); return; }
     toast.success(`${employeeName} removed.`);
     router.refresh();
   }

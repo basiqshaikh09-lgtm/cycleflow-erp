@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Trash2, Pencil } from "lucide-react";
 import ConfirmDialog from "@/components/confirm-dialog";
 import { deleteCustomer } from "@/services/customer.service";
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 
 export default function CustomerRowActions({
   customerId,
@@ -20,7 +21,7 @@ export default function CustomerRowActions({
 
   async function handleDelete() {
     const { error } = await deleteCustomer(customerId);
-    if (error) { toast.error(error.message); return; }
+    if (error) { toast.error(getFriendlyErrorMessage(error)); return; }
     toast.success(`${customerName} deleted.`);
     router.refresh();
   }

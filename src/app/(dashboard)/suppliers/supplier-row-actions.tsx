@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Trash2, Pencil } from "lucide-react";
 import ConfirmDialog from "@/components/confirm-dialog";
 import { deleteSupplier } from "@/services/supplier.service";
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 
 export default function SupplierRowActions({
   supplierId,
@@ -20,7 +21,7 @@ export default function SupplierRowActions({
 
   async function handleDelete() {
     const { error } = await deleteSupplier(supplierId);
-    if (error) { toast.error(error.message); return; }
+    if (error) { toast.error(getFriendlyErrorMessage(error)); return; }
     toast.success(`${supplierName} deleted.`);
     router.refresh();
   }
