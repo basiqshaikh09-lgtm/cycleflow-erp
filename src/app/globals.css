@@ -85,7 +85,6 @@
   --sidebar-border: oklch(0.28 0.04 258);
   --sidebar-ring: oklch(0.708 0 0);
 
-  /* Navy brand accent */
   --brand: oklch(0.35 0.12 258);
   --brand-hover: oklch(0.28 0.13 258);
   --brand-foreground: oklch(0.985 0 0);
@@ -138,5 +137,9 @@
   }
   html {
     @apply font-sans;
+  }
+  *:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
   }
 }

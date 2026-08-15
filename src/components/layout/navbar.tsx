@@ -39,16 +39,18 @@ export default function Navbar({
   return (
     <header className="h-12 bg-card border-b border-border px-4 md:px-6 flex items-center justify-between gap-4">
       <div className="flex items-center gap-3 min-w-0">
-        <button onClick={onMenuClick} className="md:hidden text-muted-foreground hover:text-foreground flex-shrink-0">
+        <button onClick={onMenuClick} aria-label="Open menu" className="md:hidden text-muted-foreground hover:text-foreground flex-shrink-0">
           <Menu size={20} />
         </button>
         <h2 className="font-semibold text-sm truncate hidden sm:block text-foreground">{orgName ?? "CycleFlow ERP"}</h2>
       </div>
 
-      <form onSubmit={handleSearchSubmit} className="flex-1 max-w-sm hidden md:block">
+      <form onSubmit={handleSearchSubmit} className="flex-1 max-w-sm hidden md:block" role="search">
         <div className="relative">
           <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <label htmlFor="global-search" className="sr-only">Search</label>
           <input
+            id="global-search"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search..."
@@ -62,7 +64,7 @@ export default function Navbar({
         <NotificationsBell organizationId={orgId} />
 
         <div className="relative">
-          <button onClick={() => setMenuOpen((v) => !v)} className="flex items-center gap-2 text-muted-foreground hover:text-foreground">
+          <button onClick={() => setMenuOpen((v) => !v)} aria-label="Account menu" className="flex items-center gap-2 text-muted-foreground hover:text-foreground">
             <div className="bg-brand text-brand-foreground rounded-full p-1.5">
               <User size={14} />
             </div>

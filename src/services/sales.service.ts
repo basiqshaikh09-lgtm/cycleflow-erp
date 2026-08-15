@@ -18,6 +18,7 @@ export interface CreateSaleInput {
   notes?: string;
   type?: "invoice" | "quotation" | "sales_order";
   validUntil?: string;
+  idempotencyKey?: string;
 }
 
 export async function createSalesInvoice(
@@ -26,8 +27,6 @@ export async function createSalesInvoice(
 ) {
   const type = input.type ?? "invoice";
 
-  // Quotations and Sales Orders don't touch stock/accounting — keep the
-  // simple non-atomic path for those, since nothing risky happens.
   if (type !== "invoice") {
     const subtotal = input.items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
     const afterDiscount = subtotal - input.discount;
@@ -69,7 +68,6 @@ export async function createSalesInvoice(
     return invoice;
   }
 
-  // Real invoices go through the atomic Postgres function — all or nothing.
   const { data: invoiceId, error } = await supabase.rpc("complete_sale", {
     p_organization_id: input.organizationId,
     p_customer_id: input.customerId ?? null,
@@ -78,6 +76,7 @@ export async function createSalesInvoice(
     p_tax_percent: input.taxPercent,
     p_payment_method: input.paymentMethod,
     p_amount_paid: input.amountPaid,
+    p_idempotency_key: input.idempotencyKey ?? null,
   });
 
   if (error) throw error;
@@ -88,8 +87,6 @@ export async function createSalesInvoice(
     .eq("id", invoiceId)
     .single();
 
-  // Accounting posting stays outside the transaction and non-blocking —
-  // if it fails, the sale itself has already correctly and safely succeeded.
   try {
     const costOfGoods = await computeCostOfGoods(supabase, input.items);
     await postSaleEntry(
@@ -146,6 +143,7 @@ export async function convertQuotationToInvoice(
     paymentMethod,
     amountPaid,
     type: "invoice",
+    idempotencyKey: quotationId,
   });
 
   await supabase.from("sales_invoices").update({ converted_to_invoice_id: newInvoice.id }).eq("id", quotationId);

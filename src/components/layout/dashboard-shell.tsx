@@ -5,6 +5,7 @@ import Sidebar from "./sidebar";
 import Navbar from "./navbar";
 import AskCycleFlowWidget from "@/components/ask-cycleflow-widget";
 import FeedbackWidget from "@/components/feedback-widget";
+import OfflineBanner from "@/components/offline-banner";
 
 interface OrgOption {
   id: string;
@@ -29,6 +30,7 @@ export default function DashboardShell({
 
   return (
     <div className="flex">
+      <OfflineBanner />
       <Sidebar
         mobileOpen={mobileOpen}
         onClose={() => setMobileOpen(false)}

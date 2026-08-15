@@ -32,10 +32,15 @@ export default function ConfirmDialog({
       <span onClick={() => setOpen(true)}>{trigger}</span>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-dialog-title"
+        >
           <div className="bg-card border border-border rounded-lg p-5 w-full max-w-sm space-y-3">
             <div>
-              <h3 className="font-semibold text-sm text-foreground">{title}</h3>
+              <h3 id="confirm-dialog-title" className="font-semibold text-sm text-foreground">{title}</h3>
               <p className="text-muted-foreground text-xs mt-1">{description}</p>
             </div>
             <div className="flex justify-end gap-2">

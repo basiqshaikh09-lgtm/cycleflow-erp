@@ -242,7 +242,8 @@ export default function POSPage() {
         discount: totalDiscount,
         taxPercent: activeCart.taxPercent,
         paymentMethod: activeCart.paymentMethod,
-        amountPaid: activeCart.amountPaid,
+       amountPaid: activeCart.amountPaid,
+        idempotencyKey: activeCart.id,
       });
 
       invalidatePOSCache();
