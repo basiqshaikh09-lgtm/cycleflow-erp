@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { createPurchaseInvoice } from "@/services/purchase.service";
 import { getMyActiveOrgId } from "@/lib/get-active-org-client";
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 
 interface Product { id: string; name: string; sku: string; purchase_price: number; stock: number; }
 interface Supplier { id: string; name: string; }
@@ -74,7 +75,7 @@ export default function NewPurchasePage() {
       toast.success("Purchase recorded.");
       router.push("/purchases");
       router.refresh();
-   } catch (err: any) {
+    } catch (err: any) {
       toast.error(getFriendlyErrorMessage(err));
     } finally {
       setLoading(false);
