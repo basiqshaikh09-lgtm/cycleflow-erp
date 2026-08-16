@@ -40,7 +40,14 @@ export async function POST(request: Request) {
   });
 
   if (createError || !newUser.user) {
-    return NextResponse.json({ error: createError?.message ?? "Failed to create user" }, { status: 400 });
+    const message = (createError?.message ?? "").toLowerCase();
+    if (message.includes("already been registered") || message.includes("already registered") || message.includes("already exists")) {
+      return NextResponse.json(
+        { error: "This email already has a CycleFlow account. Adding an existing person to a second shop isn't supported yet — use a different email for this shop." },
+        { status: 409 }
+      );
+    }
+    return NextResponse.json({ error: createError?.message || "Failed to create user" }, { status: 400 });
   }
 
   const { error: memberError } = await admin.from("org_members").insert({

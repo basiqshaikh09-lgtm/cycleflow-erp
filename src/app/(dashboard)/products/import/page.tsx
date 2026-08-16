@@ -6,6 +6,9 @@ import Papa from "papaparse";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { getMyActiveOrgId } from "@/lib/get-active-org-client";
+import { getOrCreateDefaultWarehouse } from "@/services/warehouse.service";
+import { recordStockMovement } from "@/services/stock-ledger.service";
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 
 interface ParsedRow {
   name: string; sku: string; barcode?: string; category: string; brand?: string;
@@ -18,6 +21,7 @@ export default function ImportProductsPage() {
   const [rows, setRows] = useState<ParsedRow[]>([]);
   const [fileName, setFileName] = useState("");
   const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState("");
 
   function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -43,23 +47,67 @@ export default function ImportProductsPage() {
     }
 
     const validRows = rows.filter((r) => r.name && r.sku);
-    if (validRows.length === 0) { toast.error("No valid rows found (name and sku are required)."); setLoading(false); return; }
+    if (validRows.length === 0) {
+      toast.error("No valid rows found (name and sku are required).");
+      setLoading(false);
+      return;
+    }
 
-    const payload = validRows.map((r) => ({
-      organization_id: orgId, name: r.name, sku: r.sku, barcode: r.barcode || null,
-      category: r.category || "accessory", brand: r.brand || null,
-      purchase_price: Number(r.purchase_price) || 0, selling_price: Number(r.selling_price) || 0,
-      mrp: r.mrp ? Number(r.mrp) : null, stock: Number(r.stock) || 0, min_stock: Number(r.min_stock) || 0,
-    }));
+    const seenSkus = new Set<string>();
+    const duplicateSkus = new Set<string>();
+    for (const r of validRows) {
+      if (seenSkus.has(r.sku)) duplicateSkus.add(r.sku);
+      seenSkus.add(r.sku);
+    }
+    if (duplicateSkus.size > 0) {
+      toast.error(`Duplicate SKUs in this file: ${Array.from(duplicateSkus).slice(0, 5).join(", ")}. Fix and re-upload.`);
+      setLoading(false);
+      return;
+    }
 
-    const { error, count } = await supabase.from("products").insert(payload, { count: "exact" });
-    setLoading(false);
+    try {
+      setProgress("Creating products...");
 
-    if (error) { toast.error(error.message); return; }
+      const payload = validRows.map((r) => ({
+        organization_id: orgId, name: r.name, sku: r.sku, barcode: r.barcode || null,
+        category: r.category || "accessory", brand: r.brand || null,
+        purchase_price: Number(r.purchase_price) || 0, selling_price: Number(r.selling_price) || 0,
+        mrp: r.mrp ? Number(r.mrp) : null, stock: 0, min_stock: Number(r.min_stock) || 0,
+      }));
 
-    toast.success(`Imported ${count ?? validRows.length} products.`);
-    router.push("/products");
-    router.refresh();
+      const { data: inserted, error } = await supabase.from("products").insert(payload).select("id, sku");
+      if (error) throw error;
+
+      const rowsWithStock = validRows.filter((r) => Number(r.stock) > 0);
+
+      if (rowsWithStock.length > 0 && inserted) {
+        setProgress(`Recording opening stock for ${rowsWithStock.length} product(s)...`);
+        const warehouse = await getOrCreateDefaultWarehouse(supabase, orgId);
+        const idBySku = new Map(inserted.map((p) => [p.sku, p.id]));
+
+        for (const r of rowsWithStock) {
+          const productId = idBySku.get(r.sku);
+          if (!productId) continue;
+          await recordStockMovement(supabase, {
+            organizationId: orgId,
+            productId,
+            warehouseId: warehouse.id,
+            type: "opening",
+            quantity: Number(r.stock),
+            notes: "Opening stock from CSV import",
+          });
+        }
+      }
+
+      toast.success(`Imported ${inserted?.length ?? validRows.length} products.`);
+      router.push("/products");
+      router.refresh();
+    } catch (err: any) {
+      toast.error(getFriendlyErrorMessage(err));
+    } finally {
+      setLoading(false);
+      setProgress("");
+    }
   }
 
   return (
@@ -96,7 +144,7 @@ export default function ImportProductsPage() {
         )}
 
         <button onClick={handleImport} disabled={loading || rows.length === 0} className="w-full bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">
-          {loading ? "Importing..." : `Import ${rows.length} Products`}
+          {loading ? (progress || "Importing...") : `Import ${rows.length} Products`}
         </button>
       </div>
     </div>
