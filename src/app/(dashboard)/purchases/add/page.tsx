@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { createPurchaseInvoice } from "@/services/purchase.service";
 import { getMyActiveOrgId } from "@/lib/get-active-org-client";
+import { canAccess } from "@/lib/permissions";
 import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 
 interface Product { id: string; name: string; sku: string; purchase_price: number; stock: number; }
@@ -17,6 +18,8 @@ export default function NewPurchasePage() {
   const supabase = createClient();
 
   const [orgId, setOrgId] = useState<string | null>(null);
+  const [checking, setChecking] = useState(true);
+  const [allowed, setAllowed] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [supplierId, setSupplierId] = useState<string>("");
@@ -29,9 +32,21 @@ export default function NewPurchasePage() {
 
   useEffect(() => {
     async function loadData() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { setChecking(false); return; }
+
       const id = await getMyActiveOrgId(supabase);
-      if (!id) return;
+      if (!id) { setChecking(false); return; }
       setOrgId(id);
+
+      const { data: membership } = await supabase
+        .from("org_members")
+        .select("role")
+        .eq("user_id", user.id)
+        .eq("organization_id", id)
+        .maybeSingle();
+      setAllowed(canAccess(membership?.role ?? null, "Purchases"));
+      setChecking(false);
 
       const { data: productData } = await supabase.from("products").select("id, name, sku, purchase_price, stock").eq("organization_id", id).order("name");
       setProducts(productData ?? []);
@@ -80,6 +95,16 @@ export default function NewPurchasePage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (checking) return <p className="text-muted-foreground text-xs">Loading...</p>;
+
+  if (!allowed) {
+    return (
+      <div className="bg-card border border-border rounded-lg p-6">
+        <p className="text-muted-foreground text-xs">You don't have access to record purchases.</p>
+      </div>
+    );
   }
 
   return (

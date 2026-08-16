@@ -8,6 +8,14 @@ export function getFriendlyErrorMessage(error: any): string {
     return "Not enough stock available for this — someone may have just sold the last of it.";
   }
 
+  if (message.includes("org_limit_reached")) {
+    return "You've reached the maximum number of shops for one account. Contact support if you genuinely need more.";
+  }
+
+  if (message.includes("not_authorized")) {
+    return "You don't have permission to do this.";
+  }
+
   switch (code) {
     case "23505":
       return "This already exists — check for a duplicate (e.g. SKU, code, or email already in use).";

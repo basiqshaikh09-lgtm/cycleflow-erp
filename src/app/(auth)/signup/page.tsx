@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Script from "next/script";
 import { toast } from "sonner";
 import { Bike, Eye, EyeOff, TrendingUp, ShieldCheck, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -13,12 +14,21 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+
+  useEffect(() => {
+    (window as any).onTurnstileSuccess = (token: string) => setCaptchaToken(token);
+  }, []);
 
   async function handleSignup(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     if (!agreed) {
       toast.error("Please agree to the Terms & Conditions to continue.");
+      return;
+    }
+    if (!captchaToken) {
+      toast.error("Please complete the verification check below.");
       return;
     }
 
@@ -28,11 +38,17 @@ export default function SignupPage() {
     const email = form.get("email") as string;
     const password = form.get("password") as string;
 
-    const { data, error } = await supabase.auth.signUp({ email, password });
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { captchaToken },
+    });
 
     if (error) {
       toast.error(error.message);
       setLoading(false);
+      (window as any).turnstile?.reset();
+      setCaptchaToken("");
       return;
     }
 
@@ -47,7 +63,8 @@ export default function SignupPage() {
 
   return (
     <div className="min-h-screen flex">
-      {/* Left: brand panel */}
+      <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="afterInteractive" />
+
       <div className="hidden lg:flex lg:w-1/2 bg-slate-900 relative overflow-hidden flex-col justify-between p-12">
         <div className="absolute inset-0 bg-gradient-to-br from-blue-950 via-slate-900 to-slate-950" />
         <div className="relative z-10 flex items-center gap-3">
@@ -84,9 +101,8 @@ export default function SignupPage() {
         <p className="relative z-10 text-slate-500 text-xs">© {new Date().getFullYear()} CycleFlow ERP. Currently in beta.</p>
       </div>
 
-      {/* Right: form */}
       <div className="w-full lg:w-1/2 flex items-center justify-center p-6 bg-white">
-        <div className="w-full max-w-sm space-y-8">
+        <div className="w-full max-w-sm space-y-6">
           <div className="lg:hidden flex items-center gap-2 justify-center mb-4">
             <div className="bg-slate-900 text-white rounded-xl p-2">
               <Bike size={22} />
@@ -150,6 +166,12 @@ export default function SignupPage() {
                 </a>
               </span>
             </label>
+
+            <div
+              className="cf-turnstile"
+              data-sitekey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+              data-callback="onTurnstileSuccess"
+            />
 
             <button
               type="submit"

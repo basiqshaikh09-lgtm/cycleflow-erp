@@ -1,24 +1,30 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+
+const createMemberSchema = z.object({
+  organizationId: z.string().uuid(),
+  email: z.string().email(),
+  password: z.string().min(6),
+  fullName: z.string().min(1).max(200),
+  role: z.enum(["admin", "manager", "staff", "mechanic", "accountant"]),
+});
 
 export async function POST(request: Request) {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
+  const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
-  const body = await request.json();
-  const { organizationId, email, password, fullName, role } = body;
-
-  if (!organizationId || !email || !password || !fullName || !role) {
-    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+  const rawBody = await request.json();
+  const parsed = createMemberSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid request" }, { status: 400 });
   }
+  const { organizationId, email, password, fullName, role } = parsed.data;
 
   const { data: callerMembership } = await supabase
     .from("org_members")

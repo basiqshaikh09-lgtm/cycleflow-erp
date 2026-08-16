@@ -1,23 +1,27 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+
+const removeMemberSchema = z.object({
+  organizationId: z.string().uuid(),
+  memberId: z.string().uuid(),
+});
 
 export async function POST(request: Request) {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
+  const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
-  const { organizationId, memberId } = await request.json();
-
-  if (!organizationId || !memberId) {
-    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+  const rawBody = await request.json();
+  const parsed = removeMemberSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid request" }, { status: 400 });
   }
+  const { organizationId, memberId } = parsed.data;
 
   const { data: callerMembership } = await supabase
     .from("org_members")
@@ -31,6 +35,21 @@ export async function POST(request: Request) {
   }
 
   const admin = createAdminClient();
+
+  const { data: targetMember, error: targetError } = await admin
+    .from("org_members")
+    .select("role")
+    .eq("id", memberId)
+    .eq("organization_id", organizationId)
+    .single();
+
+  if (targetError || !targetMember) {
+    return NextResponse.json({ error: "Member not found" }, { status: 404 });
+  }
+
+  if (targetMember.role === "owner") {
+    return NextResponse.json({ error: "The organization owner cannot be removed." }, { status: 400 });
+  }
 
   const { error } = await admin
     .from("org_members")
