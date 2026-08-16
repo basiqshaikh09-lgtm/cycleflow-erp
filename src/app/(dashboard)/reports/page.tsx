@@ -1,9 +1,14 @@
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
+import { canAccess } from "@/lib/permissions";
 import ReportsCharts from "./reports-charts";
 
 export default async function ReportsPage() {
-  const { supabase, org } = await getCurrentOrg();
+  const { supabase, org, role } = await getCurrentOrg();
+
+  if (!canAccess(role, "Reports")) {
+    return <div className="bg-card border border-border rounded-lg p-6"><p className="text-muted-foreground text-xs">You don't have access to Reports.</p></div>;
+  }
 
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
@@ -51,6 +56,7 @@ export default async function ReportsPage() {
           <Link href="/reports/health-score" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Health Score</Link>
           <Link href="/reports/gst" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">GST</Link>
           <Link href="/reports/tally-export" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Tally Export</Link>
+          <Link href="/reports/accounting-issues" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Sync Issues</Link>
         </div>
       </div>
 

@@ -97,8 +97,14 @@ export async function createSalesInvoice(
       Number(invoice!.amount_paid),
       costOfGoods
     );
-  } catch (err) {
+  } catch (err: any) {
     console.error("Accounting entry failed for sale:", err);
+    await supabase.from("accounting_failures").insert({
+      organization_id: input.organizationId,
+      reference_type: "sale",
+      reference_id: invoiceId,
+      error_message: err?.message ?? "Unknown accounting error",
+    });
   }
 
   return invoice;
