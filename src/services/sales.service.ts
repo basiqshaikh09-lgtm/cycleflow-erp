@@ -33,7 +33,13 @@ export async function createSalesInvoice(
     const tax = (afterDiscount * input.taxPercent) / 100;
     const total = afterDiscount + tax;
     const prefix = type === "quotation" ? "QUO" : "SO";
-    const invoiceNumber = `${prefix}-${Date.now()}`;
+
+    const { data: invoiceNumber, error: numberError } = await supabase.rpc("next_document_number", {
+      p_organization_id: input.organizationId,
+      p_counter_type: type,
+      p_prefix: prefix,
+    });
+    if (numberError || !invoiceNumber) throw numberError ?? new Error("Failed to generate document number");
 
     const { data: invoice, error } = await supabase
       .from("sales_invoices")
@@ -152,7 +158,11 @@ export async function convertQuotationToInvoice(
     idempotencyKey: quotationId,
   });
 
-  await supabase.from("sales_invoices").update({ converted_to_invoice_id: newInvoice.id }).eq("id", quotationId);
+  const { error: markError } = await supabase.rpc("mark_quotation_converted", {
+    p_quotation_id: quotationId,
+    p_invoice_id: newInvoice.id,
+  });
+  if (markError) throw markError;
 
   return newInvoice;
 }

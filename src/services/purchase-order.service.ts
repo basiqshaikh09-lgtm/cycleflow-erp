@@ -21,7 +21,12 @@ export async function createPurchaseOrder(
 ) {
   const { data: { user } } = await supabase.auth.getUser();
 
-  const poNumber = `PO-${Date.now()}`;
+  const { data: poNumber, error: numberError } = await supabase.rpc("next_document_number", {
+    p_organization_id: input.organizationId,
+    p_counter_type: "purchase_order",
+    p_prefix: "PO",
+  });
+  if (numberError || !poNumber) throw numberError ?? new Error("Failed to generate PO number");
 
   const { data: po, error } = await supabase
     .from("purchase_orders")
@@ -67,12 +72,7 @@ export async function receivePurchaseOrder(
   paymentMethod: string,
   amountPaid: number
 ) {
-  const { data: po, error: poError } = await supabase
-    .from("purchase_orders")
-    .select("*")
-    .eq("id", poId)
-    .single();
-
+  const { data: po, error: poError } = await supabase.from("purchase_orders").select("*").eq("id", poId).single();
   if (poError || !po) throw poError ?? new Error("Purchase order not found");
   if (po.status === "received") throw new Error("This PO has already been received.");
 
@@ -86,11 +86,7 @@ export async function receivePurchaseOrder(
   const invoice = await createPurchaseInvoice(supabase, {
     organizationId: po.organization_id,
     supplierId: po.supplier_id ?? undefined,
-    items: items.map((i) => ({
-      product_id: i.product_id,
-      quantity: i.quantity,
-      unit_cost: Number(i.unit_cost),
-    })),
+    items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity, unit_cost: Number(i.unit_cost) })),
     discount: 0,
     taxPercent: 0,
     paymentMethod,

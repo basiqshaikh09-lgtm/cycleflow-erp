@@ -19,7 +19,7 @@ export default function ReconciliationTable({ rows: initialRows }: { rows: Row[]
 
   async function toggle(id: string, current: boolean) {
     setRows((prev) => prev.map((r) => (r.id === id ? { ...r, reconciled: !current } : r)));
-    const { error } = await supabase.from("journal_entry_lines").update({ reconciled: !current }).eq("id", id);
+const { error } = await supabase.rpc("toggle_reconciled", { p_line_id: id, p_reconciled: !current });
     if (error) {
       toast.error(error.message);
       setRows((prev) => prev.map((r) => (r.id === id ? { ...r, reconciled: current } : r)));
