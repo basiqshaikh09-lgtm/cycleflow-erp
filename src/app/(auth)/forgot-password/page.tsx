@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import Script from "next/script";
 import { toast } from "sonner";
 import { Bike } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -10,9 +11,20 @@ export default function ForgotPasswordPage() {
   const supabase = createClient();
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+
+  useEffect(() => {
+    (window as any).onTurnstileSuccess = (token: string) => setCaptchaToken(token);
+  }, []);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
+    if (!captchaToken) {
+      toast.error("Please complete the verification check below.");
+      return;
+    }
+
     setLoading(true);
 
     const form = new FormData(e.currentTarget);
@@ -20,12 +32,15 @@ export default function ForgotPasswordPage() {
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/reset-password`,
+      captchaToken,
     });
 
     setLoading(false);
 
     if (error) {
       toast.error(error.message);
+      (window as any).turnstile?.reset();
+      setCaptchaToken("");
       return;
     }
 
@@ -35,6 +50,8 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
+      <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="afterInteractive" />
+
       <div className="w-full max-w-sm space-y-6">
         <div className="flex items-center gap-2 justify-center">
           <div className="bg-slate-900 text-white rounded-xl p-2">
@@ -60,6 +77,13 @@ export default function ForgotPasswordPage() {
                 required
                 className="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent"
               />
+
+              <div
+                className="cf-turnstile"
+                data-sitekey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+                data-callback="onTurnstileSuccess"
+              />
+
               <button
                 type="submit"
                 disabled={loading}

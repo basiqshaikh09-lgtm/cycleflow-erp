@@ -11,6 +11,10 @@ export function getFriendlyErrorMessage(error: any): string {
   if (message.includes("org_limit_reached")) {
     return "You've reached the maximum number of shops for one account. Contact support if you genuinely need more.";
   }
+  
+  if (message.includes("invalid_tax_rate")) {
+    return "That tax rate isn't a valid GST percentage.";
+  }
 
   if (message.includes("not_authorized")) {
     return "You don't have permission to do this.";

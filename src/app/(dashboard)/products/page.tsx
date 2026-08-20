@@ -59,6 +59,7 @@ export default async function ProductsPage({
         isAdmin={isAdmin}
         currentSort={sortColumn}
         currentDir={sortAscending ? "asc" : "desc"}
+        organizationId={org.id}
       />
 
       {totalPages > 1 && (

@@ -30,11 +30,13 @@ export default function ProductsTable({
   isAdmin,
   currentSort,
   currentDir,
+  organizationId,
 }: {
   products: Product[];
   isAdmin: boolean;
   currentSort: string;
   currentDir: string;
+  organizationId: string;
 }) {
   const supabase = createClient();
   const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>(
@@ -61,14 +63,27 @@ export default function ProductsTable({
       setEditingPriceId(null);
       return;
     }
+
+    const product = products.find((p) => p.id === productId);
+    const oldPrice = product?.selling_price ?? 0;
+
     const { error } = await supabase.from("products").update({ selling_price: newPrice }).eq("id", productId);
+
     if (error) {
       toast.error(error.message);
-    } else {
-      toast.success("Price updated.");
-      const p = products.find((p) => p.id === productId);
-      if (p) p.selling_price = newPrice;
+      setEditingPriceId(null);
+      return;
     }
+
+    await supabase.from("price_change_log").insert({
+      organization_id: organizationId,
+      product_id: productId,
+      old_price: oldPrice,
+      new_price: newPrice,
+    });
+
+    toast.success("Price updated.");
+    if (product) product.selling_price = newPrice;
     setEditingPriceId(null);
   }
 
@@ -105,7 +120,6 @@ export default function ProductsTable({
         )}
       </div>
 
-      {/* Desktop table */}
       <div className="hidden sm:block overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted text-left">
@@ -178,7 +192,6 @@ export default function ProductsTable({
         </table>
       </div>
 
-      {/* Mobile card view */}
       <div className="sm:hidden divide-y divide-border">
         {products.map((p) => (
           <div key={p.id} className="p-3 space-y-1.5">
