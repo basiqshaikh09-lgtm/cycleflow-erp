@@ -84,7 +84,7 @@ export default function ResetPasswordForm() {
   }
 
   const Shell = ({ children }: { children: React.ReactNode }) => (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-6 text-slate-900">
       <div className="w-full max-w-sm space-y-6">
         <div className="flex items-center gap-2 justify-center">
           <div className="bg-slate-900 text-white rounded-xl p-2"><Bike size={22} /></div>
