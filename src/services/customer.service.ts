@@ -6,6 +6,7 @@ export interface CustomerInput {
   email?: string;
   phone?: string;
   address?: string;
+  state?: string;
   gst?: string;
   credit_limit?: number;
   pricing_tier?: string;

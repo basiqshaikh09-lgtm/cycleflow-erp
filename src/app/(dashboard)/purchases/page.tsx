@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
 import { canAccess } from "@/lib/permissions";
@@ -57,6 +56,7 @@ export default async function PurchasesPage({
                   <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Total</th>
                   <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Paid</th>
                   <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Due</th>
+                  <th className="px-3 py-2"></th>
                 </tr>
               </thead>
               <tbody>
@@ -69,6 +69,11 @@ export default async function PurchasesPage({
                     <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">₹{inv.amount_paid}</td>
                     <td className="px-3 py-1.5 whitespace-nowrap">
                       {inv.amount_due > 0 ? <span className="text-red-600 font-medium">₹{inv.amount_due}</span> : <span className="text-foreground">₹0</span>}
+                    </td>
+                    <td className="px-3 py-1.5">
+                      {inv.amount_due > 0 && (
+                        <Link href={`/purchases/${inv.id}/payment`} className="text-brand text-xs font-medium">Pay</Link>
+                      )}
                     </td>
                   </tr>
                 ))}

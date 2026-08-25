@@ -14,7 +14,7 @@ export default async function ReceiptPage({
 
   const { data: invoice } = await supabase
     .from("sales_invoices")
-    .select("*, customers(name, phone, email, address, gst), organizations(name, address, phone, gst_number)")
+    .select("*, customers(name, phone, email, address, gst, state), organizations(name, address, phone, gst_number, state)")
     .eq("id", id)
     .single();
 
@@ -30,16 +30,22 @@ export default async function ReceiptPage({
   const lines = items ?? [];
   const subtotal = Number(invoice.subtotal);
   const totalTax = Number(invoice.tax);
+  const isInterState = invoice.is_inter_state === true;
+  const effectiveTaxRate = subtotal - Number(invoice.discount) > 0
+    ? (totalTax / (subtotal - Number(invoice.discount))) * 100
+    : 0;
 
   const enrichedLines = lines.map((item: any) => {
     const lineTotal = Number(item.total);
     const lineTaxShare = subtotal > 0 ? (lineTotal / subtotal) * totalTax : 0;
-    return { ...item, cgst: lineTaxShare / 2, sgst: lineTaxShare / 2 };
+    return isInterState
+      ? { ...item, igst: lineTaxShare }
+      : { ...item, cgst: lineTaxShare / 2, sgst: lineTaxShare / 2 };
   });
 
   return (
-    <div className="min-h-screen bg-slate-100 py-8 print:bg-white print:py-0">
-      <div className="max-w-3xl mx-auto">
+    <div className="min-h-screen bg-slate-100 py-4 sm:py-8 print:bg-white print:py-0">
+      <div className="max-w-3xl mx-auto px-2 sm:px-0">
         <div className="mb-4 print:hidden flex gap-2 justify-center">
           <PrintButton />
           <WhatsAppShareButton
@@ -49,19 +55,19 @@ export default async function ReceiptPage({
           />
         </div>
 
-        <div className="bg-white border-2 border-black print:border p-6 text-sm">
+        <div className="bg-white border-2 border-black print:border p-3 sm:p-6 text-xs sm:text-sm">
           <div className="text-center border-b-2 border-black pb-3 mb-3">
-            <h1 className="text-lg font-bold uppercase">TAX INVOICE</h1>
+            <h1 className="text-base sm:text-lg font-bold uppercase">TAX INVOICE</h1>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 border-b border-black pb-3 mb-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 border-b border-black pb-3 mb-3">
             <div>
               <p className="font-bold">{invoice.organizations?.name}</p>
               <p>{invoice.organizations?.address}</p>
               <p>Ph: {invoice.organizations?.phone}</p>
               {invoice.organizations?.gst_number && <p>GSTIN: {invoice.organizations.gst_number}</p>}
             </div>
-            <div className="text-right">
+            <div className="sm:text-right">
               <p>Invoice No: <span className="font-semibold">{invoice.invoice_number}</span></p>
               <p>Date: {new Date(invoice.created_at).toLocaleDateString()}</p>
               <p>Payment Mode: <span className="capitalize">{invoice.payment_method}</span></p>
@@ -74,64 +80,83 @@ export default async function ReceiptPage({
             {invoice.customers?.address && <p>{invoice.customers.address}</p>}
             {invoice.customers?.phone && <p>Ph: {invoice.customers.phone}</p>}
             {invoice.customers?.gst && <p>GSTIN: {invoice.customers.gst}</p>}
+            {invoice.place_of_supply && (
+              <p className="mt-1"><span className="font-semibold">Place of Supply:</span> {invoice.place_of_supply}</p>
+            )}
           </div>
 
-          <table className="w-full border-collapse mb-3">
-            <thead>
-              <tr className="border-2 border-black">
-                <th className="border border-black p-1">S.No</th>
-                <th className="border border-black p-1 text-left">Particulars</th>
-                <th className="border border-black p-1">HSN</th>
-                <th className="border border-black p-1">Qty</th>
-                <th className="border border-black p-1">Rate</th>
-                <th className="border border-black p-1">CGST</th>
-                <th className="border border-black p-1">SGST</th>
-                <th className="border border-black p-1">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {enrichedLines.map((item: any, i: number) => (
-                <tr key={item.id} className="border border-black">
-                  <td className="border border-black p-1 text-center">{i + 1}</td>
-                  <td className="border border-black p-1">
-                    {item.products?.name}
-                    <div className="text-xs text-slate-500">{item.products?.sku}</div>
-                  </td>
-                  <td className="border border-black p-1 text-center">{item.products?.hsn ?? "-"}</td>
-                  <td className="border border-black p-1 text-center">{item.quantity}</td>
-                  <td className="border border-black p-1 text-right">{Number(item.unit_price).toFixed(2)}</td>
-                  <td className="border border-black p-1 text-right">{item.cgst.toFixed(2)}</td>
-                  <td className="border border-black p-1 text-right">{item.sgst.toFixed(2)}</td>
-                  <td className="border border-black p-1 text-right">{Number(item.total).toFixed(2)}</td>
+          <div className="overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0">
+            <table className="w-full border-collapse mb-3 min-w-[500px]">
+              <thead>
+                <tr className="border-2 border-black">
+                  <th className="border border-black p-1">S.No</th>
+                  <th className="border border-black p-1 text-left">Particulars</th>
+                  <th className="border border-black p-1">HSN</th>
+                  <th className="border border-black p-1">Qty</th>
+                  <th className="border border-black p-1">Rate</th>
+                  {isInterState ? (
+                    <th className="border border-black p-1">IGST</th>
+                  ) : (
+                    <>
+                      <th className="border border-black p-1">CGST</th>
+                      <th className="border border-black p-1">SGST</th>
+                    </>
+                  )}
+                  <th className="border border-black p-1">Amount</th>
                 </tr>
-              ))}
-              <tr className="border-2 border-black font-semibold">
-                <td className="border border-black p-1" colSpan={7}>Subtotal</td>
-                <td className="border border-black p-1 text-right">{subtotal.toFixed(2)}</td>
-              </tr>
-              {Number(invoice.discount) > 0 && (
+              </thead>
+              <tbody>
+                {enrichedLines.map((item: any, i: number) => (
+                  <tr key={item.id} className="border border-black">
+                    <td className="border border-black p-1 text-center">{i + 1}</td>
+                    <td className="border border-black p-1">
+                      {item.products?.name}
+                      <div className="text-[10px] sm:text-xs text-slate-500">{item.products?.sku}</div>
+                    </td>
+                    <td className="border border-black p-1 text-center">{item.products?.hsn ?? "-"}</td>
+                    <td className="border border-black p-1 text-center">{item.quantity}</td>
+                    <td className="border border-black p-1 text-right">{Number(item.unit_price).toFixed(2)}</td>
+                    {isInterState ? (
+                      <td className="border border-black p-1 text-right">{item.igst.toFixed(2)}</td>
+                    ) : (
+                      <>
+                        <td className="border border-black p-1 text-right">{item.cgst.toFixed(2)}</td>
+                        <td className="border border-black p-1 text-right">{item.sgst.toFixed(2)}</td>
+                      </>
+                    )}
+                    <td className="border border-black p-1 text-right">{Number(item.total).toFixed(2)}</td>
+                  </tr>
+                ))}
+                <tr className="border-2 border-black font-semibold">
+                  <td className="border border-black p-1" colSpan={isInterState ? 6 : 7}>Subtotal</td>
+                  <td className="border border-black p-1 text-right">{subtotal.toFixed(2)}</td>
+                </tr>
+                {Number(invoice.discount) > 0 && (
+                  <tr className="border border-black">
+                    <td className="border border-black p-1" colSpan={isInterState ? 6 : 7}>Discount</td>
+                    <td className="border border-black p-1 text-right">-{Number(invoice.discount).toFixed(2)}</td>
+                  </tr>
+                )}
                 <tr className="border border-black">
-                  <td className="border border-black p-1" colSpan={7}>Discount</td>
-                  <td className="border border-black p-1 text-right">-{Number(invoice.discount).toFixed(2)}</td>
+                  <td className="border border-black p-1" colSpan={isInterState ? 6 : 7}>
+                    Total Tax ({isInterState ? `IGST ${effectiveTaxRate.toFixed(0)}%` : `CGST ${(effectiveTaxRate / 2).toFixed(1)}% + SGST ${(effectiveTaxRate / 2).toFixed(1)}%`})
+                  </td>
+                  <td className="border border-black p-1 text-right">{totalTax.toFixed(2)}</td>
                 </tr>
-              )}
-              <tr className="border border-black">
-                <td className="border border-black p-1" colSpan={7}>Total Tax (CGST + SGST)</td>
-                <td className="border border-black p-1 text-right">{totalTax.toFixed(2)}</td>
-              </tr>
-              <tr className="border-2 border-black font-bold text-base">
-                <td className="border border-black p-1" colSpan={7}>Grand Total</td>
-                <td className="border border-black p-1 text-right">₹{Number(invoice.total).toFixed(2)}</td>
-              </tr>
-            </tbody>
-          </table>
+                <tr className="border-2 border-black font-bold text-sm sm:text-base">
+                  <td className="border border-black p-1" colSpan={isInterState ? 6 : 7}>Grand Total</td>
+                  <td className="border border-black p-1 text-right">₹{Number(invoice.total).toFixed(2)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
 
           <div className="border border-black p-2 mb-3">
             <p className="font-semibold">Amount in Words:</p>
             <p>{numberToWordsINR(Number(invoice.total))}</p>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 text-sm mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm mb-6">
             <div>
               <p>Amount Paid: ₹{Number(invoice.amount_paid).toFixed(2)}</p>
               {Number(invoice.amount_due) > 0 && (
@@ -141,9 +166,9 @@ export default async function ReceiptPage({
           </div>
 
           <div className="flex justify-between items-end pt-8">
-            <p className="text-xs text-slate-500">This is a computer generated invoice.</p>
+            <p className="text-[10px] sm:text-xs text-slate-500">This is a computer generated invoice.</p>
             <div className="text-center">
-              <p className="border-t border-black pt-1 mt-8 text-sm">Authorized Signatory</p>
+              <p className="border-t border-black pt-1 mt-8 text-xs sm:text-sm">Authorized Signatory</p>
             </div>
           </div>
         </div>

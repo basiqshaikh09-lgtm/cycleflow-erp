@@ -137,8 +137,22 @@ export default function NewPurchasePage() {
 
         <div className="grid grid-cols-2 gap-2">
           <input type="number" step="0.01" value={discount} onChange={(e) => setDiscount(Number(e.target.value))} placeholder="Discount (₹)" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-          <input type="number" step="0.01" value={taxPercent} onChange={(e) => setTaxPercent(Number(e.target.value))} placeholder="Tax (%)" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        </div>
+
+        </div>          <div>
+            <div className="flex gap-1 mb-1.5">
+              {[0, 5, 18, 40].map((rate) => (
+                <button
+                  key={rate}
+                  type="button"
+                  onClick={() => setTaxPercent(rate)}
+                  className={`flex-1 text-xs rounded-md py-1 border ${taxPercent === rate ? "bg-brand text-brand-foreground border-brand" : "border-border text-foreground"}`}
+                >
+                  {rate}%
+                </button>
+              ))}
+            </div>
+            <input type="number" step="0.01" value={taxPercent} onChange={(e) => setTaxPercent(Number(e.target.value))} placeholder="Tax (%)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+          </div>
 
         <div className="grid grid-cols-2 gap-2">
           <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="border border-border bg-background text-foreground rounded-md p-2 text-xs">

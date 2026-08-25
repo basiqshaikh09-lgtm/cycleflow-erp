@@ -52,6 +52,7 @@ export default function AddCustomerPage() {
       email: (form.get("email") as string) || undefined,
       phone: (form.get("phone") as string) || undefined,
       address: (form.get("address") as string) || undefined,
+      state: (form.get("state") as string) || undefined,
       gst: (form.get("gst") as string) || undefined,
       credit_limit: form.get("credit_limit") ? Number(form.get("credit_limit")) : undefined,
       pricing_tier: form.get("pricing_tier") as string,
@@ -92,6 +93,7 @@ export default function AddCustomerPage() {
         <input name="phone" placeholder="Phone Number" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="email" type="email" placeholder="Email (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="address" placeholder="Address (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="state" placeholder="State (important for correct GST — e.g. Karnataka)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="gst" placeholder="GST Number (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="credit_limit" type="number" step="0.01" placeholder="Credit Limit (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
 

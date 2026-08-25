@@ -8,20 +8,25 @@ import { toast } from "sonner";
 import { Bike, Eye, EyeOff, TrendingUp, ShieldCheck, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-export default function AuthPage() {
+export default function SignupPage() {
   const router = useRouter();
   const supabase = createClient();
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
 
   useEffect(() => {
     (window as any).onTurnstileSuccess = (token: string) => setCaptchaToken(token);
   }, []);
 
-  async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSignup(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
+    if (!agreed) {
+      toast.error("Please agree to the Terms & Conditions to continue.");
+      return;
+    }
     if (!captchaToken) {
       toast.error("Please complete the verification check below.");
       return;
@@ -33,23 +38,27 @@ export default function AuthPage() {
     const email = form.get("email") as string;
     const password = form.get("password") as string;
 
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: { captchaToken },
     });
 
-    setLoading(false);
-
     if (error) {
       toast.error(error.message);
+      setLoading(false);
       (window as any).turnstile?.reset();
       setCaptchaToken("");
       return;
     }
 
-    router.push("/dashboard");
-    router.refresh();
+    if (data.user) {
+      await supabase.from("terms_acceptances").insert({ user_id: data.user.id });
+    }
+
+    setLoading(false);
+    toast.success("Account created. Please log in.");
+    router.push("/login");
   }
 
   return (
@@ -67,10 +76,10 @@ export default function AuthPage() {
 
         <div className="relative z-10 space-y-8">
           <h1 className="text-4xl font-bold text-white leading-tight">
-            Run your bicycle<br />business, fully in sync.
+            The first cloud ERP<br />built for bicycle shops.
           </h1>
           <p className="text-slate-400 text-base max-w-md">
-            Billing, inventory, repairs, and accounting — built specifically for bicycle retailers and service centers.
+            Billing, inventory, repairs, and accounting in one place — no more juggling separate tools.
           </p>
 
           <div className="space-y-4 pt-4">
@@ -102,11 +111,11 @@ export default function AuthPage() {
           </div>
 
           <div>
-            <h2 className="text-2xl font-bold text-slate-900">Welcome back</h2>
-            <p className="text-slate-500 text-sm mt-1">Sign in to your workspace</p>
+            <h2 className="text-2xl font-bold text-slate-900">Create your account</h2>
+            <p className="text-slate-500 text-sm mt-1">Start running your shop on CycleFlow</p>
           </div>
 
-          <form onSubmit={handleLogin} className="space-y-4">
+          <form onSubmit={handleSignup} className="space-y-4">
             <div>
               <label className="text-sm font-medium text-slate-700 block mb-1.5">Email</label>
               <input
@@ -119,18 +128,14 @@ export default function AuthPage() {
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-sm font-medium text-slate-700">Password</label>
-                <Link href="/forgot-password" className="text-xs text-slate-500 hover:text-slate-900">
-                  Forgot password?
-                </Link>
-              </div>
+              <label className="text-sm font-medium text-slate-700 block mb-1.5">Password</label>
               <div className="relative">
                 <input
                   name="password"
                   type={showPassword ? "text" : "password"}
-                  placeholder="Enter your password"
+                  placeholder="At least 6 characters"
                   required
+                  minLength={6}
                   className="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent pr-10"
                 />
                 <button
@@ -143,6 +148,25 @@ export default function AuthPage() {
               </div>
             </div>
 
+            <label className="flex items-start gap-2 text-xs text-slate-600">
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+                className="mt-0.5"
+              />
+              <span>
+                I agree to the{" "}
+                <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-slate-900 underline font-medium">
+                  Terms &amp; Conditions
+                </a>{" "}
+                and{" "}
+                <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-slate-900 underline font-medium">
+                  Privacy Notice
+                </a>
+              </span>
+            </label>
+
             <div
               className="cf-turnstile"
               data-sitekey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
@@ -154,14 +178,14 @@ export default function AuthPage() {
               disabled={loading}
               className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-lg py-2.5 text-sm font-medium transition"
             >
-              {loading ? "Signing In..." : "Sign In"}
+              {loading ? "Creating Account..." : "Create Account"}
             </button>
           </form>
 
           <p className="text-center text-sm text-slate-500">
-            Don&apos;t have an account?{" "}
-            <Link href="/signup" className="font-medium text-slate-900 hover:underline">
-              Create one
+            Already have an account?{" "}
+            <Link href="/login" className="font-medium text-slate-900 hover:underline">
+              Sign in
             </Link>
           </p>
         </div>

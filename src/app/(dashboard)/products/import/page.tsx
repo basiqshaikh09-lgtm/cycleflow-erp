@@ -118,7 +118,23 @@ export default function ImportProductsPage() {
       </div>
 
       <div className="bg-card border border-border rounded-lg p-5 space-y-3">
-        <input type="file" accept=".csv" onChange={handleFile} className="block w-full text-xs text-foreground" />
+               <button
+          type="button"
+          onClick={() => {
+            const template = "name,sku,barcode,category,brand,purchase_price,selling_price,mrp,stock,min_stock\nSample Bike,SKU001,,cycle,Hero,8000,10500,11000,5,2";
+            const blob = new Blob([template], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "cycleflow-products-template.csv";
+            link.click();
+            URL.revokeObjectURL(url);
+          }}
+          className="text-xs text-brand underline mb-2 block"
+        >
+          Download a blank CSV template
+        </button>
+         <input type="file" accept=".csv" onChange={handleFile} className="block w-full text-xs text-foreground" />
 
         {fileName && <p className="text-xs text-muted-foreground">{fileName} — {rows.length} rows found</p>}
 

@@ -28,6 +28,10 @@ export async function createSalesInvoice(
   const type = input.type ?? "invoice";
 
   if (type !== "invoice") {
+    if (![0, 5, 18, 40].includes(input.taxPercent)) {
+      throw new Error("That tax rate isn't a valid GST percentage (0%, 5%, 18%, or 40%).");
+    }
+
     const subtotal = input.items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
     const afterDiscount = subtotal - input.discount;
     const tax = (afterDiscount * input.taxPercent) / 100;

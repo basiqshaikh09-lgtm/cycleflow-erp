@@ -40,6 +40,9 @@ export default async function SalesPage({
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <Link href="/sales/dues" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">
+            Dues
+          </Link>
           <Link href="/sales/quotations" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">
             Quotations
           </Link>

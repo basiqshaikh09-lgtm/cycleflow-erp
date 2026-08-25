@@ -129,12 +129,13 @@ export default function POSPage() {
       updateActiveCart({
         items: activeCart.items.map((i) => i.product_id === product.id ? { ...i, quantity: i.quantity + 1 } : i),
       });
-    } else {
+        } else {
       updateActiveCart({
         items: [...activeCart.items, {
           product_id: product.id, name: product.name, sku: product.sku,
           quantity: 1, unit_price: priceForProduct(product), stock: product.stock,
         }],
+        ...(activeCart.items.length === 0 ? { taxPercent: (product as any).gst_rate ?? 18 } : {}),
       });
     }
     setSearchTerm("");
@@ -403,8 +404,20 @@ export default function POSPage() {
                 <label className="text-xs font-medium block mb-1 text-foreground">Discount (₹)</label>
                 <input type="number" step="0.01" value={activeCart.discount} onChange={(e) => updateActiveCart({ discount: Number(e.target.value) })} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
               </div>
-              <div>
+                           <div>
                 <label className="text-xs font-medium block mb-1 text-foreground">Tax (%)</label>
+                <div className="flex gap-1 mb-1.5">
+                  {[0, 5, 18, 40].map((rate) => (
+                    <button
+                      key={rate}
+                      type="button"
+                      onClick={() => updateActiveCart({ taxPercent: rate })}
+                      className={`flex-1 text-xs rounded-md py-1 border ${activeCart.taxPercent === rate ? "bg-brand text-brand-foreground border-brand" : "border-border text-foreground"}`}
+                    >
+                      {rate}%
+                    </button>
+                  ))}
+                </div>
                 <input type="number" step="0.01" value={activeCart.taxPercent} onChange={(e) => updateActiveCart({ taxPercent: Number(e.target.value) })} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
               </div>
             </div>

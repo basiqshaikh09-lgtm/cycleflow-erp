@@ -47,8 +47,11 @@ export default function SalesTable({ invoices }: { invoices: Invoice[] }) {
                 <td className="px-3 py-1.5 whitespace-nowrap">
                   {inv.amount_due > 0 ? <span className="text-red-600 font-medium">₹{inv.amount_due}</span> : <span className="text-foreground">₹0</span>}
                 </td>
-                <td className="px-3 py-1.5">
-                  <Link href={`/sales/${inv.id}/return`} className="text-brand text-xs font-medium whitespace-nowrap">Return</Link>
+                <td className="px-3 py-1.5 flex gap-2 whitespace-nowrap">
+                  {inv.amount_due > 0 && (
+                    <Link href={`/sales/${inv.id}/payment`} className="text-brand text-xs font-medium">Pay</Link>
+                  )}
+                  <Link href={`/sales/${inv.id}/return`} className="text-brand text-xs font-medium">Return</Link>
                 </td>
               </tr>
             ))}
@@ -73,7 +76,12 @@ export default function SalesTable({ invoices }: { invoices: Invoice[] }) {
               ) : (
                 <span className="text-xs text-muted-foreground">Fully paid</span>
               )}
-              <Link href={`/sales/${inv.id}/return`} className="text-brand text-xs font-medium">Return</Link>
+              <div className="flex gap-2">
+                {inv.amount_due > 0 && (
+                  <Link href={`/sales/${inv.id}/payment`} className="text-brand text-xs font-medium">Pay</Link>
+                )}
+                <Link href={`/sales/${inv.id}/return`} className="text-brand text-xs font-medium">Return</Link>
+              </div>
             </div>
           </div>
         ))}

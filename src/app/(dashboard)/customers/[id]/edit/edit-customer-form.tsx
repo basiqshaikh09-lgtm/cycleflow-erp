@@ -23,6 +23,7 @@ export default function EditCustomerForm({ customer }: { customer: any }) {
         phone: (form.get("phone") as string) || null,
         email: (form.get("email") as string) || null,
         address: (form.get("address") as string) || null,
+        state: (form.get("state") as string) || null,
         gst: (form.get("gst") as string) || null,
         credit_limit: form.get("credit_limit") ? Number(form.get("credit_limit")) : 0,
         pricing_tier: form.get("pricing_tier") as string,
@@ -51,6 +52,7 @@ export default function EditCustomerForm({ customer }: { customer: any }) {
         <input name="phone" defaultValue={customer.phone ?? ""} placeholder="Phone Number" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="email" type="email" defaultValue={customer.email ?? ""} placeholder="Email" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="address" defaultValue={customer.address ?? ""} placeholder="Address" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="state" defaultValue={customer.state ?? ""} placeholder="State (important for correct GST)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="gst" defaultValue={customer.gst ?? ""} placeholder="GST Number" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="credit_limit" type="number" step="0.01" defaultValue={customer.credit_limit} placeholder="Credit Limit" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
 

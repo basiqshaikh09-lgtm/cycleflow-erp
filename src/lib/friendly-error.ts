@@ -7,15 +7,18 @@ export function getFriendlyErrorMessage(error: any): string {
   if (message.includes("insufficient_stock")) {
     return "Not enough stock available for this — someone may have just sold the last of it.";
   }
-
   if (message.includes("org_limit_reached")) {
     return "You've reached the maximum number of shops for one account. Contact support if you genuinely need more.";
   }
-  
-  if (message.includes("invalid_tax_rate")) {
-    return "That tax rate isn't a valid GST percentage.";
+  if (message.includes("overpayment")) {
+    return "That amount is more than what's actually due on this invoice.";
   }
-
+  if (message.includes("invalid_amount")) {
+    return "Enter a valid payment amount greater than zero.";
+  }
+  if (message.includes("not_found")) {
+    return "That record couldn't be found — it may have been deleted.";
+  }
   if (message.includes("not_authorized")) {
     return "You don't have permission to do this.";
   }
