@@ -19,6 +19,8 @@ interface Product {
   selling_price: number;
   dealer_price: number | null;
   stock: number;
+  gst_rate: number;
+  price_type: string;
 }
 
 interface Customer {
@@ -92,9 +94,9 @@ export default function POSPage() {
         return;
       }
 
-      const { data: productData } = await supabase
+            const { data: productData } = await supabase
         .from("products")
-        .select("id, name, sku, barcode, selling_price, dealer_price, stock")
+        .select("id, name, sku, barcode, selling_price, dealer_price, stock, gst_rate, price_type")
         .eq("organization_id", id)
         .order("name");
 
@@ -123,19 +125,24 @@ export default function POSPage() {
     return product.selling_price;
   }
 
-  function addProductToCart(product: Product) {
+    function addProductToCart(product: Product) {
+    const price = priceForProduct(product);
+    const taxableUnitPrice = product.price_type === "inclusive" && product.gst_rate
+      ? Math.round((price / (1 + product.gst_rate / 100)) * 100) / 100
+      : price;
+
     const existing = activeCart.items.find((i) => i.product_id === product.id);
     if (existing) {
       updateActiveCart({
         items: activeCart.items.map((i) => i.product_id === product.id ? { ...i, quantity: i.quantity + 1 } : i),
       });
-        } else {
+    } else {
       updateActiveCart({
         items: [...activeCart.items, {
           product_id: product.id, name: product.name, sku: product.sku,
-          quantity: 1, unit_price: priceForProduct(product), stock: product.stock,
+          quantity: 1, unit_price: taxableUnitPrice, stock: product.stock,
         }],
-        ...(activeCart.items.length === 0 ? { taxPercent: (product as any).gst_rate ?? 18 } : {}),
+        ...(activeCart.items.length === 0 ? { taxPercent: product.gst_rate ?? 18 } : {}),
       });
     }
     setSearchTerm("");
@@ -315,7 +322,7 @@ export default function POSPage() {
                 {filteredProducts.map((p) => (
                   <button key={p.id} onClick={() => addProductToCart(p)} className="w-full text-left p-2 hover:bg-muted flex justify-between text-xs">
                     <span className="text-foreground">{p.name} <span className="text-muted-foreground">({p.sku})</span></span>
-                    <span className="text-muted-foreground">₹{priceForProduct(p)} • stock: {p.stock}</span>
+                                       <span className="text-muted-foreground">₹{priceForProduct(p)}{p.price_type === "inclusive" ? " (incl. GST)" : ""} • stock: {p.stock}</span>
                   </button>
                 ))}
               </div>

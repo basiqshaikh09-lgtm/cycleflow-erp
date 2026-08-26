@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Trash2, Tag, Pencil } from "lucide-react";
 import ConfirmDialog from "@/components/confirm-dialog";
+import QuickAddStock from "@/components/quick-add-stock";
 import { deleteProduct } from "@/services/product.service";
 import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 
@@ -12,10 +13,14 @@ export default function ProductRowActions({
   productId,
   productName,
   canDelete,
+  organizationId,
+  onStockAdded,
 }: {
   productId: string;
   productName: string;
   canDelete: boolean;
+  organizationId: string;
+  onStockAdded?: (newStock: number) => void;
 }) {
   const router = useRouter();
 
@@ -28,6 +33,7 @@ export default function ProductRowActions({
 
   return (
     <div className="flex items-center gap-2.5">
+      <QuickAddStock organizationId={organizationId} productId={productId} productName={productName} onAdded={onStockAdded} />
       <Link href={`/products/${productId}/edit`} className="text-muted-foreground hover:text-foreground" title="Edit">
         <Pencil size={14} />
       </Link>

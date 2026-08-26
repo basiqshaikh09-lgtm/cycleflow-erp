@@ -16,6 +16,7 @@ export interface ProductInput {
   stock: number;
   min_stock: number;
   gst_rate?: number;
+  price_type?: string;
 }
 
 export async function createProduct(data: ProductInput) {

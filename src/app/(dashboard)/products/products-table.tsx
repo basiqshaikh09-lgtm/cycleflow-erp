@@ -45,6 +45,7 @@ export default function ProductsTable({
   const [showColumnMenu, setShowColumnMenu] = useState(false);
   const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
+  const [, forceUpdate] = useState(0);
 
   function sortLink(column: string) {
     const nextDir = currentSort === column && currentDir === "asc" ? "desc" : "asc";
@@ -54,6 +55,14 @@ export default function ProductsTable({
   function sortIndicator(column: string) {
     if (currentSort !== column) return "";
     return currentDir === "asc" ? " ▲" : " ▼";
+  }
+
+  function handleStockAdded(productId: string, newStock: number) {
+    const product = products.find((p) => p.id === productId);
+    if (product) {
+      product.stock = newStock;
+      forceUpdate((n) => n + 1);
+    }
   }
 
   async function savePrice(productId: string) {
@@ -184,7 +193,13 @@ export default function ProductsTable({
                   </td>
                 )}
                 <td className="p-4">
-                  <ProductRowActions productId={p.id} productName={p.name} canDelete={isAdmin} />
+                  <ProductRowActions
+                    productId={p.id}
+                    productName={p.name}
+                    canDelete={isAdmin}
+                    organizationId={organizationId}
+                    onStockAdded={(newStock) => handleStockAdded(p.id, newStock)}
+                  />
                 </td>
               </tr>
             ))}
@@ -206,7 +221,13 @@ export default function ProductsTable({
               <span className="text-foreground font-medium">₹{p.selling_price}</span>
             </div>
             <div className="flex items-center justify-end">
-              <ProductRowActions productId={p.id} productName={p.name} canDelete={isAdmin} />
+              <ProductRowActions
+                productId={p.id}
+                productName={p.name}
+                canDelete={isAdmin}
+                organizationId={organizationId}
+                onStockAdded={(newStock) => handleStockAdded(p.id, newStock)}
+              />
             </div>
           </div>
         ))}

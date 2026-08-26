@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 
@@ -31,6 +32,8 @@ export default function EditProductForm({ product }: { product: any }) {
         dealer_price: form.get("dealer_price") ? Number(form.get("dealer_price")) : null,
         mrp: form.get("mrp") ? Number(form.get("mrp")) : null,
         min_stock: Number(form.get("min_stock")) || 0,
+        gst_rate: Number(form.get("gst_rate")) || 18,
+        price_type: (form.get("price_type") as string) || "exclusive",
       })
       .eq("id", product.id);
 
@@ -50,7 +53,9 @@ export default function EditProductForm({ product }: { product: any }) {
     <div className="max-w-xl space-y-4">
       <div>
         <h1 className="text-xl font-bold text-foreground">Edit Product</h1>
-        <p className="text-muted-foreground text-xs">Stock is managed via Inventory adjustments/transfers, not editable here</p>
+        <p className="text-muted-foreground text-xs">
+          Stock is managed via <Link href="/inventory/adjust" className="text-brand underline">Adjust Stock</Link>, transfers, or the "+" quick-add button on the Products list — not editable here.
+        </p>
       </div>
 
       <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-5 space-y-3">
@@ -69,9 +74,28 @@ export default function EditProductForm({ product }: { product: any }) {
         <input name="hsn" defaultValue={product.hsn ?? ""} placeholder="HSN Code (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="bin_location" defaultValue={product.bin_location ?? ""} placeholder="Bin / Rack Location (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
 
+        <select name="gst_rate" defaultValue={product.gst_rate ?? 18} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs">
+          <option value="0">GST 0%</option>
+          <option value="5">GST 5%</option>
+          <option value="18">GST 18%</option>
+          <option value="40">GST 40%</option>
+        </select>
+
         <div className="grid grid-cols-2 gap-2">
           <input name="purchase_price" type="number" step="0.01" defaultValue={product.purchase_price} placeholder="Purchase Price" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
           <input name="selling_price" type="number" step="0.01" defaultValue={product.selling_price} placeholder="Selling Price" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        </div>
+
+        <div>
+          <label className="text-xs font-medium block mb-1 text-foreground">The Selling Price above is:</label>
+          <div className="flex gap-4">
+            <label className="flex items-center gap-1.5 text-xs text-foreground">
+              <input type="radio" name="price_type" value="exclusive" defaultChecked={(product.price_type ?? "exclusive") === "exclusive"} /> Exclusive of GST
+            </label>
+            <label className="flex items-center gap-1.5 text-xs text-foreground">
+              <input type="radio" name="price_type" value="inclusive" defaultChecked={product.price_type === "inclusive"} /> Inclusive of GST
+            </label>
+          </div>
         </div>
 
         <input name="dealer_price" type="number" step="0.01" defaultValue={product.dealer_price ?? ""} placeholder="Dealer Price (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />

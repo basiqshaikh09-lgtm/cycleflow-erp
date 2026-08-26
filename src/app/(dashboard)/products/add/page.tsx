@@ -65,6 +65,8 @@ export default function AddProductPage() {
       mrp: form.get("mrp") ? Number(form.get("mrp")) : undefined,
       stock: 0,
       min_stock: Number(form.get("min_stock")) || 0,
+      gst_rate: Number(form.get("gst_rate")) || 18,
+      price_type: (form.get("price_type") as string) || "exclusive",
     });
 
     if (error || !newProduct) {
@@ -105,7 +107,7 @@ export default function AddProductPage() {
     <div className="max-w-xl space-y-4">
       <div>
         <h1 className="text-xl font-bold text-foreground">Add Product</h1>
-        <p className="text-muted-foreground text-xs">Create a new product for your catalog</p>
+        <p className="text-muted-foreground text-xs">Create a new product for your catalog. You can add stock anytime later from the Products list.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-5 space-y-3">
@@ -124,9 +126,28 @@ export default function AddProductPage() {
         <input name="hsn" placeholder="HSN Code (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="bin_location" placeholder="Bin / Rack Location (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
 
+        <select name="gst_rate" defaultValue="18" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs">
+          <option value="0">GST 0%</option>
+          <option value="5">GST 5%</option>
+          <option value="18">GST 18%</option>
+          <option value="40">GST 40%</option>
+        </select>
+
         <div className="grid grid-cols-2 gap-2">
           <input name="purchase_price" type="number" step="0.01" placeholder="Purchase Price" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
           <input name="selling_price" type="number" step="0.01" placeholder="Selling Price" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        </div>
+
+        <div>
+          <label className="text-xs font-medium block mb-1 text-foreground">The Selling Price above is:</label>
+          <div className="flex gap-4">
+            <label className="flex items-center gap-1.5 text-xs text-foreground">
+              <input type="radio" name="price_type" value="exclusive" defaultChecked /> Exclusive of GST (tax added at billing)
+            </label>
+            <label className="flex items-center gap-1.5 text-xs text-foreground">
+              <input type="radio" name="price_type" value="inclusive" /> Inclusive of GST (tax already included)
+            </label>
+          </div>
         </div>
 
         <input name="dealer_price" type="number" step="0.01" placeholder="Dealer Price (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
