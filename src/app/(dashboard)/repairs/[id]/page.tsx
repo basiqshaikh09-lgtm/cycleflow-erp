@@ -24,7 +24,8 @@ export default async function RepairDetailPage({
   const { data: logs } = await supabase.from("repair_status_logs").select("*").eq("repair_id", id).order("created_at", { ascending: false });
   const { data: products } = await supabase.from("products").select("id, name, sku, purchase_price, stock").eq("organization_id", org.id).order("name");
 
-  const totalCost = (ticket.actual_cost ?? 0) + (ticket.labor_cost ?? 0);
+  const subtotal = (ticket.actual_cost ?? 0) + (ticket.labor_cost ?? 0);
+  const totalCost = subtotal + Number(ticket.tax_amount ?? 0);
 
   const invoiceLink = createElement(
     "a",
@@ -49,7 +50,8 @@ export default async function RepairDetailPage({
           <div><span className="text-muted-foreground block">Estimated Cost</span><span className="text-foreground">₹{ticket.estimated_cost ?? "—"}</span></div>
           <div><span className="text-muted-foreground block">Labor Cost</span><span className="text-foreground">₹{ticket.labor_cost}</span></div>
           <div><span className="text-muted-foreground block">Parts Cost</span><span className="text-foreground">₹{ticket.actual_cost}</span></div>
-          <div><span className="text-muted-foreground block">Total Cost</span><span className="font-semibold text-foreground">₹{totalCost}</span></div>
+          <div><span className="text-muted-foreground block">GST ({ticket.tax_percent ?? 18}%)</span><span className="text-foreground">₹{Number(ticket.tax_amount ?? 0).toFixed(2)}</span></div>
+          <div><span className="text-muted-foreground block">Total Cost</span><span className="font-semibold text-foreground">₹{totalCost.toFixed(2)}</span></div>
           {ticket.warranty_days > 0 && (
             <div><span className="text-muted-foreground block">Warranty</span><span className="text-foreground">{ticket.warranty_days} days</span></div>
           )}
@@ -57,7 +59,13 @@ export default async function RepairDetailPage({
         <div><span className="text-muted-foreground block text-xs">Problem</span><p className="text-xs text-foreground">{ticket.problem}</p></div>
       </div>
 
-      <RepairActions repairId={ticket.id} organizationId={org.id} currentStatus={ticket.status} products={products ?? []} />
+      <RepairActions
+        repairId={ticket.id}
+        organizationId={org.id}
+        currentStatus={ticket.status}
+        currentTaxPercent={ticket.tax_percent ?? 18}
+        products={products ?? []}
+      />
 
       <div className="bg-card border border-border rounded-lg overflow-hidden">
         <h2 className="text-xs font-semibold px-3 py-2 border-b border-border text-foreground">Parts Used</h2>

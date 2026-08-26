@@ -11,7 +11,7 @@ export default async function RepairInvoicePage({
 
   const { data: ticket } = await supabase
     .from("repair_tickets")
-    .select("*, customers(name, phone, address), employees(name), organizations(name, address, phone)")
+    .select("*, customers(name, phone, address), employees(name), organizations(name, address, phone, gst_number)")
     .eq("id", id)
     .single();
 
@@ -26,7 +26,9 @@ export default async function RepairInvoicePage({
     ? new Date(new Date(ticket.created_at).getTime() + ticket.warranty_days * 86400000)
     : null;
 
-  const total = Number(ticket.actual_cost ?? 0) + Number(ticket.labor_cost ?? 0);
+  const subtotal = Number(ticket.actual_cost ?? 0) + Number(ticket.labor_cost ?? 0);
+  const taxAmount = Number(ticket.tax_amount ?? 0);
+  const total = subtotal + taxAmount;
 
   return (
     <div className="min-h-screen bg-slate-100 py-8 print:bg-white print:py-0 flex justify-center text-slate-900">
@@ -37,6 +39,7 @@ export default async function RepairInvoicePage({
         <p className="font-bold">{ticket.organizations?.name}</p>
         <p>{ticket.organizations?.address}</p>
         <p>Ph: {ticket.organizations?.phone}</p>
+        {ticket.organizations?.gst_number && <p>GSTIN: {ticket.organizations.gst_number}</p>}
 
         <div className="border-t border-black my-2 pt-2">
           <p>Customer: {ticket.customers?.name}</p>
@@ -65,7 +68,8 @@ export default async function RepairInvoicePage({
         <div className="border-t border-black my-2 pt-2 space-y-1">
           <div className="flex justify-between"><span>Parts Cost</span><span>₹{ticket.actual_cost}</span></div>
           <div className="flex justify-between"><span>Labor Cost</span><span>₹{ticket.labor_cost}</span></div>
-          <div className="flex justify-between font-bold text-base"><span>Total</span><span>₹{total}</span></div>
+          <div className="flex justify-between"><span>GST ({ticket.tax_percent ?? 18}%)</span><span>₹{taxAmount.toFixed(2)}</span></div>
+          <div className="flex justify-between font-bold text-base border-t border-black pt-1"><span>Total</span><span>₹{total.toFixed(2)}</span></div>
         </div>
 
         {warrantyUntil && (

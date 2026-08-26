@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
 import { canAccess } from "@/lib/permissions";
-import SupplierRowActions from "./supplier-row-actions";
+import SuppliersTable from "./suppliers-table";
 
 const PAGE_SIZE = 20;
 
@@ -43,44 +43,7 @@ export default async function SuppliersPage({
         </Link>
       </div>
 
-      <div className="rounded-lg border border-border bg-card">
-        {!suppliers || suppliers.length === 0 ? (
-          <p className="text-muted-foreground p-6 text-xs">No suppliers yet. Click "Add Supplier" to create your first one.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead className="bg-muted text-left">
-                <tr>
-                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Name</th>
-                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Contact Person</th>
-                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Phone</th>
-                  <th className="px-3 py-2 whitespace-nowrap text-foreground font-medium">Outstanding</th>
-                  <th className="px-3 py-2"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {suppliers.map((s) => (
-                  <tr key={s.id} className="border-t border-border hover:bg-muted/50">
-                    <td className="px-3 py-1.5 font-medium whitespace-nowrap text-foreground">{s.name}</td>
-                    <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{s.contact_person ?? "—"}</td>
-                    <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{s.phone ?? "—"}</td>
-                    <td className="px-3 py-1.5 whitespace-nowrap">
-                      {s.outstanding_amount > 0 ? (
-                        <span className="text-red-600 font-medium">₹{s.outstanding_amount}</span>
-                      ) : (
-                        <span className="text-foreground">₹0</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-1.5">
-                      <SupplierRowActions supplierId={s.id} supplierName={s.name} canDelete={isAdmin} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <SuppliersTable suppliers={suppliers ?? []} isAdmin={isAdmin} />
 
       {totalPages > 1 && (
         <div className="flex justify-center gap-2">
