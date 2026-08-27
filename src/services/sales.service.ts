@@ -12,7 +12,7 @@ export interface CreateSaleInput {
   customerId?: string;
   items: SaleLineItem[];
   discount: number;
-  taxPercent: number;
+  taxPercent?: number;
   paymentMethod: string;
   amountPaid: number;
   notes?: string;
@@ -28,7 +28,7 @@ export async function createSalesInvoice(
   const type = input.type ?? "invoice";
 
   if (type !== "invoice") {
-    if (![0, 5, 18, 40].includes(input.taxPercent)) {
+    if (input.taxPercent === undefined || ![0, 5, 18, 40].includes(input.taxPercent)) {
       throw new Error("That tax rate isn't a valid GST percentage (0%, 5%, 18%, or 40%).");
     }
 
@@ -78,15 +78,18 @@ export async function createSalesInvoice(
     return invoice;
   }
 
+  // Real invoices: tax is calculated per line, server-side, from each
+  // product's own GST rate — unless taxPercent is explicitly provided
+  // (only convertQuotationToInvoice does this, to honor a quoted rate).
   const { data: invoiceId, error } = await supabase.rpc("complete_sale", {
     p_organization_id: input.organizationId,
     p_customer_id: input.customerId ?? null,
     p_items: input.items,
     p_discount: input.discount,
-    p_tax_percent: input.taxPercent,
     p_payment_method: input.paymentMethod,
     p_amount_paid: input.amountPaid,
     p_idempotency_key: input.idempotencyKey ?? null,
+    p_override_tax_percent: input.taxPercent ?? null,
   });
 
   if (error) throw error;
@@ -155,7 +158,7 @@ export async function convertQuotationToInvoice(
     customerId: quotation.customer_id ?? undefined,
     items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity, unit_price: Number(i.unit_price) })),
     discount: Number(quotation.discount),
-    taxPercent,
+    taxPercent, // provided → used as override, honoring the quoted rate
     paymentMethod,
     amountPaid,
     type: "invoice",

@@ -1,6 +1,5 @@
 "use client";
 
-import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -10,6 +9,7 @@ import { validateCoupon } from "@/services/coupon.service";
 import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 import QuickAddCustomer from "@/components/quick-add-customer";
 import { getPOSCache, setPOSCache, invalidatePOSCache } from "@/lib/pos-cache";
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 
 interface Product {
   id: string;
@@ -36,6 +36,7 @@ interface CartItem {
   quantity: number;
   unit_price: number;
   stock: number;
+  gst_rate: number;
 }
 
 interface Cart {
@@ -44,7 +45,6 @@ interface Cart {
   customerId: string;
   items: CartItem[];
   discount: number;
-  taxPercent: number;
   paymentMethod: string;
   amountPaid: number;
   couponCode: string;
@@ -58,12 +58,22 @@ function createEmptyCart(cartNumber: number): Cart {
     customerId: "",
     items: [],
     discount: 0,
-    taxPercent: 0,
     paymentMethod: "cash",
     amountPaid: 0,
     couponCode: "",
     couponDiscount: 0,
   };
+}
+
+function computeLineTax(items: CartItem[], subtotal: number, totalDiscount: number) {
+  let tax = 0;
+  for (const item of items) {
+    const lineSubtotal = item.quantity * item.unit_price;
+    const lineDiscountShare = subtotal > 0 ? totalDiscount * (lineSubtotal / subtotal) : 0;
+    const lineTaxable = lineSubtotal - lineDiscountShare;
+    tax += lineTaxable * (item.gst_rate / 100);
+  }
+  return tax;
 }
 
 export default function POSPage() {
@@ -94,7 +104,7 @@ export default function POSPage() {
         return;
       }
 
-            const { data: productData } = await supabase
+      const { data: productData } = await supabase
         .from("products")
         .select("id, name, sku, barcode, selling_price, dealer_price, stock, gst_rate, price_type")
         .eq("organization_id", id)
@@ -125,7 +135,7 @@ export default function POSPage() {
     return product.selling_price;
   }
 
-    function addProductToCart(product: Product) {
+  function addProductToCart(product: Product) {
     const price = priceForProduct(product);
     const taxableUnitPrice = product.price_type === "inclusive" && product.gst_rate
       ? Math.round((price / (1 + product.gst_rate / 100)) * 100) / 100
@@ -141,8 +151,8 @@ export default function POSPage() {
         items: [...activeCart.items, {
           product_id: product.id, name: product.name, sku: product.sku,
           quantity: 1, unit_price: taxableUnitPrice, stock: product.stock,
+          gst_rate: product.gst_rate ?? 18,
         }],
-        ...(activeCart.items.length === 0 ? { taxPercent: product.gst_rate ?? 18 } : {}),
       });
     }
     setSearchTerm("");
@@ -218,7 +228,7 @@ export default function POSPage() {
   const subtotal = activeCart.items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
   const totalDiscount = activeCart.discount + activeCart.couponDiscount;
   const afterDiscount = subtotal - totalDiscount;
-  const tax = (afterDiscount * activeCart.taxPercent) / 100;
+  const tax = computeLineTax(activeCart.items, subtotal, totalDiscount);
   const total = afterDiscount + tax;
   const due = total - activeCart.amountPaid;
 
@@ -249,9 +259,8 @@ export default function POSPage() {
         customerId: activeCart.customerId || undefined,
         items: activeCart.items.map((i) => ({ product_id: i.product_id, quantity: i.quantity, unit_price: i.unit_price })),
         discount: totalDiscount,
-        taxPercent: activeCart.taxPercent,
         paymentMethod: activeCart.paymentMethod,
-       amountPaid: activeCart.amountPaid,
+        amountPaid: activeCart.amountPaid,
         idempotencyKey: activeCart.id,
       });
 
@@ -281,7 +290,7 @@ export default function POSPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-foreground">Point of Sale</h1>
-          <p className="text-muted-foreground text-xs">Scan or search products to build a sale</p>
+          <p className="text-muted-foreground text-xs">Scan or search products to build a sale — GST is calculated automatically per product</p>
         </div>
       </div>
 
@@ -322,7 +331,7 @@ export default function POSPage() {
                 {filteredProducts.map((p) => (
                   <button key={p.id} onClick={() => addProductToCart(p)} className="w-full text-left p-2 hover:bg-muted flex justify-between text-xs">
                     <span className="text-foreground">{p.name} <span className="text-muted-foreground">({p.sku})</span></span>
-                                       <span className="text-muted-foreground">₹{priceForProduct(p)}{p.price_type === "inclusive" ? " (incl. GST)" : ""} • stock: {p.stock}</span>
+                    <span className="text-muted-foreground">₹{priceForProduct(p)}{p.price_type === "inclusive" ? " (incl. GST)" : ""} • GST {p.gst_rate}% • stock: {p.stock}</span>
                   </button>
                 ))}
               </div>
@@ -339,6 +348,7 @@ export default function POSPage() {
                     <th className="p-3">Product</th>
                     <th className="p-3">Qty</th>
                     <th className="p-3">Price</th>
+                    <th className="p-3">GST</th>
                     <th className="p-3">Total</th>
                     <th className="p-3"></th>
                   </tr>
@@ -357,6 +367,7 @@ export default function POSPage() {
                       <td className="p-3">
                         <input type="number" step="0.01" value={item.unit_price} onChange={(e) => updateItemPrice(item.product_id, Number(e.target.value))} className="w-20 border border-border bg-background rounded p-1 text-xs" />
                       </td>
+                      <td className="p-3 text-muted-foreground">{item.gst_rate}%</td>
                       <td className="p-3 text-foreground">₹{(item.quantity * item.unit_price).toFixed(2)}</td>
                       <td className="p-3">
                         <button onClick={() => removeItem(item.product_id)} className="text-red-600 text-[10px]">Remove</button>
@@ -406,27 +417,9 @@ export default function POSPage() {
               {activeCart.couponDiscount > 0 && <p className="text-[10px] text-green-600 mt-1">Coupon discount: ₹{activeCart.couponDiscount.toFixed(2)}</p>}
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="text-xs font-medium block mb-1 text-foreground">Discount (₹)</label>
-                <input type="number" step="0.01" value={activeCart.discount} onChange={(e) => updateActiveCart({ discount: Number(e.target.value) })} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-              </div>
-                           <div>
-                <label className="text-xs font-medium block mb-1 text-foreground">Tax (%)</label>
-                <div className="flex gap-1 mb-1.5">
-                  {[0, 5, 18, 40].map((rate) => (
-                    <button
-                      key={rate}
-                      type="button"
-                      onClick={() => updateActiveCart({ taxPercent: rate })}
-                      className={`flex-1 text-xs rounded-md py-1 border ${activeCart.taxPercent === rate ? "bg-brand text-brand-foreground border-brand" : "border-border text-foreground"}`}
-                    >
-                      {rate}%
-                    </button>
-                  ))}
-                </div>
-                <input type="number" step="0.01" value={activeCart.taxPercent} onChange={(e) => updateActiveCart({ taxPercent: Number(e.target.value) })} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-              </div>
+            <div>
+              <label className="text-xs font-medium block mb-1 text-foreground">Discount (₹)</label>
+              <input type="number" step="0.01" value={activeCart.discount} onChange={(e) => updateActiveCart({ discount: Number(e.target.value) })} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
             </div>
 
             <div>
@@ -452,7 +445,7 @@ export default function POSPage() {
             <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className="text-foreground">₹{subtotal.toFixed(2)}</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">Discount</span><span className="text-foreground">-₹{activeCart.discount.toFixed(2)}</span></div>
             {activeCart.couponDiscount > 0 && <div className="flex justify-between"><span className="text-muted-foreground">Coupon</span><span className="text-foreground">-₹{activeCart.couponDiscount.toFixed(2)}</span></div>}
-            <div className="flex justify-between"><span className="text-muted-foreground">Tax</span><span className="text-foreground">+₹{tax.toFixed(2)}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">GST (auto, per product)</span><span className="text-foreground">+₹{tax.toFixed(2)}</span></div>
             <div className="flex justify-between font-semibold text-base border-t border-border pt-2 mt-2 text-foreground"><span>Total</span><span>₹{total.toFixed(2)}</span></div>
             <div className="flex justify-between text-red-600 font-medium"><span>Due</span><span>₹{due.toFixed(2)}</span></div>
           </div>
