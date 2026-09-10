@@ -58,6 +58,10 @@ export default async function GSTReportPage({
   }
 
   const purchases = purchaseInvoices ?? [];
+  const purchasesIntra = purchases.filter((inv: any) => !inv.is_inter_state);
+  const purchasesInter = purchases.filter((inv: any) => inv.is_inter_state);
+  const purchaseIntraTax = purchasesIntra.reduce((sum, inv) => sum + Number(inv.tax), 0);
+  const purchaseInterTax = purchasesInter.reduce((sum, inv) => sum + Number(inv.tax), 0);
 
   const months = [
     "January", "February", "March", "April", "May", "June",
@@ -90,7 +94,7 @@ export default async function GSTReportPage({
       </form>
 
       <div className="bg-card border border-border rounded-2xl p-6">
-        <h2 className="font-semibold mb-3 text-foreground">Tax Type Summary (CGST+SGST vs IGST)</h2>
+        <h2 className="font-semibold mb-3 text-foreground">Sales Tax Type Summary (CGST+SGST vs IGST)</h2>
         <div className="grid grid-cols-2 gap-4 text-sm">
           <div className="border border-border rounded-xl p-3">
             <p className="text-muted-foreground text-xs mb-1">Intra-state (CGST + SGST)</p>
@@ -181,6 +185,18 @@ export default async function GSTReportPage({
 
       <div className="bg-card border border-border rounded-2xl p-6">
         <h2 className="font-semibold mb-3 text-foreground">GSTR-2 — Inward Supplies (Purchases)</h2>
+
+        <div className="grid grid-cols-2 gap-4 text-sm mb-4">
+          <div className="border border-border rounded-xl p-3">
+            <p className="text-muted-foreground text-xs mb-1">Intra-state Input Tax (CGST+SGST)</p>
+            <p className="text-foreground">₹{purchaseIntraTax.toFixed(2)}</p>
+          </div>
+          <div className="border border-border rounded-xl p-3">
+            <p className="text-muted-foreground text-xs mb-1">Inter-state Input Tax (IGST)</p>
+            <p className="text-foreground">₹{purchaseInterTax.toFixed(2)}</p>
+          </div>
+        </div>
+
         {purchases.length === 0 ? (
           <p className="text-muted-foreground text-sm">No purchases this period.</p>
         ) : (
@@ -191,6 +207,7 @@ export default async function GSTReportPage({
                   <th className="p-2 text-foreground">Invoice #</th>
                   <th className="p-2 text-foreground">Supplier</th>
                   <th className="p-2 text-foreground">GSTIN</th>
+                  <th className="p-2 text-foreground">Type</th>
                   <th className="p-2 text-right text-foreground">Taxable Value</th>
                   <th className="p-2 text-right text-foreground">Tax</th>
                 </tr>
@@ -201,6 +218,7 @@ export default async function GSTReportPage({
                     <td className="p-2 text-muted-foreground">{inv.invoice_number}</td>
                     <td className="p-2 text-muted-foreground">{inv.suppliers?.name}</td>
                     <td className="p-2 text-muted-foreground">{inv.suppliers?.gst ?? "—"}</td>
+                    <td className="p-2 text-muted-foreground">{inv.is_inter_state ? "IGST" : "CGST+SGST"}</td>
                     <td className="p-2 text-right text-foreground">
                       ₹{(Number(inv.subtotal) - Number(inv.discount)).toFixed(2)}
                     </td>

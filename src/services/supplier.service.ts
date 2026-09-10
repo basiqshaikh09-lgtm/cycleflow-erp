@@ -12,6 +12,7 @@ export interface SupplierInput {
   bank_account_name?: string;
   bank_account_number?: string;
   bank_ifsc?: string;
+  state?: string;
 }
 
 export async function createSupplier(data: SupplierInput) {

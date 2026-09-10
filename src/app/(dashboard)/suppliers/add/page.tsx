@@ -58,6 +58,7 @@ export default function AddSupplierPage() {
       bank_account_name: (form.get("bank_account_name") as string) || undefined,
       bank_account_number: (form.get("bank_account_number") as string) || undefined,
       bank_ifsc: (form.get("bank_ifsc") as string) || undefined,
+      state: (form.get("state") as string) || undefined,
     });
 
     setLoading(false);
@@ -97,6 +98,7 @@ export default function AddSupplierPage() {
         <input name="gst" placeholder="GST Number (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="pan" placeholder="PAN (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="address" placeholder="Address (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="state" placeholder="State (for accurate GST reporting)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
 
         <div className="grid grid-cols-2 gap-2">
           <input name="bank_account_name" placeholder="Bank Account Name" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />

@@ -58,7 +58,8 @@ export default function EditSupplierForm({ supplier }: { supplier: any }) {
         <input name="gst" defaultValue={supplier.gst ?? ""} placeholder="GST Number" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="pan" defaultValue={supplier.pan ?? ""} placeholder="PAN" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="address" defaultValue={supplier.address ?? ""} placeholder="Address" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-
+        <input name="state" defaultValue={supplier.state ?? ""} placeholder="State (for accurate GST reporting)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        
         <div className="grid grid-cols-2 gap-2">
           <input name="bank_account_name" defaultValue={supplier.bank_account_name ?? ""} placeholder="Bank Account Name" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
           <input name="bank_account_number" defaultValue={supplier.bank_account_number ?? ""} placeholder="Account Number" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
