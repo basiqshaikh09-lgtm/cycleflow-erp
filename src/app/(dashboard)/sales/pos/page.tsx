@@ -450,6 +450,12 @@ export default function POSPage() {
             <div className="flex justify-between text-red-600 font-medium"><span>Due</span><span>₹{due.toFixed(2)}</span></div>
           </div>
 
+          {!activeCart.customerId && total >= 50000 && (
+            <div className="bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 rounded-lg p-2.5 text-xs">
+              This sale is ₹50,000+ to a walk-in customer. GST rules require capturing the buyer's name, address, and state on invoices this large — consider using "+ New customer" above instead of walk-in.
+            </div>
+          )}
+          
           <button onClick={handleCompleteSale} disabled={loading} className="w-full bg-brand text-brand-foreground rounded-lg p-4 font-semibold text-lg">
             {loading ? "Processing..." : "Complete Sale"}
           </button>

@@ -12,7 +12,6 @@ export interface CreatePurchaseInput {
   supplierId?: string;
   items: PurchaseLineItem[];
   discount: number;
-  taxPercent: number;
   paymentMethod: string;
   amountPaid: number;
   notes?: string;
@@ -27,7 +26,6 @@ export async function createPurchaseInvoice(
     p_supplier_id: input.supplierId ?? null,
     p_items: input.items,
     p_discount: input.discount,
-    p_tax_percent: input.taxPercent,
     p_payment_method: input.paymentMethod,
     p_amount_paid: input.amountPaid,
   });

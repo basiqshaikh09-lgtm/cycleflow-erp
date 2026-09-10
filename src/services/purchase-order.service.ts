@@ -88,7 +88,6 @@ export async function receivePurchaseOrder(
     supplierId: po.supplier_id ?? undefined,
     items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity, unit_cost: Number(i.unit_cost) })),
     discount: 0,
-    taxPercent: 0,
     paymentMethod,
     amountPaid,
   });
