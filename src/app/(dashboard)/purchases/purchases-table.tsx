@@ -39,7 +39,9 @@ export default function PurchasesTable({ invoices }: { invoices: Invoice[] }) {
           <tbody>
             {invoices.map((inv) => (
               <tr key={inv.id} className="border-t border-border hover:bg-muted/50">
-                <td className="px-3 py-1.5 font-medium whitespace-nowrap text-foreground">{inv.invoice_number}</td>
+                <td className="px-3 py-1.5 font-medium whitespace-nowrap">
+                  <Link href={`/purchases/${inv.id}`} className="text-brand">{inv.invoice_number}</Link>
+                </td>
                 <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{inv.suppliers?.name ?? "—"}</td>
                 <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{new Date(inv.created_at).toLocaleDateString()}</td>
                 <td className="px-3 py-1.5 whitespace-nowrap text-foreground">₹{inv.total}</td>
@@ -62,7 +64,7 @@ export default function PurchasesTable({ invoices }: { invoices: Invoice[] }) {
         {invoices.map((inv) => (
           <div key={inv.id} className="p-3 space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="font-medium text-sm text-foreground">{inv.invoice_number}</span>
+              <Link href={`/purchases/${inv.id}`} className="font-medium text-sm text-brand">{inv.invoice_number}</Link>
               <span className="text-xs text-muted-foreground">{new Date(inv.created_at).toLocaleDateString()}</span>
             </div>
             <div className="flex items-center justify-between text-xs text-muted-foreground">
