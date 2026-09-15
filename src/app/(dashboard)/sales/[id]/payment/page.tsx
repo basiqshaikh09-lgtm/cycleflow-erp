@@ -66,16 +66,32 @@ export default function SalePaymentPage() {
     router.refresh();
   }
 
-  async function handleWriteOff() {
+    async function handleWriteOff() {
     setWriteOffLoading(true);
+
+    const writeOffAmount = Number(invoice.amount_due);
     const { error } = await supabase.rpc("write_off_sale_balance", { p_invoice_id: invoiceId });
-    setWriteOffLoading(false);
 
     if (error) {
       toast.error(getFriendlyErrorMessage(error));
+      setWriteOffLoading(false);
       return;
     }
 
+    try {
+      const { postSaleWriteOffEntry } = await import("@/services/accounting.service");
+      await postSaleWriteOffEntry(supabase, invoice.organization_id, invoiceId, writeOffAmount);
+    } catch (err: any) {
+      console.error("Accounting entry failed for write-off:", err);
+      await supabase.from("accounting_failures").insert({
+        organization_id: invoice.organization_id,
+        reference_type: "sale_writeoff",
+        reference_id: invoiceId,
+        error_message: err?.message ?? "Unknown accounting error",
+      });
+    }
+
+    setWriteOffLoading(false);
     toast.success("Remaining balance written off as discount.");
     router.push("/sales");
     router.refresh();
@@ -134,7 +150,7 @@ export default function SalePaymentPage() {
               </button>
             }
             title="Write off the remaining balance?"
-            description={`This marks the ₹${invoice.amount_due} still owed as a discount instead of collecting it, and closes the invoice. Note: this does not currently adjust your accounting reports — the original full sale amount will still show as revenue.`}
+                       description={`This marks the ₹${invoice.amount_due} still owed as a discount instead of collecting it, closes the invoice, and correctly adjusts your Sales Revenue and Trial Balance.`}
             confirmLabel="Write Off"
             onConfirm={handleWriteOff}
           />

@@ -83,7 +83,7 @@ export async function postJournalEntry(
   return entry;
 }
 
-// Convenience helpers for the three main transaction types
+// Convenience helpers for the main transaction types
 
 export async function postSaleEntry(
   supabase: SupabaseClient,
@@ -154,5 +154,29 @@ export async function postExpenseEntry(
     ],
     "expense",
     expenseId
+  );
+}
+
+// Reverses the outstanding portion of a sale that's being written off as a
+// discount rather than collected — debits Sales Revenue (reduces what was
+// actually earned) and credits Accounts Receivable (clears the amount that
+// was sitting there as owed). Keeps Trial Balance and P&L accurate instead
+// of silently overstating revenue.
+export async function postSaleWriteOffEntry(
+  supabase: SupabaseClient,
+  organizationId: string,
+  invoiceId: string,
+  writeOffAmount: number
+) {
+  return postJournalEntry(
+    supabase,
+    organizationId,
+    `Balance written off as discount`,
+    [
+      { accountCode: "4000", debit: writeOffAmount },
+      { accountCode: "1100", credit: writeOffAmount },
+    ],
+    "sales_invoice_writeoff",
+    invoiceId
   );
 }
