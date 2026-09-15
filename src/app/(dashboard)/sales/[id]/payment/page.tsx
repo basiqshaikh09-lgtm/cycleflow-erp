@@ -6,6 +6,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { getFriendlyErrorMessage } from "@/lib/friendly-error";
+import ConfirmDialog from "@/components/confirm-dialog";
 
 export default function SalePaymentPage() {
   const router = useRouter();
@@ -18,6 +19,7 @@ export default function SalePaymentPage() {
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState("cash");
   const [loading, setLoading] = useState(false);
+  const [writeOffLoading, setWriteOffLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
 
   async function load() {
@@ -64,6 +66,21 @@ export default function SalePaymentPage() {
     router.refresh();
   }
 
+  async function handleWriteOff() {
+    setWriteOffLoading(true);
+    const { error } = await supabase.rpc("write_off_sale_balance", { p_invoice_id: invoiceId });
+    setWriteOffLoading(false);
+
+    if (error) {
+      toast.error(getFriendlyErrorMessage(error));
+      return;
+    }
+
+    toast.success("Remaining balance written off as discount.");
+    router.push("/sales");
+    router.refresh();
+  }
+
   if (fetching) return <p className="text-muted-foreground text-xs">Loading...</p>;
   if (!invoice) return <p className="text-muted-foreground text-xs">Invoice not found.</p>;
 
@@ -86,28 +103,42 @@ export default function SalePaymentPage() {
           This invoice is fully paid.
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-5 space-y-3">
-          <input
-            type="number"
-            step="0.01"
-            min="0.01"
-            max={invoice.amount_due}
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            placeholder="Payment amount"
-            required
-            className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs"
+        <>
+          <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-5 space-y-3">
+            <input
+              type="number"
+              step="0.01"
+              min="0.01"
+              max={invoice.amount_due}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              placeholder="Payment amount"
+              required
+              className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs"
+            />
+            <select value={method} onChange={(e) => setMethod(e.target.value)} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs">
+              <option value="cash">Cash</option>
+              <option value="upi">UPI</option>
+              <option value="card">Card</option>
+              <option value="bank_transfer">Bank Transfer</option>
+            </select>
+            <button type="submit" disabled={loading} className="w-full bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">
+              {loading ? "Recording..." : "Record Payment"}
+            </button>
+          </form>
+
+          <ConfirmDialog
+            trigger={
+              <button className="w-full border border-dashed border-border rounded-md p-2 text-xs text-muted-foreground hover:text-foreground">
+                Write off remaining ₹{invoice.amount_due} as discount instead
+              </button>
+            }
+            title="Write off the remaining balance?"
+            description={`This marks the ₹${invoice.amount_due} still owed as a discount instead of collecting it, and closes the invoice. Note: this does not currently adjust your accounting reports — the original full sale amount will still show as revenue.`}
+            confirmLabel="Write Off"
+            onConfirm={handleWriteOff}
           />
-          <select value={method} onChange={(e) => setMethod(e.target.value)} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs">
-            <option value="cash">Cash</option>
-            <option value="upi">UPI</option>
-            <option value="card">Card</option>
-            <option value="bank_transfer">Bank Transfer</option>
-          </select>
-          <button type="submit" disabled={loading} className="w-full bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">
-            {loading ? "Recording..." : "Record Payment"}
-          </button>
-        </form>
+        </>
       )}
 
       {payments.length > 0 && (

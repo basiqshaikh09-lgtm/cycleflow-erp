@@ -10,7 +10,7 @@ const SORTABLE_COLUMNS = ["name", "sku", "selling_price", "stock"];
 export default async function ProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; sort?: string; dir?: string }>;
+  searchParams: Promise<{ page?: string; sort?: string; dir?: string; category?: string; noPrice?: string }>;
 }) {
   const { supabase, org, role } = await getCurrentOrg();
 
@@ -26,15 +26,27 @@ export default async function ProductsPage({
   const sortColumn = SORTABLE_COLUMNS.includes(params.sort ?? "") ? params.sort! : "created_at";
   const sortAscending = params.dir === "asc";
 
-  const { data: products, count } = await supabase
+  let query = supabase
     .from("products")
     .select("*", { count: "exact" })
-    .eq("organization_id", org.id)
+    .eq("organization_id", org.id);
+
+  if (params.category) query = query.eq("category", params.category);
+  if (params.noPrice === "true") query = query.eq("selling_price", 0);
+
+  const { data: products, count } = await query
     .order(sortColumn, { ascending: sortAscending })
     .range(from, to);
 
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
   const isAdmin = role === "owner" || role === "admin";
+
+  function buildLink(overrides: Record<string, string | undefined>) {
+    const p = new URLSearchParams();
+    const merged = { ...params, ...overrides };
+    Object.entries(merged).forEach(([k, v]) => { if (v) p.set(k, v); });
+    return `/products?${p.toString()}`;
+  }
 
   return (
     <div className="space-y-3">
@@ -54,6 +66,27 @@ export default async function ProductsPage({
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <form action="/products" method="get" className="flex gap-2">
+          <select name="category" defaultValue={params.category ?? ""} onChange={(e) => e.currentTarget.form?.requestSubmit()} className="border border-border bg-background text-foreground rounded-md p-1.5 text-xs">
+            <option value="">All Categories</option>
+            <option value="cycle">Cycle</option>
+            <option value="accessory">Accessory</option>
+            <option value="spare_part">Spare Part</option>
+            <option value="service_item">Service Item</option>
+          </select>
+        </form>
+        <Link
+          href={buildLink({ noPrice: params.noPrice === "true" ? undefined : "true", page: undefined })}
+          className={`text-xs rounded-md px-3 py-1.5 border ${params.noPrice === "true" ? "bg-brand text-brand-foreground border-brand" : "border-border text-foreground"}`}
+        >
+          Missing Selling Price
+        </Link>
+        {(params.category || params.noPrice) && (
+          <Link href="/products" className="text-xs text-muted-foreground underline">Clear filters</Link>
+        )}
+      </div>
+
       <ProductsTable
         products={products ?? []}
         isAdmin={isAdmin}
@@ -65,13 +98,13 @@ export default async function ProductsPage({
       {totalPages > 1 && (
         <div className="flex justify-center gap-2">
           {page > 1 && (
-            <Link href={`/products?page=${page - 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">
+            <Link href={buildLink({ page: String(page - 1) })} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">
               Previous
             </Link>
           )}
           <span className="px-3 py-1.5 text-xs text-muted-foreground">Page {page} of {totalPages}</span>
           {page < totalPages && (
-            <Link href={`/products?page=${page + 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">
+            <Link href={buildLink({ page: String(page + 1) })} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">
               Next
             </Link>
           )}

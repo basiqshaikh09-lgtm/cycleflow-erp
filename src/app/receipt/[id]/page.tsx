@@ -139,6 +139,12 @@ export default async function ReceiptPage({
                   <td className="border border-black p-1" colSpan={isInterState ? 7 : 8}>Total Tax</td>
                   <td className="border border-black p-1 text-right">{totalTax.toFixed(2)}</td>
                 </tr>
+                                {Number(invoice.round_off) !== 0 && (
+                  <tr className="border border-black">
+                    <td className="border border-black p-1" colSpan={isInterState ? 7 : 8}>Round Off</td>
+                    <td className="border border-black p-1 text-right">{Number(invoice.round_off) > 0 ? "+" : ""}{Number(invoice.round_off).toFixed(2)}</td>
+                  </tr>
+                )}
                 <tr className="border-2 border-black font-bold text-sm sm:text-base">
                   <td className="border border-black p-1" colSpan={isInterState ? 7 : 8}>Grand Total</td>
                   <td className="border border-black p-1 text-right">₹{Number(invoice.total).toFixed(2)}</td>

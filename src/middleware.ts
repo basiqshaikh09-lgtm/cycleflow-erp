@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password"];
-const ALWAYS_ACCESSIBLE = ["/reset-password"];
+const ALWAYS_ACCESSIBLE = ["/reset-password", "/terms", "/privacy", "/receipt"];
 const NO_ORG_REQUIRED = ["/admin"];
 
 export async function middleware(request: NextRequest) {
