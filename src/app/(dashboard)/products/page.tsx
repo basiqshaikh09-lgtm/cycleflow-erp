@@ -68,13 +68,16 @@ export default async function ProductsPage({
 
       <div className="flex flex-wrap items-center gap-2">
         <form action="/products" method="get" className="flex gap-2">
-          <select name="category" defaultValue={params.category ?? ""} onChange={(e) => e.currentTarget.form?.requestSubmit()} className="border border-border bg-background text-foreground rounded-md p-1.5 text-xs">
+          <select name="category" defaultValue={params.category ?? ""} className="border border-border bg-background text-foreground rounded-md p-1.5 text-xs">
             <option value="">All Categories</option>
             <option value="cycle">Cycle</option>
             <option value="accessory">Accessory</option>
             <option value="spare_part">Spare Part</option>
             <option value="service_item">Service Item</option>
           </select>
+          <button type="submit" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-foreground">
+            Filter
+          </button>
         </form>
         <Link
           href={buildLink({ noPrice: params.noPrice === "true" ? undefined : "true", page: undefined })}
