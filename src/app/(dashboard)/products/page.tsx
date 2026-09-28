@@ -7,6 +7,11 @@ import ProductsTable from "./products-table";
 const PAGE_SIZE = 20;
 const SORTABLE_COLUMNS = ["name", "sku", "selling_price", "stock"];
 
+function categoryLabel(value: string) {
+  const text = value.replace(/_/g, " ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 export default async function ProductsPage({
   searchParams,
 }: {
@@ -25,6 +30,10 @@ export default async function ProductsPage({
 
   const sortColumn = SORTABLE_COLUMNS.includes(params.sort ?? "") ? params.sort! : "created_at";
   const sortAscending = params.dir === "asc";
+
+  const { data: categoryRows } = await supabase.rpc("get_product_categories", { p_organization_id: org.id });
+  const categories: string[] = (categoryRows ?? []).map((c: any) => c.category);
+  if (params.category && !categories.includes(params.category)) categories.push(params.category);
 
   let query = supabase
     .from("products")
@@ -70,10 +79,9 @@ export default async function ProductsPage({
         <form action="/products" method="get" className="flex gap-2">
           <select name="category" defaultValue={params.category ?? ""} className="border border-border bg-background text-foreground rounded-md p-1.5 text-xs">
             <option value="">All Categories</option>
-            <option value="cycle">Cycle</option>
-            <option value="accessory">Accessory</option>
-            <option value="spare_part">Spare Part</option>
-            <option value="service_item">Service Item</option>
+            {categories.map((c) => (
+              <option key={c} value={c}>{categoryLabel(c)}</option>
+            ))}
           </select>
           <button type="submit" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-foreground">
             Filter

@@ -39,7 +39,7 @@ export default function Sidebar({
 
   const sidebarContent = (
     <>
-      <div className="px-4 py-4 border-b border-sidebar-border">
+      <div className="px-4 py-4 border-b border-sidebar-border flex-shrink-0">
         <div className="flex items-center justify-between mb-2">
           <h1 className="text-base font-bold text-sidebar-foreground tracking-tight">🚲 CycleFlow</h1>
           <button onClick={onClose} className="md:hidden text-sidebar-foreground/60 hover:text-sidebar-foreground">
@@ -49,7 +49,7 @@ export default function Sidebar({
         <OrgSwitcher orgId={orgId} orgName={orgName} allOrgs={allOrgs} />
       </div>
 
-      <nav className="flex-1 px-2 py-2 overflow-y-auto">
+      <nav className="flex-1 min-h-0 px-2 py-2 overflow-y-auto">
         <div className="space-y-0.5">
           {visibleNav.map((item) => {
             const Icon = item.icon;
@@ -70,7 +70,7 @@ export default function Sidebar({
         </div>
       </nav>
 
-      <div className="border-t border-sidebar-border px-4 py-3">
+      <div className="border-t border-sidebar-border px-4 py-3 flex-shrink-0">
         <p className="text-xs text-sidebar-foreground/40">Version 1.0</p>
       </div>
     </>
@@ -78,13 +78,13 @@ export default function Sidebar({
 
   return (
     <>
-      <aside className="hidden md:flex w-60 min-h-screen bg-sidebar flex-col">
+      <aside className="hidden md:flex w-60 h-screen sticky top-0 self-start flex-shrink-0 z-30 bg-sidebar flex-col">
         {sidebarContent}
       </aside>
       {mobileOpen && (
         <div className="md:hidden fixed inset-0 z-40 flex">
           <div className="fixed inset-0 bg-black/50" onClick={onClose} />
-          <aside className="relative w-60 min-h-screen bg-sidebar flex flex-col z-50">
+          <aside className="relative w-60 h-full bg-sidebar flex flex-col z-50">
             {sidebarContent}
           </aside>
         </div>

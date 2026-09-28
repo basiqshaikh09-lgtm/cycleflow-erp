@@ -6,7 +6,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 
-export default function EditProductForm({ product }: { product: any }) {
+export default function EditProductForm({ product, categories }: { product: any; categories: string[] }) {
   const router = useRouter();
   const supabase = createClient();
   const [loading, setLoading] = useState(false);
@@ -23,7 +23,7 @@ export default function EditProductForm({ product }: { product: any }) {
         name: form.get("name") as string,
         sku: form.get("sku") as string,
         barcode: (form.get("barcode") as string) || null,
-        category: form.get("category") as string,
+        category: ((form.get("category") as string) || "").trim().toLowerCase(),
         brand: (form.get("brand") as string) || null,
         hsn: (form.get("hsn") as string) || null,
         bin_location: (form.get("bin_location") as string) || null,
@@ -63,12 +63,10 @@ export default function EditProductForm({ product }: { product: any }) {
         <input name="sku" defaultValue={product.sku} placeholder="SKU" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="barcode" defaultValue={product.barcode ?? ""} placeholder="Barcode (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
 
-        <select name="category" defaultValue={product.category} required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs">
-          <option value="cycle">Cycle</option>
-          <option value="accessory">Accessory</option>
-          <option value="spare_part">Spare Part</option>
-          <option value="service_item">Service Item</option>
-        </select>
+        <input name="category" list="category-options" defaultValue={product.category} placeholder="Category (pick one or type a new one)" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <datalist id="category-options">
+          {categories.map((c) => <option key={c} value={c} />)}
+        </datalist>
 
         <input name="brand" defaultValue={product.brand ?? ""} placeholder="Brand (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="hsn" defaultValue={product.hsn ?? ""} placeholder="HSN Code (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />

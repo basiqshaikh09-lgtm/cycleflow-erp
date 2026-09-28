@@ -10,12 +10,15 @@ import { recordStockMovement } from "@/services/stock-ledger.service";
 import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 import { canAccess } from "@/lib/permissions";
 
+const DEFAULT_CATEGORIES = ["cycle", "accessory", "spare_part", "service_item"];
+
 export default function AddProductPage() {
   const router = useRouter();
   const supabase = createClient();
   const [loading, setLoading] = useState(false);
   const [checking, setChecking] = useState(true);
   const [allowed, setAllowed] = useState(false);
+  const [categories, setCategories] = useState<string[]>(DEFAULT_CATEGORIES);
 
   useEffect(() => {
     async function checkAccess() {
@@ -31,6 +34,10 @@ export default function AddProductPage() {
         .maybeSingle();
       setAllowed(canAccess(membership?.role ?? null, "Products"));
       setChecking(false);
+
+      const { data: categoryRows } = await supabase.rpc("get_product_categories", { p_organization_id: orgId });
+      const existing: string[] = (categoryRows ?? []).map((c: any) => c.category);
+      setCategories(Array.from(new Set([...DEFAULT_CATEGORIES, ...existing])));
     }
     checkAccess();
   }, []);
@@ -55,7 +62,7 @@ export default function AddProductPage() {
       name: form.get("name") as string,
       sku: form.get("sku") as string,
       barcode: (form.get("barcode") as string) || undefined,
-      category: form.get("category") as string,
+      category: ((form.get("category") as string) || "").trim().toLowerCase(),
       brand: (form.get("brand") as string) || undefined,
       hsn: (form.get("hsn") as string) || undefined,
       bin_location: (form.get("bin_location") as string) || undefined,
@@ -115,12 +122,10 @@ export default function AddProductPage() {
         <input name="sku" placeholder="SKU" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="barcode" placeholder="Barcode (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
 
-        <select name="category" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs">
-          <option value="cycle">Cycle</option>
-          <option value="accessory">Accessory</option>
-          <option value="spare_part">Spare Part</option>
-          <option value="service_item">Service Item</option>
-        </select>
+        <input name="category" list="category-options" placeholder="Category (pick one or type a new one)" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <datalist id="category-options">
+          {categories.map((c) => <option key={c} value={c} />)}
+        </datalist>
 
         <input name="brand" placeholder="Brand (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="hsn" placeholder="HSN Code (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />

@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { getCurrentOrg } from "@/lib/get-current-org";
 import EditProductForm from "./edit-product-form";
 
+const DEFAULT_CATEGORIES = ["cycle", "accessory", "spare_part", "service_item"];
+
 export default async function EditProductPage({
   params,
 }: {
@@ -19,5 +21,9 @@ export default async function EditProductPage({
 
   if (!product) notFound();
 
-  return <EditProductForm product={product} />;
+  const { data: categoryRows } = await supabase.rpc("get_product_categories", { p_organization_id: org.id });
+  const existing: string[] = (categoryRows ?? []).map((c: any) => c.category);
+  const categories = Array.from(new Set([...DEFAULT_CATEGORIES, ...existing]));
+
+  return <EditProductForm product={product} categories={categories} />;
 }
