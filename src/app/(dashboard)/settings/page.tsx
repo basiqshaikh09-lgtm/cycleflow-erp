@@ -3,19 +3,21 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { getMyActiveOrgId } from "@/lib/get-active-org-client";
+import BrandingUpload from "./branding-upload";
 
 export default function SettingsPage() {
   const supabase = createClient();
+  const [orgId, setOrgId] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [lastBackup, setLastBackup] = useState<string | null>(null);
-  const [activeOrgId, setActiveOrgId] = useState<string | null>(null);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
 
   const [form, setForm] = useState({
     name: "", owner_name: "", email: "", phone: "", gst_number: "",
     address: "", city: "", state: "", pincode: "", currency: "INR", timezone: "Asia/Kolkata",
+    invoice_prefix: "INV", invoice_footer_text: "",
   });
 
   useEffect(() => {
@@ -23,50 +25,42 @@ export default function SettingsPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { setLoading(false); return; }
 
-      const orgId = await getMyActiveOrgId(supabase);
-      if (!orgId) { setLoading(false); return; }
-      setActiveOrgId(orgId);
-
       const { data: membership } = await supabase
         .from("org_members")
-        .select("role")
+        .select("role, organizations(*)")
         .eq("user_id", user.id)
-        .eq("organization_id", orgId)
         .maybeSingle();
 
       if (membership) {
         setIsAdmin(membership.role === "owner" || membership.role === "admin");
-      }
-
-      const { data: org } = await supabase
-        .from("organizations")
-        .select("*")
-        .eq("id", orgId)
-        .maybeSingle();
-
-      if (org) {
-        setLastBackup(org.last_backup_at ?? null);
-        setForm({
-          name: org.name ?? "", owner_name: org.owner_name ?? "", email: org.email ?? "",
-          phone: org.phone ?? "", gst_number: org.gst_number ?? "", address: org.address ?? "",
-          city: org.city ?? "", state: org.state ?? "", pincode: org.pincode ?? "",
-          currency: org.currency ?? "INR", timezone: org.timezone ?? "Asia/Kolkata",
-        });
+        const org = membership.organizations as any;
+        if (org) {
+          setOrgId(org.id);
+          setLastBackup(org.last_backup_at ?? null);
+          setLogoUrl(org.logo_url ?? null);
+          setForm({
+            name: org.name ?? "", owner_name: org.owner_name ?? "", email: org.email ?? "",
+            phone: org.phone ?? "", gst_number: org.gst_number ?? "", address: org.address ?? "",
+            city: org.city ?? "", state: org.state ?? "", pincode: org.pincode ?? "",
+            currency: org.currency ?? "INR", timezone: org.timezone ?? "Asia/Kolkata",
+            invoice_prefix: org.invoice_prefix ?? "INV", invoice_footer_text: org.invoice_footer_text ?? "",
+          });
+        }
       }
       setLoading(false);
     }
     loadOrg();
   }, []);
 
-  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+  function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!activeOrgId) return;
+    if (!orgId) return;
     setSaving(true);
-    await supabase.from("organizations").update(form).eq("id", activeOrgId);
+    await supabase.from("organizations").update(form).eq("id", orgId);
     setSaving(false);
   }
 
@@ -89,6 +83,13 @@ export default function SettingsPage() {
         <p className="text-muted-foreground text-xs">Manage your organization details</p>
       </div>
 
+      {orgId && (
+        <div className="bg-card border border-border rounded-lg p-5 space-y-2">
+          <h2 className="font-semibold text-sm text-foreground">Branding</h2>
+          <BrandingUpload orgId={orgId} currentLogoUrl={logoUrl} onUpdated={setLogoUrl} />
+        </div>
+      )}
+
       <div className="bg-card border border-border rounded-lg p-5 space-y-2">
         <h2 className="font-semibold text-sm text-foreground">Data Backup</h2>
         {lastBackup ? (
@@ -96,7 +97,7 @@ export default function SettingsPage() {
             Last backup: {new Date(lastBackup).toLocaleString()} ({daysSinceBackup} day{daysSinceBackup === 1 ? "" : "s"} ago)
           </p>
         ) : (
-          <p className="text-xs text-amber-600">You've never downloaded a backup. Recommended during beta.</p>
+          <p className="text-xs text-amber-600">You've never downloaded a backup.</p>
         )}
         <Link href="/settings/backup" className="inline-block bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium mt-1">
           Go to Backup Page
@@ -105,7 +106,6 @@ export default function SettingsPage() {
 
       <div className="bg-card border border-border rounded-lg p-5 space-y-2">
         <h2 className="font-semibold text-sm text-foreground">Coupon Codes</h2>
-        <p className="text-muted-foreground text-xs">Create and manage discount codes usable at checkout.</p>
         <Link href="/settings/coupons" className="inline-block bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium mt-1">
           Manage Coupons
         </Link>
@@ -127,6 +127,17 @@ export default function SettingsPage() {
           <input name="currency" value={form.currency} onChange={handleChange} placeholder="Currency" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
           <input name="timezone" value={form.timezone} onChange={handleChange} placeholder="Timezone" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         </div>
+
+        <div className="border-t border-border pt-3">
+          <label className="text-xs font-medium block mb-1 text-foreground">Invoice Number Prefix</label>
+          <input name="invoice_prefix" value={form.invoice_prefix} onChange={handleChange} placeholder="INV" maxLength={10} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        </div>
+
+        <div>
+          <label className="text-xs font-medium block mb-1 text-foreground">Invoice Footer / Terms (shown on every bill)</label>
+          <textarea name="invoice_footer_text" value={form.invoice_footer_text} onChange={handleChange} placeholder="e.g. Goods once sold will not be taken back." rows={2} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        </div>
+
         <button type="submit" disabled={saving} className="w-full bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">
           {saving ? "Saving..." : "Save Changes"}
         </button>

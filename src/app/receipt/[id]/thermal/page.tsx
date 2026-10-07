@@ -1,5 +1,3 @@
-"use client";
-
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -13,7 +11,7 @@ export default async function ThermalReceiptPage({
 
   const { data: invoice } = await supabase
     .from("sales_invoices")
-    .select("*, customers(name, phone), organizations(name, phone)")
+    .select("*, customers(name, phone), organizations(name, phone, logo_url, invoice_footer_text)")
     .eq("id", id)
     .single();
 
@@ -28,6 +26,9 @@ export default async function ThermalReceiptPage({
     <div className="min-h-screen bg-slate-200 py-6 print:bg-white print:py-0 flex justify-center text-slate-900">
       <div className="w-[300px] bg-white p-3 text-xs font-mono print:w-full">
         <div className="text-center mb-2">
+          {invoice.organizations?.logo_url && (
+            <img src={invoice.organizations.logo_url} alt="Logo" className="h-10 mx-auto mb-1 object-contain" />
+          )}
           <p className="font-bold">{invoice.organizations?.name}</p>
           <p>{invoice.organizations?.phone}</p>
         </div>
@@ -46,8 +47,14 @@ export default async function ThermalReceiptPage({
         <div className="flex justify-between"><span>Subtotal</span><span>{Number(invoice.subtotal).toFixed(2)}</span></div>
         <div className="flex justify-between"><span>Discount</span><span>-{Number(invoice.discount).toFixed(2)}</span></div>
         <div className="flex justify-between"><span>Tax</span><span>{Number(invoice.tax).toFixed(2)}</span></div>
+        {Number(invoice.round_off) !== 0 && (
+          <div className="flex justify-between"><span>Round Off</span><span>{Number(invoice.round_off) > 0 ? "+" : ""}{Number(invoice.round_off).toFixed(2)}</span></div>
+        )}
         <div className="flex justify-between font-bold"><span>TOTAL</span><span>₹{Number(invoice.total).toFixed(2)}</span></div>
         <div className="border-t border-dashed border-black my-1" />
+        {invoice.organizations?.invoice_footer_text && (
+          <p className="text-center mt-1 text-[10px]">{invoice.organizations.invoice_footer_text}</p>
+        )}
         <p className="text-center mt-2">Thank you!</p>
         <button
           onClick={() => window.print()}

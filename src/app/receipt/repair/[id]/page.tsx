@@ -11,7 +11,7 @@ export default async function RepairInvoicePage({
 
   const { data: ticket } = await supabase
     .from("repair_tickets")
-    .select("*, customers(name, phone, address), employees(name), organizations(name, address, phone, gst_number)")
+    .select("*, customers(name, phone, address), employees(name), organizations(name, address, phone, gst_number, logo_url, invoice_footer_text)")
     .eq("id", id)
     .single();
 
@@ -34,6 +34,9 @@ export default async function RepairInvoicePage({
     <div className="min-h-screen bg-slate-100 py-8 print:bg-white print:py-0 flex justify-center text-slate-900">
       <div className="max-w-md w-full bg-white border-2 border-black p-6 text-sm">
         <div className="text-center border-b-2 border-black pb-2 mb-2">
+          {ticket.organizations?.logo_url && (
+            <img src={ticket.organizations.logo_url} alt="Logo" className="h-12 mx-auto mb-2 object-contain" />
+          )}
           <h1 className="font-bold uppercase">Repair Service Invoice</h1>
         </div>
         <p className="font-bold">{ticket.organizations?.name}</p>
@@ -75,6 +78,12 @@ export default async function RepairInvoicePage({
         {warrantyUntil && (
           <div className="border-t border-black my-2 pt-2 text-xs text-slate-600">
             Warranty valid until {warrantyUntil.toLocaleDateString()} ({ticket.warranty_days} days)
+          </div>
+        )}
+
+        {ticket.organizations?.invoice_footer_text && (
+          <div className="border-t border-black mt-2 pt-2 text-[10px] text-slate-600">
+            {ticket.organizations.invoice_footer_text}
           </div>
         )}
       </div>

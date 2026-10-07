@@ -47,6 +47,9 @@ interface Cart {
   discount: number;
   paymentMethod: string;
   amountPaid: number;
+  splitEnabled: boolean;
+  splitMethod: string;
+  splitAmount: number;
   couponCode: string;
   couponDiscount: number;
 }
@@ -60,6 +63,9 @@ function createEmptyCart(cartNumber: number): Cart {
     discount: 0,
     paymentMethod: "cash",
     amountPaid: 0,
+    splitEnabled: false,
+    splitMethod: "upi",
+    splitAmount: 0,
     couponCode: "",
     couponDiscount: 0,
   };
@@ -230,11 +236,16 @@ export default function POSPage() {
   const afterDiscount = subtotal - totalDiscount;
   const tax = computeLineTax(activeCart.items, subtotal, totalDiscount);
   const total = afterDiscount + tax;
-  const due = total - activeCart.amountPaid;
+  const totalPaidAcrossMethods = activeCart.amountPaid + (activeCart.splitEnabled ? activeCart.splitAmount : 0);
+  const due = total - totalPaidAcrossMethods;
 
   async function handleCompleteSale() {
     if (!orgId) { toast.error("No organization found."); return; }
     if (activeCart.items.length === 0) { toast.error("Cart is empty."); return; }
+    if (activeCart.splitEnabled && totalPaidAcrossMethods > total) {
+      toast.error("The two payment amounts add up to more than the total.");
+      return;
+    }
 
     if (activeCart.customerId && due > 0) {
       const { data: customer } = await supabase
@@ -263,6 +274,14 @@ export default function POSPage() {
         amountPaid: activeCart.amountPaid,
         idempotencyKey: activeCart.id,
       });
+
+      if (activeCart.splitEnabled && activeCart.splitAmount > 0) {
+        await supabase.rpc("record_sale_payment", {
+          p_invoice_id: invoice.id,
+          p_amount: activeCart.splitAmount,
+          p_payment_method: activeCart.splitMethod,
+        });
+      }
 
       invalidatePOSCache();
 
@@ -439,6 +458,22 @@ export default function POSPage() {
                 Pay full amount (₹{total.toFixed(2)})
               </button>
             </div>
+
+            <label className="flex items-center gap-1.5 text-xs text-foreground">
+              <input type="checkbox" checked={activeCart.splitEnabled} onChange={(e) => updateActiveCart({ splitEnabled: e.target.checked })} />
+              Split across two payment methods
+            </label>
+
+            {activeCart.splitEnabled && (
+              <div className="grid grid-cols-2 gap-2 pl-1">
+                <select value={activeCart.splitMethod} onChange={(e) => updateActiveCart({ splitMethod: e.target.value })} className="border border-border bg-background text-foreground rounded-md p-2 text-xs">
+                  <option value="cash">Cash</option>
+                  <option value="upi">UPI</option>
+                  <option value="card">Card</option>
+                </select>
+                <input type="number" step="0.01" value={activeCart.splitAmount} onChange={(e) => updateActiveCart({ splitAmount: Number(e.target.value) })} placeholder="Amount" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+              </div>
+            )}
           </div>
 
           <div className="bg-card border border-border rounded-lg p-3 space-y-1 text-xs">
@@ -450,12 +485,6 @@ export default function POSPage() {
             <div className="flex justify-between text-red-600 font-medium"><span>Due</span><span>₹{due.toFixed(2)}</span></div>
           </div>
 
-          {!activeCart.customerId && total >= 50000 && (
-            <div className="bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 rounded-lg p-2.5 text-xs">
-              This sale is ₹50,000+ to a walk-in customer. GST rules require capturing the buyer's name, address, and state on invoices this large — consider using "+ New customer" above instead of walk-in.
-            </div>
-          )}
-          
           <button onClick={handleCompleteSale} disabled={loading} className="w-full bg-brand text-brand-foreground rounded-lg p-4 font-semibold text-lg">
             {loading ? "Processing..." : "Complete Sale"}
           </button>

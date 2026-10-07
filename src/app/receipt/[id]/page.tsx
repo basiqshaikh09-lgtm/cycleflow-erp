@@ -14,7 +14,7 @@ export default async function ReceiptPage({
 
   const { data: invoice } = await supabase
     .from("sales_invoices")
-    .select("*, customers(name, phone, email, address, gst, state), organizations(name, address, phone, gst_number, state)")
+    .select("*, customers(name, phone, email, address, gst, state), organizations(name, address, phone, gst_number, state, logo_url, invoice_footer_text)")
     .eq("id", id)
     .single();
 
@@ -53,6 +53,9 @@ export default async function ReceiptPage({
 
         <div className="bg-white border-2 border-black print:border p-3 sm:p-6 text-xs sm:text-sm">
           <div className="text-center border-b-2 border-black pb-3 mb-3">
+            {invoice.organizations?.logo_url && (
+              <img src={invoice.organizations.logo_url} alt="Logo" className="h-12 mx-auto mb-2 object-contain" />
+            )}
             <h1 className="text-base sm:text-lg font-bold uppercase">TAX INVOICE</h1>
           </div>
 
@@ -139,7 +142,7 @@ export default async function ReceiptPage({
                   <td className="border border-black p-1" colSpan={isInterState ? 7 : 8}>Total Tax</td>
                   <td className="border border-black p-1 text-right">{totalTax.toFixed(2)}</td>
                 </tr>
-                                {Number(invoice.round_off) !== 0 && (
+                {Number(invoice.round_off) !== 0 && (
                   <tr className="border border-black">
                     <td className="border border-black p-1" colSpan={isInterState ? 7 : 8}>Round Off</td>
                     <td className="border border-black p-1 text-right">{Number(invoice.round_off) > 0 ? "+" : ""}{Number(invoice.round_off).toFixed(2)}</td>
@@ -167,7 +170,13 @@ export default async function ReceiptPage({
             </div>
           </div>
 
-          <div className="flex justify-between items-end pt-8">
+          {invoice.organizations?.invoice_footer_text && (
+            <div className="border-t border-black pt-2 mb-4 text-[10px] sm:text-xs">
+              {invoice.organizations.invoice_footer_text}
+            </div>
+          )}
+
+          <div className="flex justify-between items-end pt-4">
             <p className="text-[10px] sm:text-xs text-slate-500">This is a computer generated invoice.</p>
             <div className="text-center">
               <p className="border-t border-black pt-1 mt-8 text-xs sm:text-sm">Authorized Signatory</p>
