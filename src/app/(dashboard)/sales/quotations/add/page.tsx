@@ -188,8 +188,8 @@ export default function NewQuotationPage() {
         </div>
 
         <div className="border-t border-border pt-3 space-y-1 text-xs">
-          <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className="text-foreground">₹{subtotal.toFixed(2)}</span></div>
-          <div className="flex justify-between font-semibold text-sm text-foreground"><span>Total</span><span>₹{total.toFixed(2)}</span></div>
+          <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className="text-foreground">₹{subtotal.toFixed(0)}</span></div>
+          <div className="flex justify-between font-semibold text-sm text-foreground"><span>Total</span><span>₹{total.toFixed(0)}</span></div>
         </div>
 
         <button type="submit" disabled={loading} className="w-full bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">

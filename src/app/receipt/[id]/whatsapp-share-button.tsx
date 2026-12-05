@@ -17,7 +17,7 @@ export default function WhatsAppShareButton({
     "Here is your invoice " +
     invoiceNumber +
     " for Rs. " +
-    total.toFixed(2) +
+    total.toFixed(0) +
     ". View it here: " +
     pageUrl;
 

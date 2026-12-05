@@ -38,7 +38,7 @@ export default async function BankReconciliationPage() {
       </div>
 
       <div className="bg-amber-50 text-amber-700 rounded-lg p-3 text-xs">
-        Unreconciled amount: ₹{unreconciledTotal.toFixed(2)}
+        Unreconciled amount: ₹{unreconciledTotal.toFixed(0)}
       </div>
 
       <ReconciliationTable rows={rows} />

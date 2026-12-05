@@ -71,8 +71,8 @@ export default async function RepairInvoicePage({
         <div className="border-t border-black my-2 pt-2 space-y-1">
           <div className="flex justify-between"><span>Parts Cost</span><span>₹{ticket.actual_cost}</span></div>
           <div className="flex justify-between"><span>Labor Cost</span><span>₹{ticket.labor_cost}</span></div>
-          <div className="flex justify-between"><span>GST ({ticket.tax_percent ?? 18}%)</span><span>₹{taxAmount.toFixed(2)}</span></div>
-          <div className="flex justify-between font-bold text-base border-t border-black pt-1"><span>Total</span><span>₹{total.toFixed(2)}</span></div>
+          <div className="flex justify-between"><span>GST ({ticket.tax_percent ?? 18}%)</span><span>₹{taxAmount.toFixed(0)}</span></div>
+          <div className="flex justify-between font-bold text-base border-t border-black pt-1"><span>Total</span><span>₹{total.toFixed(0)}</span></div>
         </div>
 
         {warrantyUntil && (

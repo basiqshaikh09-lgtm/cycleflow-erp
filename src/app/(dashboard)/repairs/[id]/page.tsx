@@ -50,8 +50,8 @@ export default async function RepairDetailPage({
           <div><span className="text-muted-foreground block">Estimated Cost</span><span className="text-foreground">₹{ticket.estimated_cost ?? "—"}</span></div>
           <div><span className="text-muted-foreground block">Labor Cost</span><span className="text-foreground">₹{ticket.labor_cost}</span></div>
           <div><span className="text-muted-foreground block">Parts Cost</span><span className="text-foreground">₹{ticket.actual_cost}</span></div>
-          <div><span className="text-muted-foreground block">GST ({ticket.tax_percent ?? 18}%)</span><span className="text-foreground">₹{Number(ticket.tax_amount ?? 0).toFixed(2)}</span></div>
-          <div><span className="text-muted-foreground block">Total Cost</span><span className="font-semibold text-foreground">₹{totalCost.toFixed(2)}</span></div>
+          <div><span className="text-muted-foreground block">GST ({ticket.tax_percent ?? 18}%)</span><span className="text-foreground">₹{Number(ticket.tax_amount ?? 0).toFixed(0)}</span></div>
+          <div><span className="text-muted-foreground block">Total Cost</span><span className="font-semibold text-foreground">₹{totalCost.toFixed(0)}</span></div>
           {ticket.warranty_days > 0 && (
             <div><span className="text-muted-foreground block">Warranty</span><span className="text-foreground">{ticket.warranty_days} days</span></div>
           )}

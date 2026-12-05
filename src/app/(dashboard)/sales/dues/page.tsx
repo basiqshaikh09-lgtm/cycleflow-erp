@@ -19,7 +19,7 @@ export default async function SalesDuesPage() {
       <div>
         <Link href="/sales" className="text-xs text-brand">← Back to Sales</Link>
         <h1 className="text-xl font-bold text-foreground mt-1">Outstanding Dues</h1>
-        <p className="text-muted-foreground text-xs">{invoices?.length ?? 0} invoice(s) with a balance — ₹{totalDue.toFixed(2)} total</p>
+        <p className="text-muted-foreground text-xs">{invoices?.length ?? 0} invoice(s) with a balance — ₹{totalDue.toFixed(0)} total</p>
       </div>
 
       <div className="rounded-lg border border-border bg-card">

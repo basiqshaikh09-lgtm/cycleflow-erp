@@ -2,13 +2,14 @@ import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
 import { canAccess } from "@/lib/permissions";
 import SalesTable from "./sales-table";
+import AutoFilters from "@/components/auto-filters";
 
 const PAGE_SIZE = 20;
 
 export default async function SalesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; q?: string; status?: string; from?: string; to?: string }>;
 }) {
   const { supabase, org, role } = await getCurrentOrg();
 
@@ -20,48 +21,67 @@ export default async function SalesPage({
   const page = Math.max(1, Number(params.page ?? "1"));
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
+  const q = (params.q ?? "").trim();
 
-  const { data: invoices, count } = await supabase
+  let query = supabase
     .from("sales_invoices")
     .select("*, customers(name)", { count: "exact" })
     .eq("organization_id", org.id)
-    .eq("type", "invoice")
+    .eq("type", "invoice");
+
+  if (q) query = query.ilike("invoice_number", `%${q}%`);
+  if (params.status === "due") query = query.gt("amount_due", 0);
+  if (params.status === "paid") query = query.eq("amount_due", 0);
+  if (params.from) query = query.gte("created_at", params.from);
+  if (params.to) query = query.lte("created_at", `${params.to}T23:59:59`);
+
+  const { data: invoices, count } = await query
     .order("created_at", { ascending: false })
     .range(from, to);
 
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
+
+  function pageLink(p: number) {
+    const sp = new URLSearchParams();
+    Object.entries({ ...params, page: String(p) }).forEach(([k, v]) => { if (v) sp.set(k, v as string); });
+    return `/sales?${sp.toString()}`;
+  }
 
   return (
     <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold text-foreground">Sales</h1>
-          <p className="text-muted-foreground text-xs">{count ?? 0} total invoices</p>
+          <p className="text-muted-foreground text-xs">{count ?? 0} invoices</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Link href="/sales/dues" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">
-            Dues
-          </Link>
-          <Link href="/sales/quotations" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">
-            Quotations
-          </Link>
-          <Link href="/sales/returns" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">
-            Returns
-          </Link>
-          <Link href="/sales/pos" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
-            + New Sale
-          </Link>
+          <Link href="/sales/dues" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">Dues</Link>
+          <Link href="/sales/quotations" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">Quotations</Link>
+          <Link href="/sales/returns" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">Returns</Link>
+          <Link href="/sales/pos" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">+ New Sale</Link>
         </div>
       </div>
+
+      <AutoFilters
+        fields={[
+          { name: "q", type: "search", placeholder: "Search invoice number..." },
+          {
+            name: "status", type: "select", placeholder: "All payments",
+            options: [{ value: "due", label: "Has dues" }, { value: "paid", label: "Fully paid" }],
+          },
+          { name: "from", type: "date", placeholder: "From date" },
+          { name: "to", type: "date", placeholder: "To date" },
+        ]}
+      />
 
       <SalesTable invoices={invoices ?? []} />
 
       {totalPages > 1 && (
         <div className="flex justify-center gap-2">
-          {page > 1 && <Link href={`/sales?page=${page - 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
+          {page > 1 && <Link href={pageLink(page - 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
           <span className="px-3 py-1.5 text-xs text-muted-foreground">Page {page} of {totalPages}</span>
-          {page < totalPages && <Link href={`/sales?page=${page + 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
+          {page < totalPages && <Link href={pageLink(page + 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
         </div>
       )}
     </div>

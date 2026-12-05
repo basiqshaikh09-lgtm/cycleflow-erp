@@ -5,6 +5,7 @@ export interface PurchaseLineItem {
   product_id: string;
   quantity: number;
   unit_cost: number;
+  gst_rate?: number;
 }
 
 export interface CreatePurchaseInput {

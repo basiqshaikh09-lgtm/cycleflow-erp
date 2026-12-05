@@ -49,8 +49,8 @@ export default async function TrialBalancePage() {
                     <tr key={acc.id} className="border-t border-border">
                       <td className="px-3 py-1.5 text-foreground">{acc.code} — {acc.name}</td>
                       <td className="px-3 py-1.5 capitalize text-muted-foreground">{acc.type}</td>
-                      <td className="px-3 py-1.5 text-right text-foreground">{t.debit > 0 ? `₹${t.debit.toFixed(2)}` : "—"}</td>
-                      <td className="px-3 py-1.5 text-right text-foreground">{t.credit > 0 ? `₹${t.credit.toFixed(2)}` : "—"}</td>
+                      <td className="px-3 py-1.5 text-right text-foreground">{t.debit > 0 ? `₹${t.debit.toFixed(0)}` : "—"}</td>
+                      <td className="px-3 py-1.5 text-right text-foreground">{t.credit > 0 ? `₹${t.credit.toFixed(0)}` : "—"}</td>
                     </tr>
                   );
                 })
@@ -60,8 +60,8 @@ export default async function TrialBalancePage() {
               <tfoot>
                 <tr className="border-t border-border font-semibold bg-muted">
                   <td className="px-3 py-2 text-foreground" colSpan={2}>Total</td>
-                  <td className="px-3 py-2 text-right text-foreground">₹{totalDebit.toFixed(2)}</td>
-                  <td className="px-3 py-2 text-right text-foreground">₹{totalCredit.toFixed(2)}</td>
+                  <td className="px-3 py-2 text-right text-foreground">₹{totalDebit.toFixed(0)}</td>
+                  <td className="px-3 py-2 text-right text-foreground">₹{totalCredit.toFixed(0)}</td>
                 </tr>
               </tfoot>
             )}

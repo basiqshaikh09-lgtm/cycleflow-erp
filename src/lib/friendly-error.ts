@@ -10,11 +10,29 @@ export function getFriendlyErrorMessage(error: any): string {
   if (message.includes("org_limit_reached")) {
     return "You've reached the maximum number of shops for one account. Contact support if you genuinely need more.";
   }
+  if (message.includes("invalid_tax_rate")) {
+    return "That tax rate isn't a valid GST percentage.";
+  }
   if (message.includes("overpayment")) {
-    return "That amount is more than what's actually due on this invoice.";
+    return "That amount is more than what's actually due.";
+  }
+  if (message.includes("invalid_discount")) {
+    return "The discount can't be negative or more than the bill amount.";
   }
   if (message.includes("invalid_amount")) {
-    return "Enter a valid payment amount greater than zero.";
+    return "Enter a valid payment amount.";
+  }
+  if (message.includes("invalid_quantity")) {
+    return "Quantity must be at least 1.";
+  }
+  if (message.includes("invalid_status")) {
+    return "This order can't accept a bill in its current status.";
+  }
+  if (message.includes("invalid_product")) {
+    return "Each bill line needs a product, or a new product with a name and SKU.";
+  }
+  if (message.includes("invalid_request")) {
+    return "That request was incomplete. Please check the form and try again.";
   }
   if (message.includes("not_found")) {
     return "That record couldn't be found — it may have been deleted.";
@@ -25,7 +43,7 @@ export function getFriendlyErrorMessage(error: any): string {
 
   switch (code) {
     case "23505":
-      return "This already exists — check for a duplicate (e.g. SKU, code, or email already in use).";
+      return "This already exists — check for a duplicate (for example the same SKU or the same supplier bill number).";
     case "23503":
       return "This can't be completed because it's linked to existing records (e.g. past sales, purchases, or repairs).";
     case "23502":

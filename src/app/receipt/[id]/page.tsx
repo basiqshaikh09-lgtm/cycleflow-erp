@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import PrintButton from "./print-button";
 import WhatsAppShareButton from "./whatsapp-share-button";
 import { numberToWordsINR } from "@/lib/number-to-words";
+import { formatMoney, formatNumber, roundMoney, splitGst } from "@/lib/money";
 
 export default async function ReceiptPage({
   params,
@@ -28,16 +29,17 @@ export default async function ReceiptPage({
     .eq("invoice_id", id);
 
   const lines = items ?? [];
-  const subtotal = Number(invoice.subtotal);
-  const totalTax = Number(invoice.tax);
   const isInterState = invoice.is_inter_state === true;
+  const totalTax = roundMoney(Number(invoice.tax));
+  const totalSplit = splitGst(totalTax);
+  const cols = isInterState ? 7 : 8;
 
   const enrichedLines = lines.map((item: any) => {
-    const lineTax = Number(item.tax_amount ?? 0);
-    return isInterState
-      ? { ...item, gstPercent: item.tax_rate, igst: lineTax }
-      : { ...item, gstPercent: item.tax_rate, cgst: lineTax / 2, sgst: lineTax / 2 };
+    const lineTax = roundMoney(Number(item.tax_amount ?? 0));
+    return { ...item, lineTax, split: splitGst(lineTax) };
   });
+
+  const cell = "border border-black p-1";
 
   return (
     <div className="min-h-screen bg-slate-100 py-4 sm:py-8 print:bg-white print:py-0 text-slate-900">
@@ -88,69 +90,82 @@ export default async function ReceiptPage({
             <table className="w-full border-collapse mb-3 min-w-[560px]">
               <thead>
                 <tr className="border-2 border-black">
-                  <th className="border border-black p-1">S.No</th>
-                  <th className="border border-black p-1 text-left">Particulars</th>
-                  <th className="border border-black p-1">HSN</th>
-                  <th className="border border-black p-1">Qty</th>
-                  <th className="border border-black p-1">Rate</th>
-                  <th className="border border-black p-1">GST%</th>
+                  <th className={cell}>S.No</th>
+                  <th className={`${cell} text-left`}>Particulars</th>
+                  <th className={cell}>HSN</th>
+                  <th className={cell}>Qty</th>
+                  <th className={cell}>Rate</th>
+                  <th className={cell}>GST%</th>
                   {isInterState ? (
-                    <th className="border border-black p-1">IGST</th>
+                    <th className={cell}>IGST</th>
                   ) : (
                     <>
-                      <th className="border border-black p-1">CGST</th>
-                      <th className="border border-black p-1">SGST</th>
+                      <th className={cell}>CGST</th>
+                      <th className={cell}>SGST</th>
                     </>
                   )}
-                  <th className="border border-black p-1">Amount</th>
+                  <th className={cell}>Amount</th>
                 </tr>
               </thead>
               <tbody>
                 {enrichedLines.map((item: any, i: number) => (
                   <tr key={item.id} className="border border-black">
-                    <td className="border border-black p-1 text-center">{i + 1}</td>
-                    <td className="border border-black p-1">
+                    <td className={`${cell} text-center`}>{i + 1}</td>
+                    <td className={cell}>
                       {item.products?.name}
                       <div className="text-[10px] text-slate-500">{item.products?.sku}</div>
                     </td>
-                    <td className="border border-black p-1 text-center">{item.products?.hsn ?? "-"}</td>
-                    <td className="border border-black p-1 text-center">{item.quantity}</td>
-                    <td className="border border-black p-1 text-right">{Number(item.unit_price).toFixed(2)}</td>
-                    <td className="border border-black p-1 text-center">{item.gstPercent ?? "-"}</td>
+                    <td className={`${cell} text-center`}>{item.products?.hsn ?? "-"}</td>
+                    <td className={`${cell} text-center`}>{item.quantity}</td>
+                    <td className={`${cell} text-right`}>{formatNumber(item.unit_price)}</td>
+                    <td className={`${cell} text-center`}>{item.tax_rate ?? "-"}</td>
                     {isInterState ? (
-                      <td className="border border-black p-1 text-right">{item.igst.toFixed(2)}</td>
+                      <td className={`${cell} text-right`}>{formatNumber(item.lineTax)}</td>
                     ) : (
                       <>
-                        <td className="border border-black p-1 text-right">{item.cgst.toFixed(2)}</td>
-                        <td className="border border-black p-1 text-right">{item.sgst.toFixed(2)}</td>
+                        <td className={`${cell} text-right`}>{formatNumber(item.split.cgst)}</td>
+                        <td className={`${cell} text-right`}>{formatNumber(item.split.sgst)}</td>
                       </>
                     )}
-                    <td className="border border-black p-1 text-right">{Number(item.total).toFixed(2)}</td>
+                    <td className={`${cell} text-right`}>{formatNumber(item.total)}</td>
                   </tr>
                 ))}
                 <tr className="border-2 border-black font-semibold">
-                  <td className="border border-black p-1" colSpan={isInterState ? 7 : 8}>Subtotal</td>
-                  <td className="border border-black p-1 text-right">{subtotal.toFixed(2)}</td>
+                  <td className={cell} colSpan={cols}>Subtotal</td>
+                  <td className={`${cell} text-right`}>{formatNumber(invoice.subtotal)}</td>
                 </tr>
                 {Number(invoice.discount) > 0 && (
                   <tr className="border border-black">
-                    <td className="border border-black p-1" colSpan={isInterState ? 7 : 8}>Discount</td>
-                    <td className="border border-black p-1 text-right">-{Number(invoice.discount).toFixed(2)}</td>
+                    <td className={cell} colSpan={cols}>Discount</td>
+                    <td className={`${cell} text-right`}>-{formatNumber(invoice.discount)}</td>
                   </tr>
                 )}
-                <tr className="border border-black">
-                  <td className="border border-black p-1" colSpan={isInterState ? 7 : 8}>Total Tax</td>
-                  <td className="border border-black p-1 text-right">{totalTax.toFixed(2)}</td>
-                </tr>
-                {Number(invoice.round_off) !== 0 && (
+                {isInterState ? (
                   <tr className="border border-black">
-                    <td className="border border-black p-1" colSpan={isInterState ? 7 : 8}>Round Off</td>
-                    <td className="border border-black p-1 text-right">{Number(invoice.round_off) > 0 ? "+" : ""}{Number(invoice.round_off).toFixed(2)}</td>
+                    <td className={cell} colSpan={cols}>IGST</td>
+                    <td className={`${cell} text-right`}>{formatNumber(totalTax)}</td>
+                  </tr>
+                ) : (
+                  <>
+                    <tr className="border border-black">
+                      <td className={cell} colSpan={cols}>CGST</td>
+                      <td className={`${cell} text-right`}>{formatNumber(totalSplit.cgst)}</td>
+                    </tr>
+                    <tr className="border border-black">
+                      <td className={cell} colSpan={cols}>SGST</td>
+                      <td className={`${cell} text-right`}>{formatNumber(totalSplit.sgst)}</td>
+                    </tr>
+                  </>
+                )}
+                {roundMoney(Number(invoice.round_off)) !== 0 && (
+                  <tr className="border border-black">
+                    <td className={cell} colSpan={cols}>Round Off</td>
+                    <td className={`${cell} text-right`}>{formatNumber(invoice.round_off)}</td>
                   </tr>
                 )}
                 <tr className="border-2 border-black font-bold text-sm sm:text-base">
-                  <td className="border border-black p-1" colSpan={isInterState ? 7 : 8}>Grand Total</td>
-                  <td className="border border-black p-1 text-right">₹{Number(invoice.total).toFixed(2)}</td>
+                  <td className={cell} colSpan={cols}>Grand Total</td>
+                  <td className={`${cell} text-right`}>{formatMoney(invoice.total)}</td>
                 </tr>
               </tbody>
             </table>
@@ -158,14 +173,14 @@ export default async function ReceiptPage({
 
           <div className="border border-black p-2 mb-3">
             <p className="font-semibold">Amount in Words:</p>
-            <p>{numberToWordsINR(Number(invoice.total))}</p>
+            <p>{numberToWordsINR(roundMoney(Number(invoice.total)))}</p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm mb-6">
             <div>
-              <p>Amount Paid: ₹{Number(invoice.amount_paid).toFixed(2)}</p>
+              <p>Amount Paid: {formatMoney(invoice.amount_paid)}</p>
               {Number(invoice.amount_due) > 0 && (
-                <p className="font-semibold">Balance Due: ₹{Number(invoice.amount_due).toFixed(2)}</p>
+                <p className="font-semibold">Balance Due: {formatMoney(invoice.amount_due)}</p>
               )}
             </div>
           </div>

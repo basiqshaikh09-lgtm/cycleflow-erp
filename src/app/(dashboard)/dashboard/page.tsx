@@ -53,16 +53,16 @@ export default async function DashboardPage() {
   const topProduct = Object.values(productSales).sort((a, b) => b.qty - a.qty)[0];
 
   const cards = [
-    { label: "Today's Sales", value: `₹${todaysSales.toFixed(2)}` },
-    { label: "Total Revenue", value: `₹${totalRevenue.toFixed(2)}` },
+    { label: "Today's Sales", value: `₹${todaysSales.toFixed(0)}` },
+    { label: "Total Revenue", value: `₹${totalRevenue.toFixed(0)}` },
     { label: "Today's Orders", value: todaysOrders },
-    { label: "Inventory Value", value: `₹${inventoryValue.toFixed(2)}` },
+    { label: "Inventory Value", value: `₹${inventoryValue.toFixed(0)}` },
     { label: "Pending Repairs", value: activeRepairs?.length ?? 0 },
     { label: "Low Stock Items", value: lowStockItems.length },
     { label: "Customers", value: customers?.length ?? 0 },
     { label: "Suppliers", value: suppliers?.length ?? 0 },
-    { label: "Customer Dues", value: `₹${outstandingFromCustomers.toFixed(2)}` },
-    { label: "Supplier Dues", value: `₹${outstandingToSuppliers.toFixed(2)}` },
+    { label: "Customer Dues", value: `₹${outstandingFromCustomers.toFixed(0)}` },
+    { label: "Supplier Dues", value: `₹${outstandingToSuppliers.toFixed(0)}` },
     { label: "Top Product (30d)", value: topProduct ? `${topProduct.name} (${topProduct.qty})` : "—" },
   ];
 

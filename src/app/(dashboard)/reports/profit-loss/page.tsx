@@ -41,9 +41,9 @@ export default async function ProfitLossPage() {
       </div>
 
       <div className="bg-card border border-border rounded-lg p-5 space-y-3 text-xs">
-        <div className="flex justify-between"><span className="text-muted-foreground">Total Revenue (Sales)</span><span className="font-medium text-foreground">₹{totalRevenue.toFixed(2)}</span></div>
-        <div className="flex justify-between"><span className="text-muted-foreground">Cost of Goods Sold</span><span className="font-medium text-red-600">-₹{costOfGoodsSold.toFixed(2)}</span></div>
-        <div className="flex justify-between font-semibold text-sm border-t border-border pt-2 text-foreground"><span>Gross Profit</span><span>₹{grossProfit.toFixed(2)}</span></div>
+        <div className="flex justify-between"><span className="text-muted-foreground">Total Revenue (Sales)</span><span className="font-medium text-foreground">₹{totalRevenue.toFixed(0)}</span></div>
+        <div className="flex justify-between"><span className="text-muted-foreground">Cost of Goods Sold</span><span className="font-medium text-red-600">-₹{costOfGoodsSold.toFixed(0)}</span></div>
+        <div className="flex justify-between font-semibold text-sm border-t border-border pt-2 text-foreground"><span>Gross Profit</span><span>₹{grossProfit.toFixed(0)}</span></div>
 
         <div className="border-t border-border pt-3">
           <p className="font-medium mb-1.5 text-foreground">Expenses by Category</p>
@@ -52,16 +52,16 @@ export default async function ProfitLossPage() {
           ) : (
             <div className="space-y-1">
               {Object.entries(expensesByCategory).map(([cat, amount]) => (
-                <div key={cat} className="flex justify-between"><span className="text-muted-foreground">{cat}</span><span className="text-foreground">₹{amount.toFixed(2)}</span></div>
+                <div key={cat} className="flex justify-between"><span className="text-muted-foreground">{cat}</span><span className="text-foreground">₹{amount.toFixed(0)}</span></div>
               ))}
             </div>
           )}
-          <div className="flex justify-between font-medium mt-2"><span className="text-foreground">Total Expenses</span><span className="text-red-600">-₹{totalExpenses.toFixed(2)}</span></div>
+          <div className="flex justify-between font-medium mt-2"><span className="text-foreground">Total Expenses</span><span className="text-red-600">-₹{totalExpenses.toFixed(0)}</span></div>
         </div>
 
         <div className="flex justify-between text-base font-bold border-t border-border pt-3">
           <span className="text-foreground">Net Profit</span>
-          <span className={netProfit >= 0 ? "text-green-600" : "text-red-600"}>₹{netProfit.toFixed(2)}</span>
+          <span className={netProfit >= 0 ? "text-green-600" : "text-red-600"}>₹{netProfit.toFixed(0)}</span>
         </div>
       </div>
     </div>

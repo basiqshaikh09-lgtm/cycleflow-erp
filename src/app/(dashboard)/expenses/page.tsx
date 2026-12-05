@@ -37,7 +37,7 @@ export default async function ExpensesPage({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold text-foreground">Expenses</h1>
-          <p className="text-muted-foreground text-xs">Total recorded: ₹{total.toFixed(2)}</p>
+          <p className="text-muted-foreground text-xs">Total recorded: ₹{total.toFixed(0)}</p>
         </div>
         <Link href="/expenses/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
           + Add Expense

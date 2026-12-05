@@ -1,5 +1,5 @@
 import { SupabaseClient } from "@supabase/supabase-js";
-import { createPurchaseInvoice } from "./purchase.service";
+import { postPurchaseEntry } from "./accounting.service";
 
 export interface POLineItem {
   product_id: string;
@@ -66,34 +66,95 @@ export async function updatePOStatus(
   if (error) throw error;
 }
 
+// Orders no longer add stock. Stock is added only when a supplier bill is confirmed.
 export async function receivePurchaseOrder(
+  _supabase: SupabaseClient,
+  _poId: string,
+  _paymentMethod: string,
+  _amountPaid: number
+): Promise<never> {
+  throw new Error("Use \"Add Purchase Bill\" on the order to receive stock.");
+}
+
+export interface BillLineInput {
+  product_id?: string;
+  new_product?: {
+    name: string;
+    sku: string;
+    category: string;
+    selling_price: number;
+    gst_rate: number;
+    barcode?: string;
+    brand?: string;
+    hsn?: string;
+    min_stock?: number;
+  };
+  quantity: number;
+  unit_cost: number;
+  gst_rate: number;
+}
+
+export interface ConfirmBillInput {
+  organizationId: string;
+  purchaseOrderId: string;
+  supplierInvoiceNumber: string;
+  billDate: string;
+  items: BillLineInput[];
+  discount: number;
+  paymentMethod: string;
+  amountPaid: number;
+  idempotencyKey: string;
+}
+
+export async function confirmPurchaseBill(
   supabase: SupabaseClient,
-  poId: string,
-  paymentMethod: string,
-  amountPaid: number
+  input: ConfirmBillInput
 ) {
-  const { data: po, error: poError } = await supabase.from("purchase_orders").select("*").eq("id", poId).single();
-  if (poError || !po) throw poError ?? new Error("Purchase order not found");
-  if (po.status === "received") throw new Error("This PO has already been received.");
-
-  const { data: items, error: itemsError } = await supabase
-    .from("purchase_order_items")
-    .select("product_id, quantity, unit_cost")
-    .eq("purchase_order_id", poId);
-
-  if (itemsError || !items) throw itemsError;
-
-  const invoice = await createPurchaseInvoice(supabase, {
-    organizationId: po.organization_id,
-    supplierId: po.supplier_id ?? undefined,
-    items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity, unit_cost: Number(i.unit_cost) })),
-    discount: 0,
-    paymentMethod,
-    amountPaid,
+  const { data, error } = await supabase.rpc("confirm_purchase_bill", {
+    p_organization_id: input.organizationId,
+    p_purchase_order_id: input.purchaseOrderId,
+    p_supplier_invoice_number: input.supplierInvoiceNumber,
+    p_bill_date: input.billDate,
+    p_items: input.items,
+    p_discount: input.discount,
+    p_payment_method: input.paymentMethod,
+    p_amount_paid: input.amountPaid,
+    p_idempotency_key: input.idempotencyKey,
   });
 
-  await supabase.from("purchase_invoices").update({ purchase_order_id: poId }).eq("id", invoice.id);
-  await updatePOStatus(supabase, poId, "received");
+  if (error) throw error;
 
-  return invoice;
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row?.out_invoice_id) throw new Error("The bill could not be confirmed.");
+
+  const invoiceId = row.out_invoice_id as string;
+  const created = Boolean(row.out_created);
+
+  // Only post accounting for a bill created by this call, never for a repeated request.
+  if (created) {
+    try {
+      const { data: invoice } = await supabase
+        .from("purchase_invoices")
+        .select("total, amount_paid")
+        .eq("id", invoiceId)
+        .single();
+      await postPurchaseEntry(
+        supabase,
+        input.organizationId,
+        invoiceId,
+        Number(invoice!.total),
+        Number(invoice!.amount_paid)
+      );
+    } catch (err: any) {
+      console.error("Accounting entry failed for purchase bill:", err);
+      await supabase.from("accounting_failures").insert({
+        organization_id: input.organizationId,
+        reference_type: "purchase",
+        reference_id: invoiceId,
+        error_message: err?.message ?? "Unknown accounting error",
+      });
+    }
+  }
+
+  return { invoiceId, created };
 }

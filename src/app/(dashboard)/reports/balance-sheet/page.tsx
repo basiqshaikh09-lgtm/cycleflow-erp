@@ -36,23 +36,23 @@ export default async function BalanceSheetPage() {
       <div className="bg-card border border-border rounded-lg p-5 space-y-4 text-xs">
         <div>
           <h2 className="font-semibold mb-1.5 text-foreground">Assets</h2>
-          <div className="flex justify-between font-medium border-t border-border pt-1.5 text-foreground"><span>Total Assets</span><span>₹{assets.toFixed(2)}</span></div>
+          <div className="flex justify-between font-medium border-t border-border pt-1.5 text-foreground"><span>Total Assets</span><span>₹{assets.toFixed(0)}</span></div>
         </div>
 
         <div>
           <h2 className="font-semibold mb-1.5 text-foreground">Liabilities</h2>
-          <div className="flex justify-between"><span className="text-muted-foreground">Accounts Payable &amp; other liabilities</span><span className="text-foreground">₹{liabilities.toFixed(2)}</span></div>
+          <div className="flex justify-between"><span className="text-muted-foreground">Accounts Payable &amp; other liabilities</span><span className="text-foreground">₹{liabilities.toFixed(0)}</span></div>
         </div>
 
         <div>
           <h2 className="font-semibold mb-1.5 text-foreground">Equity</h2>
-          <div className="flex justify-between"><span className="text-muted-foreground">Owner's Equity</span><span className="text-foreground">₹{equity.toFixed(2)}</span></div>
-          <div className="flex justify-between"><span className="text-muted-foreground">Retained Earnings</span><span className="text-foreground">₹{retainedEarnings.toFixed(2)}</span></div>
+          <div className="flex justify-between"><span className="text-muted-foreground">Owner's Equity</span><span className="text-foreground">₹{equity.toFixed(0)}</span></div>
+          <div className="flex justify-between"><span className="text-muted-foreground">Retained Earnings</span><span className="text-foreground">₹{retainedEarnings.toFixed(0)}</span></div>
         </div>
 
         <div className="flex justify-between font-bold border-t border-border pt-3 text-foreground">
           <span>Liabilities + Equity</span>
-          <span>₹{totalLiabilitiesAndEquity.toFixed(2)}</span>
+          <span>₹{totalLiabilitiesAndEquity.toFixed(0)}</span>
         </div>
 
         {Math.abs(assets - totalLiabilitiesAndEquity) > 0.01 && (

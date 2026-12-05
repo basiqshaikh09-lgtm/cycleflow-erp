@@ -91,36 +91,36 @@ export default async function PurchaseBillPrintPage({
                     </td>
                     <td className="border border-black p-1 text-center">{item.products?.hsn ?? "-"}</td>
                     <td className="border border-black p-1 text-center">{item.quantity}</td>
-                    <td className="border border-black p-1 text-right">{Number(item.unit_cost).toFixed(2)}</td>
+                    <td className="border border-black p-1 text-right">{Number(item.unit_cost).toFixed(0)}</td>
                     <td className="border border-black p-1 text-center">{item.tax_rate ?? "-"}</td>
                     {isInterState ? (
-                      <td className="border border-black p-1 text-right">{item.igst.toFixed(2)}</td>
+                      <td className="border border-black p-1 text-right">{item.igst.toFixed(0)}</td>
                     ) : (
                       <>
-                        <td className="border border-black p-1 text-right">{item.cgst.toFixed(2)}</td>
-                        <td className="border border-black p-1 text-right">{item.sgst.toFixed(2)}</td>
+                        <td className="border border-black p-1 text-right">{item.cgst.toFixed(0)}</td>
+                        <td className="border border-black p-1 text-right">{item.sgst.toFixed(0)}</td>
                       </>
                     )}
-                    <td className="border border-black p-1 text-right">{Number(item.total).toFixed(2)}</td>
+                    <td className="border border-black p-1 text-right">{Number(item.total).toFixed(0)}</td>
                   </tr>
                 ))}
                 <tr className="border-2 border-black font-semibold">
                   <td className="border border-black p-1" colSpan={isInterState ? 7 : 8}>Subtotal</td>
-                  <td className="border border-black p-1 text-right">{Number(invoice.subtotal).toFixed(2)}</td>
+                  <td className="border border-black p-1 text-right">{Number(invoice.subtotal).toFixed(0)}</td>
                 </tr>
                 {Number(invoice.discount) > 0 && (
                   <tr className="border border-black">
                     <td className="border border-black p-1" colSpan={isInterState ? 7 : 8}>Discount</td>
-                    <td className="border border-black p-1 text-right">-{Number(invoice.discount).toFixed(2)}</td>
+                    <td className="border border-black p-1 text-right">-{Number(invoice.discount).toFixed(0)}</td>
                   </tr>
                 )}
                 <tr className="border border-black">
                   <td className="border border-black p-1" colSpan={isInterState ? 7 : 8}>Total Tax</td>
-                  <td className="border border-black p-1 text-right">{Number(invoice.tax).toFixed(2)}</td>
+                  <td className="border border-black p-1 text-right">{Number(invoice.tax).toFixed(0)}</td>
                 </tr>
                 <tr className="border-2 border-black font-bold text-sm sm:text-base">
                   <td className="border border-black p-1" colSpan={isInterState ? 7 : 8}>Grand Total</td>
-                  <td className="border border-black p-1 text-right">₹{Number(invoice.total).toFixed(2)}</td>
+                  <td className="border border-black p-1 text-right">₹{Number(invoice.total).toFixed(0)}</td>
                 </tr>
               </tbody>
             </table>
@@ -128,8 +128,8 @@ export default async function PurchaseBillPrintPage({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm mb-6">
             <div>
-              <p>Amount Paid: ₹{Number(invoice.amount_paid).toFixed(2)}</p>
-              {Number(invoice.amount_due) > 0 && <p className="font-semibold">Balance Due: ₹{Number(invoice.amount_due).toFixed(2)}</p>}
+              <p>Amount Paid: ₹{Number(invoice.amount_paid).toFixed(0)}</p>
+              {Number(invoice.amount_due) > 0 && <p className="font-semibold">Balance Due: ₹{Number(invoice.amount_due).toFixed(0)}</p>}
             </div>
           </div>
 

@@ -57,9 +57,9 @@ export default async function CashBookPage() {
                   <tr key={i} className="border-t border-border">
                     <td className="px-3 py-1.5 text-muted-foreground">{new Date(r.date).toLocaleDateString()}</td>
                     <td className="px-3 py-1.5 text-foreground">{r.description}</td>
-                    <td className="px-3 py-1.5 text-right text-foreground">{r.debit > 0 ? `₹${r.debit.toFixed(2)}` : "—"}</td>
-                    <td className="px-3 py-1.5 text-right text-foreground">{r.credit > 0 ? `₹${r.credit.toFixed(2)}` : "—"}</td>
-                    <td className="px-3 py-1.5 text-right font-medium text-foreground">₹{r.balance.toFixed(2)}</td>
+                    <td className="px-3 py-1.5 text-right text-foreground">{r.debit > 0 ? `₹${r.debit.toFixed(0)}` : "—"}</td>
+                    <td className="px-3 py-1.5 text-right text-foreground">{r.credit > 0 ? `₹${r.credit.toFixed(0)}` : "—"}</td>
+                    <td className="px-3 py-1.5 text-right font-medium text-foreground">₹{r.balance.toFixed(0)}</td>
                   </tr>
                 ))
               )}
