@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password"];
-const ALWAYS_ACCESSIBLE = ["/reset-password", "/terms", "/privacy", "/receipt"];
+const ALWAYS_ACCESSIBLE = ["/reset-password", "/terms", "/privacy", "/receipt", "/api/keepalive"];
 const NO_ORG_REQUIRED = ["/admin"];
 
 export async function middleware(request: NextRequest) {
@@ -29,18 +29,19 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   const path = request.nextUrl.pathname;
-  const isPublicPath = PUBLIC_PATHS.some((p) => path.startsWith(p));
   const isAlwaysAccessible = ALWAYS_ACCESSIBLE.some((p) => path.startsWith(p));
-  const isNoOrgRequired = NO_ORG_REQUIRED.some((p) => path.startsWith(p));
 
   if (isAlwaysAccessible) {
     return supabaseResponse;
   }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const isPublicPath = PUBLIC_PATHS.some((p) => path.startsWith(p));
+  const isNoOrgRequired = NO_ORG_REQUIRED.some((p) => path.startsWith(p));
 
   if (!user && !isPublicPath) {
     const url = request.nextUrl.clone();
