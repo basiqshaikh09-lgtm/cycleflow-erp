@@ -94,7 +94,7 @@ export default function SettingsPage() {
         <h2 className="font-semibold text-sm text-foreground">Data Backup</h2>
         {lastBackup ? (
           <p className={`text-xs ${daysSinceBackup !== null && daysSinceBackup > 3 ? "text-amber-600" : "text-muted-foreground"}`}>
-            Last backup: {new Date(lastBackup).toLocaleString()} ({daysSinceBackup} day{daysSinceBackup === 1 ? "" : "s"} ago)
+            Last backup: {new Date(lastBackup).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} ({daysSinceBackup} day{daysSinceBackup === 1 ? "" : "s"} ago)
           </p>
         ) : (
           <p className="text-xs text-amber-600">You've never downloaded a backup.</p>

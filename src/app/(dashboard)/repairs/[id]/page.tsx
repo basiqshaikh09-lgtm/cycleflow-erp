@@ -102,7 +102,7 @@ export default async function RepairDetailPage({
                 <span className="font-medium capitalize text-foreground">{log.status.replace(/_/g, " ")}</span>
                 {log.note && <span className="text-muted-foreground"> — {log.note}</span>}
               </div>
-              <span className="text-muted-foreground">{new Date(log.created_at).toLocaleString()}</span>
+              <span className="text-muted-foreground">{new Date(log.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
             </div>
           ))}
         </div>

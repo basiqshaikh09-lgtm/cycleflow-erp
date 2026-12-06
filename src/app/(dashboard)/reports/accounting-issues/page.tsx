@@ -32,7 +32,7 @@ export default async function AccountingIssuesPage() {
                 <div>
                   <p className="text-xs font-medium text-foreground capitalize">{issue.reference_type} — {issue.reference_id.slice(0, 8)}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">{issue.error_message}</p>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">{new Date(issue.created_at).toLocaleString()}</p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">{new Date(issue.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
                 </div>
                 <ResolveButton issueId={issue.id} />
               </div>
@@ -48,7 +48,7 @@ export default async function AccountingIssuesPage() {
             {resolved.slice(0, 10).map((issue) => (
               <div key={issue.id} className="p-3 opacity-60">
                 <p className="text-xs font-medium text-foreground capitalize">{issue.reference_type} — {issue.reference_id.slice(0, 8)}</p>
-                <p className="text-[10px] text-muted-foreground">{new Date(issue.created_at).toLocaleString()}</p>
+                <p className="text-[10px] text-muted-foreground">{new Date(issue.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
               </div>
             ))}
           </div>

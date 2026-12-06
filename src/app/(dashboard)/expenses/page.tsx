@@ -62,7 +62,7 @@ export default async function ExpensesPage({
               <tbody>
                 {expenses.map((e: any) => (
                   <tr key={e.id} className="border-t border-border hover:bg-muted/50">
-                    <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{new Date(e.expense_date).toLocaleDateString()}</td>
+                    <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{new Date(e.expense_date).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</td>
                     <td className="px-3 py-1.5 whitespace-nowrap text-foreground">{e.expense_categories?.name ?? "—"}</td>
                     <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{e.description ?? "—"}</td>
                     <td className="px-3 py-1.5 capitalize whitespace-nowrap text-muted-foreground">{e.payment_method ?? "—"}</td>

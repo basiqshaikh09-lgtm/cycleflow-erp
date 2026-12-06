@@ -34,7 +34,7 @@ export default async function ThermalReceiptPage({
         </div>
         <div className="border-t border-dashed border-black my-1" />
         <p>Inv: {invoice.invoice_number}</p>
-        <p>{new Date(invoice.created_at).toLocaleString()}</p>
+        <p>{new Date(invoice.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
         <p>Cust: {invoice.customers?.name ?? "Walk-in"}</p>
         <div className="border-t border-dashed border-black my-1" />
         {items?.map((item: any) => (

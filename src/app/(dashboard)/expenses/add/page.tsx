@@ -90,7 +90,7 @@ export default function AddExpensePage() {
     }
   }
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 
   if (checking) return <p className="text-muted-foreground text-xs">Loading...</p>;
 

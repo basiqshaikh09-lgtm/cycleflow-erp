@@ -3,7 +3,7 @@ export default function TermsPage() {
     <div className="min-h-screen bg-slate-50 py-12 px-6">
       <div className="max-w-2xl mx-auto bg-white rounded-xl border p-8 space-y-4 text-sm text-slate-700">
         <h1 className="text-2xl font-bold text-slate-900">Terms &amp; Conditions</h1>
-        <p className="text-slate-500 text-xs">Last updated: {new Date().toLocaleDateString()}</p>
+        <p className="text-slate-500 text-xs">Last updated: {new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
 
         <div className="space-y-3 pt-2">
           <div>

@@ -49,7 +49,7 @@ export default async function ActivityLogPage() {
                     <td className="px-3 py-1.5 font-medium text-foreground">{e.type}</td>
                     <td className="px-3 py-1.5 text-muted-foreground">{e.description}</td>
                     <td className="px-3 py-1.5 text-muted-foreground">{e.user}</td>
-                    <td className="px-3 py-1.5 text-muted-foreground">{new Date(e.date).toLocaleString()}</td>
+                    <td className="px-3 py-1.5 text-muted-foreground">{new Date(e.date).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</td>
                   </tr>
                 ))}
               </tbody>

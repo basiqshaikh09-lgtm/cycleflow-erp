@@ -83,7 +83,7 @@ export default function CustomerCommunicationLog({
             <div key={log.id} className="text-sm border-b pb-2">
               <span className="capitalize font-medium">{log.type}</span>
               <span className="text-slate-500"> — {log.message}</span>
-              <div className="text-xs text-slate-400">{new Date(log.created_at).toLocaleString()}</div>
+              <div className="text-xs text-slate-400">{new Date(log.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</div>
             </div>
           ))
         )}

@@ -116,7 +116,7 @@ export default function PurchasePaymentPage() {
           <div className="divide-y divide-border">
             {payments.map((p) => (
               <div key={p.id} className="px-3 py-2 flex justify-between text-xs">
-                <span className="text-muted-foreground capitalize">{p.payment_method} — {new Date(p.created_at).toLocaleDateString()}</span>
+                <span className="text-muted-foreground capitalize">{p.payment_method} — {new Date(p.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
                 <span className="text-foreground font-medium">₹{p.amount}</span>
               </div>
             ))}

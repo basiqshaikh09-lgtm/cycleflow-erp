@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { confirmPurchaseBill } from "@/services/purchase-order.service";
 import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 import { computeBillTotals, formatMoney, GST_RATES, roundMoney } from "@/lib/money";
+import { todayIST } from "@/lib/dates";
 
 interface CatalogProduct { id: string; name: string; sku: string; purchase_price: number; gst_rate: number; }
 interface OrderItem { product_id: string; name: string; sku: string; ordered: number; received: number; unit_cost: number; gst_rate: number; }
@@ -36,11 +37,18 @@ const TONES: Record<string, string> = {
 function lineStatus(l: Line): { label: string; tone: string } {
   if (l.isNew) return { label: "NEW PRODUCT", tone: "amber" };
   if (l.ordered === 0) return { label: "NOT ON ORDER", tone: "amber" };
-  if (l.quantity === 0) return { label: "NOT BILLED", tone: "red" };
-  const diff = l.quantity - (l.ordered - l.alreadyReceived);
+  const pending = Math.max(l.ordered - l.alreadyReceived, 0);
+  if (l.quantity === 0) {
+    return pending === 0 ? { label: "ALREADY RECEIVED", tone: "green" } : { label: "NOT BILLED", tone: "red" };
+  }
+  const diff = l.quantity - pending;
   if (diff === 0) return { label: "MATCHED", tone: "green" };
   if (diff < 0) return { label: `SHORT BY ${-diff}`, tone: "red" };
   return { label: `EXTRA ${diff}`, tone: "amber" };
+}
+
+function isOk(status: { label: string }) {
+  return status.label === "MATCHED" || status.label === "ALREADY RECEIVED";
 }
 
 function lineIssues(l: Line): string[] {
@@ -92,7 +100,7 @@ export default function BillForm({
     }))
   );
   const [supplierInvoiceNumber, setSupplierInvoiceNumber] = useState("");
-  const [billDate, setBillDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [billDate, setBillDate] = useState(() => todayIST());
   const [discount, setDiscount] = useState(0);
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [amountPaid, setAmountPaid] = useState(0);
@@ -117,7 +125,8 @@ export default function BillForm({
 
   function addNewProduct() {
     if (!np.name.trim() || !np.sku.trim()) { toast.error("Enter the new product's name and SKU."); return; }
-    if (lines.some((l) => l.sku.trim().toLowerCase() === np.sku.trim().toLowerCase()) || catalog.some((c) => c.sku.toLowerCase() === np.sku.trim().toLowerCase())) {
+    const sku = np.sku.trim().toLowerCase();
+    if (lines.some((l) => l.sku.trim().toLowerCase() === sku) || catalog.some((c) => c.sku.toLowerCase() === sku)) {
       toast.error("That SKU already exists. Pick the existing product instead.");
       return;
     }
@@ -143,8 +152,8 @@ export default function BillForm({
   if (paid > totals.total) issues.push("Amount paid is more than the bill total");
   if (paid < 0) issues.push("Amount paid can't be negative");
 
-  const hasDifferences = lines.some((l) => lineStatus(l).label !== "MATCHED");
-  const needsReview = lines.filter((l) => lineIssues(l).length > 0 || lineStatus(l).label !== "MATCHED");
+  const hasDifferences = lines.some((l) => !isOk(lineStatus(l)));
+  const needsReview = lines.filter((l) => lineIssues(l).length > 0 || !isOk(lineStatus(l)));
   const ready = lines.filter((l) => !needsReview.includes(l));
   const canConfirm = !loading && issues.length === 0 && (!hasDifferences || reviewed);
 
@@ -181,11 +190,12 @@ export default function BillForm({
 
   const input = "w-full min-w-0 border border-border bg-background text-foreground rounded-md p-2 text-xs";
 
-  function LineCard({ l }: { l: Line }) {
+  // A plain function (not a component), so typing never remounts the inputs.
+  function renderLine(l: Line) {
     const status = lineStatus(l);
     const problems = lineIssues(l);
     return (
-      <div className="border border-border rounded-md p-2.5 space-y-2 bg-card">
+      <div key={l.key} className="border border-border rounded-md p-2.5 space-y-2 bg-card">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="text-xs font-medium text-foreground truncate">{l.name} <span className="text-muted-foreground">({l.sku})</span></p>
@@ -251,14 +261,14 @@ export default function BillForm({
       {needsReview.length > 0 && (
         <div className="space-y-2">
           <h2 className="text-xs font-semibold text-amber-600">Needs review ({needsReview.length})</h2>
-          {needsReview.map((l) => <LineCard key={l.key} l={l} />)}
+          {needsReview.map((l) => renderLine(l))}
         </div>
       )}
 
       {ready.length > 0 && (
         <div className="space-y-2">
           <h2 className="text-xs font-semibold text-green-600">Ready to import ({ready.length})</h2>
-          {ready.map((l) => <LineCard key={l.key} l={l} />)}
+          {ready.map((l) => renderLine(l))}
         </div>
       )}
 

@@ -46,7 +46,7 @@ const { error } = await supabase.rpc("toggle_reconciled", { p_line_id: id, p_rec
               rows.map((r) => (
                 <tr key={r.id} className={`border-t border-border ${r.reconciled ? "bg-green-50 dark:bg-green-950/30" : ""}`}>
                   <td className="px-3 py-1.5"><input type="checkbox" checked={r.reconciled} onChange={() => toggle(r.id, r.reconciled)} /></td>
-                  <td className="px-3 py-1.5 text-muted-foreground">{new Date(r.date).toLocaleDateString()}</td>
+                  <td className="px-3 py-1.5 text-muted-foreground">{new Date(r.date).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</td>
                   <td className="px-3 py-1.5 text-foreground">{r.description}</td>
                   <td className="px-3 py-1.5 text-right text-foreground">{r.debit > 0 ? `₹${r.debit.toFixed(0)}` : "—"}</td>
                   <td className="px-3 py-1.5 text-right text-foreground">{r.credit > 0 ? `₹${r.credit.toFixed(0)}` : "—"}</td>

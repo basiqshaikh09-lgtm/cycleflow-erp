@@ -48,7 +48,7 @@ export default async function RepairInvoicePage({
           <p>Customer: {ticket.customers?.name}</p>
           <p>Phone: {ticket.customers?.phone}</p>
           <p>Mechanic: {ticket.employees?.name ?? "Unassigned"}</p>
-          <p>Date: {new Date(ticket.created_at).toLocaleDateString()}</p>
+          <p>Date: {new Date(ticket.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
         </div>
 
         <div className="border-t border-black my-2 pt-2">
@@ -77,7 +77,7 @@ export default async function RepairInvoicePage({
 
         {warrantyUntil && (
           <div className="border-t border-black my-2 pt-2 text-xs text-slate-600">
-            Warranty valid until {warrantyUntil.toLocaleDateString()} ({ticket.warranty_days} days)
+            Warranty valid until {warrantyUntil.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })} ({ticket.warranty_days} days)
           </div>
         )}
 

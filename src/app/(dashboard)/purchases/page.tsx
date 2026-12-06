@@ -38,8 +38,8 @@ export default async function PurchasesPage({
   if (params.supplier) query = query.eq("supplier_id", params.supplier);
   if (params.status === "due") query = query.gt("amount_due", 0);
   if (params.status === "paid") query = query.eq("amount_due", 0);
-  if (params.from) query = query.gte("created_at", params.from);
-  if (params.to) query = query.lte("created_at", `${params.to}T23:59:59`);
+  if (params.from) query = query.gte("created_at", `${params.from}T00:00:00+05:30`);
+  if (params.to) query = query.lte("created_at", `${params.to}T23:59:59.999+05:30`);
 
   const { data: invoices, count } = await query
     .order("created_at", { ascending: false })

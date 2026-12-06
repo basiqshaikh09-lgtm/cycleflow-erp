@@ -12,8 +12,8 @@ export default async function GSTReportPage({
   const month = params.month ? Number(params.month) : now.getMonth() + 1;
   const year = params.year ? Number(params.year) : now.getFullYear();
 
-  const startDate = new Date(year, month - 1, 1).toISOString();
-  const endDate = new Date(year, month, 1).toISOString();
+  const startDate = new Date(Date.UTC(year, month - 1, 1) - 19800000).toISOString();
+  const endDate = new Date(Date.UTC(year, month, 1) - 19800000).toISOString();
 
   const { data: salesInvoices } = await supabase
     .from("sales_invoices")

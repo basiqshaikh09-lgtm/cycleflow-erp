@@ -1,79 +1,111 @@
+import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
+import { canAccess } from "@/lib/permissions";
+import ExportButton from "./export-button";
+import ProductsTable from "./products-table";
 import AutoFilters from "@/components/auto-filters";
 
-const MOVEMENT_TYPES = ["sale", "purchase", "repair", "opening", "restock", "transfer_in", "transfer_out", "damaged", "lost", "found", "correction"];
+const PAGE_SIZE = 20;
+const SORTABLE_COLUMNS = ["name", "sku", "selling_price", "stock"];
 
-export default async function StockLedgerPage({
+function categoryLabel(value: string) {
+  const text = value.replace(/_/g, " ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export default async function ProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; to?: string; type?: string }>;
+  searchParams: Promise<{ page?: string; sort?: string; dir?: string; category?: string; noPrice?: string; q?: string }>;
 }) {
-  const { supabase, org } = await getCurrentOrg();
+  const { supabase, org, role } = await getCurrentOrg();
+
+  if (!canAccess(role, "Products")) {
+    return <div className="bg-card border border-border rounded-lg p-6"><p className="text-muted-foreground text-xs">You don't have access to Products.</p></div>;
+  }
+
   const params = await searchParams;
+  const page = Math.max(1, Number(params.page ?? "1"));
+  const from = (page - 1) * PAGE_SIZE;
+  const to = from + PAGE_SIZE - 1;
+
+  const sortColumn = SORTABLE_COLUMNS.includes(params.sort ?? "") ? params.sort! : "created_at";
+  const sortAscending = params.dir === "asc";
+  const q = (params.q ?? "").replace(/[,()%*\\]/g, " ").trim();
+
+  const { data: categoryRows } = await supabase.rpc("get_product_categories", { p_organization_id: org.id });
+  const categories: string[] = (categoryRows ?? []).map((c: any) => c.category);
+  if (params.category && !categories.includes(params.category)) categories.push(params.category);
 
   let query = supabase
-    .from("stock_ledger")
-    .select("*, products(name, sku), warehouses(name)")
+    .from("products")
+    .select("*", { count: "exact" })
     .eq("organization_id", org.id);
 
-  if (params.from) query = query.gte("created_at", params.from);
-  if (params.to) query = query.lte("created_at", `${params.to}T23:59:59`);
-  if (params.type) query = query.eq("type", params.type);
+  if (q) query = query.or(`name.ilike.%${q}%,sku.ilike.%${q}%,barcode.ilike.%${q}%`);
+  if (params.category) query = query.eq("category", params.category);
+  if (params.noPrice === "true") query = query.eq("selling_price", 0);
 
-  const { data: entries } = await query.order("created_at", { ascending: false }).limit(200);
+  const { data: products, count } = await query
+    .order(sortColumn, { ascending: sortAscending })
+    .range(from, to);
+
+  const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
+  const isAdmin = role === "owner" || role === "admin";
+
+  function pageLink(p: number) {
+    const sp = new URLSearchParams();
+    Object.entries({ ...params, page: String(p) }).forEach(([k, v]) => { if (v) sp.set(k, v as string); });
+    return `/products?${sp.toString()}`;
+  }
 
   return (
     <div className="space-y-3">
-      <div>
-        <h1 className="text-xl font-bold text-foreground">Stock History</h1>
-        <p className="text-muted-foreground text-xs">Every stock movement across all products and warehouses</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h1 className="text-xl font-bold text-foreground">Products</h1>
+          <p className="text-muted-foreground text-xs">{count ?? 0} products</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <ExportButton products={products ?? []} />
+          <Link href="/products/import" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">
+            Import CSV
+          </Link>
+          <Link href="/products/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
+            + Add Product
+          </Link>
+        </div>
       </div>
 
       <AutoFilters
         fields={[
-          { name: "from", type: "date", placeholder: "From date" },
-          { name: "to", type: "date", placeholder: "To date" },
+          { name: "q", type: "search", placeholder: "Search name, SKU or barcode..." },
           {
-            name: "type", type: "select", placeholder: "All types",
-            options: MOVEMENT_TYPES.map((t) => ({ value: t, label: t.replace(/_/g, " ") })),
+            name: "category", type: "select", placeholder: "All categories",
+            options: categories.map((c) => ({ value: c, label: categoryLabel(c) })),
+          },
+          {
+            name: "noPrice", type: "select", placeholder: "All prices",
+            options: [{ value: "true", label: "Missing selling price" }],
           },
         ]}
       />
 
-      <div className="rounded-lg border border-border bg-card">
-        {!entries || entries.length === 0 ? (
-          <p className="text-muted-foreground p-6 text-xs">No stock movements found for this filter.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead className="bg-muted text-left">
-                <tr>
-                  <th className="px-3 py-2 text-foreground font-medium">Date</th>
-                  <th className="px-3 py-2 text-foreground font-medium">Product</th>
-                  <th className="px-3 py-2 text-foreground font-medium">Warehouse</th>
-                  <th className="px-3 py-2 text-foreground font-medium">Type</th>
-                  <th className="px-3 py-2 text-foreground font-medium">Change</th>
-                  <th className="px-3 py-2 text-foreground font-medium">Balance</th>
-                </tr>
-              </thead>
-              <tbody>
-                {entries.map((e: any) => (
-                  <tr key={e.id} className="border-t border-border hover:bg-muted/50">
-                    <td className="px-3 py-1.5 text-muted-foreground whitespace-nowrap">{new Date(e.created_at).toLocaleString()}</td>
-                    <td className="px-3 py-1.5 text-foreground">{e.products?.name} <span className="text-muted-foreground">({e.products?.sku})</span></td>
-                    <td className="px-3 py-1.5 text-muted-foreground">{e.warehouses?.name}</td>
-                    <td className="px-3 py-1.5 capitalize text-muted-foreground">{String(e.type).replace(/_/g, " ")}</td>
-                    <td className={e.quantity >= 0 ? "px-3 py-1.5 text-green-600 font-medium" : "px-3 py-1.5 text-red-600 font-medium"}>
-                      {e.quantity >= 0 ? `+${e.quantity}` : e.quantity}
-                    </td>
-                    <td className="px-3 py-1.5 text-foreground">{e.balance_after}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <ProductsTable
+        products={products ?? []}
+        isAdmin={isAdmin}
+        currentSort={sortColumn}
+        currentDir={sortAscending ? "asc" : "desc"}
+        organizationId={org.id}
+      />
+
+      {totalPages > 1 && (
+        <div className="flex justify-center gap-2">
+          {page > 1 && <Link href={pageLink(page - 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
+          <span className="px-3 py-1.5 text-xs text-muted-foreground">Page {page} of {totalPages}</span>
+          {page < totalPages && <Link href={pageLink(page + 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
+        </div>
+      )}
     </div>
   );
 }

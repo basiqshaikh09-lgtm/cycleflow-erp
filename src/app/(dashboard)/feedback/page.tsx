@@ -25,7 +25,7 @@ export default async function FeedbackPage() {
               <div key={f.id} className="p-3">
                 <div className="flex justify-between items-start gap-2">
                   <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-muted text-foreground capitalize">{f.type}</span>
-                  <span className="text-[10px] text-muted-foreground">{new Date(f.created_at).toLocaleString()}</span>
+                  <span className="text-[10px] text-muted-foreground">{new Date(f.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
                 </div>
                 <p className="text-xs text-foreground mt-1.5">{f.message}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5">{f.page_url}</p>

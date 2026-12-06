@@ -106,7 +106,7 @@ export default async function AdminPage() {
                         <td className="p-3">{o.email ?? "—"}</td>
                         <td className="p-3">{[o.city, o.state].filter(Boolean).join(", ") || "—"}</td>
                         <td className="p-3">{memberCounts[o.id] ?? 0}</td>
-                        <td className="p-3">{new Date(o.created_at).toLocaleDateString()}</td>
+                        <td className="p-3">{new Date(o.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -132,7 +132,7 @@ export default async function AdminPage() {
                         </span>
                         <span className="text-xs font-medium text-slate-700">{f.organizations?.name ?? "Unknown shop"}</span>
                       </div>
-                      <span className="text-[10px] text-slate-400">{new Date(f.created_at).toLocaleString()}</span>
+                      <span className="text-[10px] text-slate-400">{new Date(f.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
                     </div>
                     <p className="text-xs text-slate-700">{f.message}</p>
                     <p className="text-[10px] text-slate-400 mt-0.5">{f.page_url}</p>

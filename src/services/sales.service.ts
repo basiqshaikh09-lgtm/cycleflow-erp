@@ -1,5 +1,6 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { postSaleEntry } from "./accounting.service";
+import { GST_RATES, computeBillTotals } from "@/lib/money";
 
 export interface SaleLineItem {
   product_id: string;
@@ -28,14 +29,17 @@ export async function createSalesInvoice(
   const type = input.type ?? "invoice";
 
   if (type !== "invoice") {
-    if (input.taxPercent === undefined || ![0, 5, 18, 40].includes(input.taxPercent)) {
+    const rate = input.taxPercent;
+    if (rate === undefined || !(GST_RATES as readonly number[]).includes(rate)) {
       throw new Error("That tax rate isn't a valid GST percentage (0%, 5%, 18%, or 40%).");
     }
 
-    const subtotal = input.items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
-    const afterDiscount = subtotal - input.discount;
-    const tax = (afterDiscount * input.taxPercent) / 100;
-    const total = afterDiscount + tax;
+    const totals = computeBillTotals(
+      input.items.map((i) => ({ amount: i.quantity * i.unit_price, gstRate: rate })),
+      input.discount
+    );
+    if (totals.discountTooHigh) throw new Error("The discount is more than the document amount.");
+
     const prefix = type === "quotation" ? "QUO" : "SO";
 
     const { data: invoiceNumber, error: numberError } = await supabase.rpc("next_document_number", {
@@ -53,10 +57,10 @@ export async function createSalesInvoice(
         customer_id: input.customerId ?? null,
         type,
         valid_until: input.validUntil ?? null,
-        subtotal,
-        discount: input.discount,
-        tax,
-        total,
+        subtotal: totals.subtotal,
+        discount: totals.discount,
+        tax: totals.tax,
+        total: totals.total,
         amount_paid: 0,
         amount_due: 0,
         notes: input.notes,
@@ -74,13 +78,11 @@ export async function createSalesInvoice(
       total: item.quantity * item.unit_price,
     }));
 
-    await supabase.from("sales_invoice_items").insert(itemRows);
+    const { error: itemsError } = await supabase.from("sales_invoice_items").insert(itemRows);
+    if (itemsError) throw itemsError;
     return invoice;
   }
 
-  // Real invoices: tax is calculated per line, server-side, from each
-  // product's own GST rate — unless taxPercent is explicitly provided
-  // (only convertQuotationToInvoice does this, to honor a quoted rate).
   const { data: invoiceId, error } = await supabase.rpc("complete_sale", {
     p_organization_id: input.organizationId,
     p_customer_id: input.customerId ?? null,
@@ -149,16 +151,18 @@ export async function convertQuotationToInvoice(
 
   if (itemsFetchError || !items) throw itemsFetchError;
 
-  const taxPercent = Number(quotation.subtotal) > 0
-    ? (Number(quotation.tax) / (Number(quotation.subtotal) - Number(quotation.discount))) * 100
-    : 0;
+  // The quoted GST rate is worked back from stored amounts, so snap it to the nearest real GST rate.
+  const base = Number(quotation.subtotal) - Number(quotation.discount);
+  const rawPercent = base > 0 ? (Number(quotation.tax) / base) * 100 : 0;
+  const rates: number[] = [...GST_RATES];
+  const taxPercent = rates.reduce((best, r) => (Math.abs(r - rawPercent) < Math.abs(best - rawPercent) ? r : best), rates[0]);
 
   const newInvoice = await createSalesInvoice(supabase, {
     organizationId: quotation.organization_id,
     customerId: quotation.customer_id ?? undefined,
     items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity, unit_price: Number(i.unit_price) })),
     discount: Number(quotation.discount),
-    taxPercent, // provided → used as override, honoring the quoted rate
+    taxPercent,
     paymentMethod,
     amountPaid,
     type: "invoice",

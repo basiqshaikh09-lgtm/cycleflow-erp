@@ -1,69 +1,44 @@
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
+import { formatMoney } from "@/lib/money";
 
 export default async function DashboardPage() {
   const { supabase, org } = await getCurrentOrg();
 
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
-
-  const thirtyDaysAgo = new Date();
-  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-
-  const [
-    { data: todaysInvoices },
-    { data: allInvoices },
-    { data: products },
-    { data: activeRepairs },
-    { data: customers },
-    { data: suppliers },
-    { data: invoiceItems },
-  ] = await Promise.all([
-    supabase.from("sales_invoices").select("total").eq("organization_id", org.id).gte("created_at", todayStart.toISOString()),
-    supabase.from("sales_invoices").select("id, total, created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(5),
-    supabase.from("products").select("id, name, stock, min_stock, purchase_price").eq("organization_id", org.id),
-    supabase.from("repair_tickets").select("id, problem, status, customers(name)").eq("organization_id", org.id).not("status", "in", "(delivered,cancelled)").order("created_at", { ascending: false }).limit(5),
-    supabase.from("customers").select("id, pending_amount").eq("organization_id", org.id),
-    supabase.from("suppliers").select("id, outstanding_amount").eq("organization_id", org.id),
+  const [statsResult, { data: recentInvoices }, { data: activeRepairs }] = await Promise.all([
+    supabase.rpc("get_dashboard_stats", { p_organization_id: org.id }),
     supabase
-      .from("sales_invoice_items")
-      .select("product_id, quantity, products(name), sales_invoices!inner(organization_id, type, created_at)")
-      .eq("sales_invoices.organization_id", org.id)
-      .eq("sales_invoices.type", "invoice")
-      .gte("sales_invoices.created_at", thirtyDaysAgo.toISOString()),
+      .from("sales_invoices")
+      .select("id, invoice_number, total, created_at")
+      .eq("organization_id", org.id)
+      .eq("type", "invoice")
+      .order("created_at", { ascending: false })
+      .limit(5),
+    supabase
+      .from("repair_tickets")
+      .select("id, problem, status, customers(name)")
+      .eq("organization_id", org.id)
+      .not("status", "in", "(delivered,cancelled)")
+      .order("created_at", { ascending: false })
+      .limit(5),
   ]);
 
-  const todaysSales = (todaysInvoices ?? []).reduce((sum, inv) => sum + Number(inv.total), 0);
-  const totalRevenue = (allInvoices ?? []).reduce((sum, inv) => sum + Number(inv.total), 0);
-  const todaysOrders = (todaysInvoices ?? []).length;
-
-  const inventoryValue = (products ?? []).reduce((sum, p) => sum + p.stock * Number(p.purchase_price), 0);
-  const lowStockItems = (products ?? []).filter((p) => p.stock <= p.min_stock);
-
-  const outstandingFromCustomers = (customers ?? []).reduce((sum, c) => sum + Number(c.pending_amount ?? 0), 0);
-  const outstandingToSuppliers = (suppliers ?? []).reduce((sum, s) => sum + Number(s.outstanding_amount ?? 0), 0);
-
-  const productSales: Record<string, { name: string; qty: number }> = {};
-  for (const item of invoiceItems ?? []) {
-    if (!item.product_id) continue;
-    const name = (item.products as any)?.name ?? "Unknown";
-    if (!productSales[item.product_id]) productSales[item.product_id] = { name, qty: 0 };
-    productSales[item.product_id].qty += item.quantity;
-  }
-  const topProduct = Object.values(productSales).sort((a, b) => b.qty - a.qty)[0];
+  const s: any = statsResult.data ?? {};
+  const lowStock: { name: string; stock: number; min_stock: number }[] = s.low_stock ?? [];
+  const top = s.top_product as { name: string; qty: number } | null | undefined;
 
   const cards = [
-    { label: "Today's Sales", value: `₹${todaysSales.toFixed(0)}` },
-    { label: "Total Revenue", value: `₹${totalRevenue.toFixed(0)}` },
-    { label: "Today's Orders", value: todaysOrders },
-    { label: "Inventory Value", value: `₹${inventoryValue.toFixed(0)}` },
-    { label: "Pending Repairs", value: activeRepairs?.length ?? 0 },
-    { label: "Low Stock Items", value: lowStockItems.length },
-    { label: "Customers", value: customers?.length ?? 0 },
-    { label: "Suppliers", value: suppliers?.length ?? 0 },
-    { label: "Customer Dues", value: `₹${outstandingFromCustomers.toFixed(0)}` },
-    { label: "Supplier Dues", value: `₹${outstandingToSuppliers.toFixed(0)}` },
-    { label: "Top Product (30d)", value: topProduct ? `${topProduct.name} (${topProduct.qty})` : "—" },
+    { label: "Today's Sales", value: formatMoney(s.todays_sales ?? 0) },
+    { label: "Total Revenue (before GST)", value: formatMoney(s.total_revenue ?? 0) },
+    { label: "Today's Orders", value: s.todays_orders ?? 0 },
+    { label: "Inventory Value", value: formatMoney(s.inventory_value ?? 0) },
+    { label: "Pending Repairs", value: s.pending_repairs ?? 0 },
+    { label: "Low Stock Items", value: s.low_stock_count ?? 0 },
+    { label: "Customers", value: s.customers_count ?? 0 },
+    { label: "Suppliers", value: s.suppliers_count ?? 0 },
+    { label: "Customer Dues", value: formatMoney(s.customer_dues ?? 0) },
+    { label: "Supplier Dues", value: formatMoney(s.supplier_dues ?? 0) },
+    { label: "Top Product (30d)", value: top ? `${top.name} (${top.qty})` : "—" },
   ];
 
   return (
@@ -72,6 +47,12 @@ export default async function DashboardPage() {
         <h1 className="text-xl font-bold text-foreground">Dashboard</h1>
         <p className="text-muted-foreground text-xs mt-0.5">Welcome back to {org.name}</p>
       </div>
+
+      {statsResult.error && (
+        <div className="bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 rounded-lg p-3 text-xs">
+          Dashboard totals are unavailable. Run the latest database update and reload.
+        </div>
+      )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
         {cards.map((card) => (
@@ -88,14 +69,14 @@ export default async function DashboardPage() {
             <h2 className="font-semibold text-xs text-foreground">Recent Orders</h2>
             <Link href="/sales" className="text-xs text-brand">View all</Link>
           </div>
-          {!allInvoices || allInvoices.length === 0 ? (
+          {!recentInvoices || recentInvoices.length === 0 ? (
             <p className="p-4 text-muted-foreground text-xs">No sales yet.</p>
           ) : (
             <div className="divide-y divide-border">
-              {allInvoices.map((inv) => (
-                <div key={inv.id} className="p-4 flex justify-between text-xs text-foreground">
-                  <span>{new Date(inv.created_at).toLocaleDateString()}</span>
-                  <span className="font-medium">₹{inv.total}</span>
+              {recentInvoices.map((inv) => (
+                <div key={inv.id} className="p-3 flex justify-between text-xs text-foreground">
+                  <span>{inv.invoice_number} • {new Date(inv.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
+                  <span className="font-medium">{formatMoney(inv.total)}</span>
                 </div>
               ))}
             </div>
@@ -112,9 +93,9 @@ export default async function DashboardPage() {
           ) : (
             <div className="divide-y divide-border">
               {activeRepairs.map((r: any) => (
-                <div key={r.id} className="p-4 flex justify-between text-xs gap-2 text-foreground">
+                <div key={r.id} className="p-3 flex justify-between text-xs gap-2 text-foreground">
                   <span className="truncate">{r.customers?.name} — {r.problem}</span>
-                  <span className="capitalize text-muted-foreground whitespace-nowrap">{r.status.replace(/_/g, " ")}</span>
+                  <span className="capitalize text-muted-foreground whitespace-nowrap">{String(r.status).replace(/_/g, " ")}</span>
                 </div>
               ))}
             </div>
@@ -126,12 +107,12 @@ export default async function DashboardPage() {
         <div className="px-3 py-2 border-b border-border">
           <h2 className="font-semibold text-xs text-foreground">Low Stock Alerts</h2>
         </div>
-        {lowStockItems.length === 0 ? (
+        {lowStock.length === 0 ? (
           <p className="p-4 text-muted-foreground text-xs">All products are above minimum stock.</p>
         ) : (
           <div className="divide-y divide-border">
-            {lowStockItems.slice(0, 5).map((p) => (
-              <div key={p.id} className="p-4 flex justify-between text-xs text-foreground">
+            {lowStock.map((p) => (
+              <div key={p.name} className="p-3 flex justify-between text-xs text-foreground">
                 <span>{p.name}</span>
                 <span className="text-red-600 font-medium">{p.stock} left (min {p.min_stock})</span>
               </div>

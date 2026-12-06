@@ -103,7 +103,7 @@ export default async function PurchaseOrdersPage({
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground mt-1">
-                    <span className="truncate">{o.suppliers?.name ?? "No supplier"} • {new Date(o.created_at).toLocaleDateString()}</span>
+                    <span className="truncate">{o.suppliers?.name ?? "No supplier"} • {new Date(o.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
                     <span className="whitespace-nowrap">{received}/{ordered} units • {formatMoney(value)}</span>
                   </div>
                 </Link>

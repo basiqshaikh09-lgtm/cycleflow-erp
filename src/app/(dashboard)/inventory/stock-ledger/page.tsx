@@ -1,4 +1,6 @@
 import { getCurrentOrg } from "@/lib/get-current-org";
+import AutoFilters from "@/components/auto-filters";
+import { istStart, istEnd } from "@/lib/dates";
 
 const MOVEMENT_TYPES = ["sale", "purchase", "repair", "opening", "restock", "transfer_in", "transfer_out", "damaged", "lost", "found", "correction"];
 
@@ -15,8 +17,8 @@ export default async function StockLedgerPage({
     .select("*, products(name, sku), warehouses(name)")
     .eq("organization_id", org.id);
 
-  if (params.from) query = query.gte("created_at", params.from);
-  if (params.to) query = query.lte("created_at", params.to + "T23:59:59");
+  if (params.from) query = query.gte("created_at", istStart(params.from));
+  if (params.to) query = query.lte("created_at", istEnd(params.to));
   if (params.type) query = query.eq("type", params.type);
 
   const { data: entries } = await query.order("created_at", { ascending: false }).limit(200);
@@ -28,18 +30,16 @@ export default async function StockLedgerPage({
         <p className="text-muted-foreground text-xs">Every stock movement across all products and warehouses</p>
       </div>
 
-      <form action="/inventory/stock-ledger" method="get" className="flex flex-wrap gap-2">
-        <input type="date" name="from" defaultValue={params.from} className="border border-border bg-background text-foreground rounded-md p-1.5 text-xs" />
-        <input type="date" name="to" defaultValue={params.to} className="border border-border bg-background text-foreground rounded-md p-1.5 text-xs" />
-        <select name="type" defaultValue={params.type ?? ""} className="border border-border bg-background text-foreground rounded-md p-1.5 text-xs">
-          <option value="">All Types</option>
-          {MOVEMENT_TYPES.map((t) => <option key={t} value={t}>{t.replace(/_/g, " ")}</option>)}
-        </select>
-        <button type="submit" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-foreground">Filter</button>
-        {(params.from || params.to || params.type) && (
-          <a href="/inventory/stock-ledger" className="text-xs text-muted-foreground underline self-center">Clear</a>
-        )}
-      </form>
+      <AutoFilters
+        fields={[
+          { name: "from", type: "date", placeholder: "From date" },
+          { name: "to", type: "date", placeholder: "To date" },
+          {
+            name: "type", type: "select", placeholder: "All types",
+            options: MOVEMENT_TYPES.map((t) => ({ value: t, label: t.replace(/_/g, " ") })),
+          },
+        ]}
+      />
 
       <div className="rounded-lg border border-border bg-card">
         {!entries || entries.length === 0 ? (
@@ -60,10 +60,10 @@ export default async function StockLedgerPage({
               <tbody>
                 {entries.map((e: any) => (
                   <tr key={e.id} className="border-t border-border hover:bg-muted/50">
-                    <td className="px-3 py-1.5 text-muted-foreground">{new Date(e.created_at).toLocaleString()}</td>
+                    <td className="px-3 py-1.5 text-muted-foreground whitespace-nowrap">{new Date(e.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</td>
                     <td className="px-3 py-1.5 text-foreground">{e.products?.name} <span className="text-muted-foreground">({e.products?.sku})</span></td>
                     <td className="px-3 py-1.5 text-muted-foreground">{e.warehouses?.name}</td>
-                    <td className="px-3 py-1.5 capitalize text-muted-foreground">{e.type}</td>
+                    <td className="px-3 py-1.5 capitalize text-muted-foreground">{String(e.type).replace(/_/g, " ")}</td>
                     <td className={e.quantity >= 0 ? "px-3 py-1.5 text-green-600 font-medium" : "px-3 py-1.5 text-red-600 font-medium"}>
                       {e.quantity >= 0 ? `+${e.quantity}` : e.quantity}
                     </td>

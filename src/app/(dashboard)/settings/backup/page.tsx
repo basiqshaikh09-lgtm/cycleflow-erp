@@ -91,7 +91,7 @@ export default function BackupPage() {
 
         <div className="border-t border-border pt-3">
           {lastBackup ? (
-            <p className="text-xs text-muted-foreground mb-3">Last downloaded: {new Date(lastBackup).toLocaleString()}</p>
+            <p className="text-xs text-muted-foreground mb-3">Last downloaded: {new Date(lastBackup).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
           ) : (
             <p className="text-xs text-amber-600 mb-3">No backup downloaded yet.</p>
           )}

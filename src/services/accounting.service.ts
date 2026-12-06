@@ -4,7 +4,9 @@ const DEFAULT_ACCOUNTS = [
   { code: "1000", name: "Cash", type: "asset" },
   { code: "1100", name: "Accounts Receivable", type: "asset" },
   { code: "1200", name: "Inventory", type: "asset" },
+  { code: "1300", name: "GST Input Credit", type: "asset" },
   { code: "2000", name: "Accounts Payable", type: "liability" },
+  { code: "2100", name: "GST Payable", type: "liability" },
   { code: "3000", name: "Owner's Equity", type: "equity" },
   { code: "4000", name: "Sales Revenue", type: "revenue" },
   { code: "5000", name: "Cost of Goods Sold", type: "expense" },
@@ -20,22 +22,26 @@ export async function getOrCreateChartOfAccounts(
     .select("*")
     .eq("organization_id", organizationId);
 
-  if (existing && existing.length > 0) {
-    return Object.fromEntries(existing.map((a) => [a.code, a]));
+  const existingCodes = new Set((existing ?? []).map((a) => a.code));
+  const missing = DEFAULT_ACCOUNTS.filter((a) => !existingCodes.has(a.code));
+
+  if (missing.length === 0) {
+    return Object.fromEntries((existing ?? []).map((a) => [a.code, a]));
   }
 
-  const rows = DEFAULT_ACCOUNTS.map((a) => ({
-    organization_id: organizationId,
-    ...a,
-  }));
-
-  const { data: created, error } = await supabase
+  const { error } = await supabase
     .from("chart_of_accounts")
-    .insert(rows)
-    .select();
-
+    .upsert(
+      missing.map((a) => ({ organization_id: organizationId, ...a })),
+      { onConflict: "organization_id,code", ignoreDuplicates: true }
+    );
   if (error) throw error;
-  return Object.fromEntries((created ?? []).map((a) => [a.code, a]));
+
+  const { data: all } = await supabase
+    .from("chart_of_accounts")
+    .select("*")
+    .eq("organization_id", organizationId);
+  return Object.fromEntries((all ?? []).map((a) => [a.code, a]));
 }
 
 interface JournalLine {
@@ -44,46 +50,37 @@ interface JournalLine {
   credit?: number;
 }
 
+function cents(value: number) {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+// All posting goes through the database, so it works for every role,
+// the entry and its lines are saved together, and a repeat is ignored.
 export async function postJournalEntry(
   supabase: SupabaseClient,
   organizationId: string,
   description: string,
   lines: JournalLine[],
   referenceType?: string,
-  referenceId?: string
+  referenceId?: string,
+  dedupeKey?: string
 ) {
-  const accounts = await getOrCreateChartOfAccounts(supabase, organizationId);
+  const { data, error } = await supabase.rpc("post_journal_entry", {
+    p_organization_id: organizationId,
+    p_description: description,
+    p_reference_type: referenceType ?? null,
+    p_reference_id: referenceId ?? null,
+    p_lines: lines.map((l) => ({
+      account_code: l.accountCode,
+      debit: cents(l.debit ?? 0),
+      credit: cents(l.credit ?? 0),
+    })),
+    p_dedupe_key: dedupeKey ?? null,
+  });
 
-  const { data: entry, error: entryError } = await supabase
-    .from("journal_entries")
-    .insert({
-      organization_id: organizationId,
-      description,
-      reference_type: referenceType,
-      reference_id: referenceId,
-    })
-    .select()
-    .single();
-
-  if (entryError) throw entryError;
-
-  const lineRows = lines.map((line) => ({
-    journal_entry_id: entry.id,
-    account_id: accounts[line.accountCode]?.id,
-    debit: line.debit ?? 0,
-    credit: line.credit ?? 0,
-  }));
-
-  const { error: linesError } = await supabase
-    .from("journal_entry_lines")
-    .insert(lineRows);
-
-  if (linesError) throw linesError;
-
-  return entry;
+  if (error) throw error;
+  return data as string;
 }
-
-// Convenience helpers for the main transaction types
 
 export async function postSaleEntry(
   supabase: SupabaseClient,
@@ -93,26 +90,22 @@ export async function postSaleEntry(
   amountPaid: number,
   costOfGoods: number
 ) {
+  const { data: inv } = await supabase.from("sales_invoices").select("tax").eq("id", invoiceId).single();
+  const tax = Math.min(Math.max(Number(inv?.tax ?? 0), 0), total);
   const amountDue = total - amountPaid;
   const lines: JournalLine[] = [];
 
   if (amountPaid > 0) lines.push({ accountCode: "1000", debit: amountPaid });
   if (amountDue > 0) lines.push({ accountCode: "1100", debit: amountDue });
-  lines.push({ accountCode: "4000", credit: total });
+  lines.push({ accountCode: "4000", credit: total - tax });
+  if (tax > 0) lines.push({ accountCode: "2100", credit: tax });
 
   if (costOfGoods > 0) {
     lines.push({ accountCode: "5000", debit: costOfGoods });
     lines.push({ accountCode: "1200", credit: costOfGoods });
   }
 
-  return postJournalEntry(
-    supabase,
-    organizationId,
-    `Sale invoice`,
-    lines,
-    "sales_invoice",
-    invoiceId
-  );
+  return postJournalEntry(supabase, organizationId, "Sale invoice", lines, "sales_invoice", invoiceId, `sale:${invoiceId}`);
 }
 
 export async function postPurchaseEntry(
@@ -122,20 +115,16 @@ export async function postPurchaseEntry(
   total: number,
   amountPaid: number
 ) {
+  const { data: inv } = await supabase.from("purchase_invoices").select("tax").eq("id", invoiceId).single();
+  const tax = Math.min(Math.max(Number(inv?.tax ?? 0), 0), total);
   const amountDue = total - amountPaid;
-  const lines: JournalLine[] = [{ accountCode: "1200", debit: total }];
+  const lines: JournalLine[] = [{ accountCode: "1200", debit: total - tax }];
 
+  if (tax > 0) lines.push({ accountCode: "1300", debit: tax });
   if (amountPaid > 0) lines.push({ accountCode: "1000", credit: amountPaid });
   if (amountDue > 0) lines.push({ accountCode: "2000", credit: amountDue });
 
-  return postJournalEntry(
-    supabase,
-    organizationId,
-    `Purchase invoice`,
-    lines,
-    "purchase_invoice",
-    invoiceId
-  );
+  return postJournalEntry(supabase, organizationId, "Purchase invoice", lines, "purchase_invoice", invoiceId, `purchase:${invoiceId}`);
 }
 
 export async function postExpenseEntry(
@@ -147,21 +136,17 @@ export async function postExpenseEntry(
   return postJournalEntry(
     supabase,
     organizationId,
-    `Expense`,
+    "Expense",
     [
       { accountCode: "5100", debit: amount },
       { accountCode: "1000", credit: amount },
     ],
     "expense",
-    expenseId
+    expenseId,
+    `expense:${expenseId}`
   );
 }
 
-// Reverses the outstanding portion of a sale that's being written off as a
-// discount rather than collected — debits Sales Revenue (reduces what was
-// actually earned) and credits Accounts Receivable (clears the amount that
-// was sitting there as owed). Keeps Trial Balance and P&L accurate instead
-// of silently overstating revenue.
 export async function postSaleWriteOffEntry(
   supabase: SupabaseClient,
   organizationId: string,
@@ -171,12 +156,13 @@ export async function postSaleWriteOffEntry(
   return postJournalEntry(
     supabase,
     organizationId,
-    `Balance written off as discount`,
+    "Balance written off as discount",
     [
       { accountCode: "4000", debit: writeOffAmount },
       { accountCode: "1100", credit: writeOffAmount },
     ],
     "sales_invoice_writeoff",
-    invoiceId
+    invoiceId,
+    `writeoff:${invoiceId}`
   );
 }

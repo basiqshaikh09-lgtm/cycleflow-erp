@@ -70,7 +70,7 @@ export default async function ReceiptPage({
             </div>
             <div className="sm:text-right">
               <p>Invoice No: <span className="font-semibold">{invoice.invoice_number}</span></p>
-              <p>Date: {new Date(invoice.created_at).toLocaleDateString()}</p>
+              <p>Date: {new Date(invoice.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
               <p>Payment Mode: <span className="capitalize">{invoice.payment_method}</span></p>
             </div>
           </div>

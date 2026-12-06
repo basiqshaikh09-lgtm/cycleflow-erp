@@ -52,8 +52,8 @@ export default async function PurchaseOrderDetailPage({
           </span>
         </div>
         <p className="text-muted-foreground text-xs">
-          {po.suppliers?.name ?? "No supplier"} • Ordered {new Date(po.created_at).toLocaleDateString()}
-          {po.expected_delivery ? ` • Expected ${new Date(po.expected_delivery).toLocaleDateString()}` : ""}
+          {po.suppliers?.name ?? "No supplier"} • Ordered {new Date(po.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}
+          {po.expected_delivery ? ` • Expected ${new Date(po.expected_delivery).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}` : ""}
         </p>
         {po.notes && <p className="text-xs text-muted-foreground mt-1">{po.notes}</p>}
       </div>
@@ -102,7 +102,7 @@ export default async function PurchaseOrderDetailPage({
               <Link key={b.id} href={`/purchases/${b.id}`} className="flex items-center justify-between gap-2 p-3 text-xs hover:bg-muted/50">
                 <span className="text-foreground">
                   {b.supplier_invoice_number ? `Bill ${b.supplier_invoice_number}` : b.invoice_number}
-                  <span className="text-muted-foreground"> • {new Date(b.created_at).toLocaleDateString()}</span>
+                  <span className="text-muted-foreground"> • {new Date(b.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
                 </span>
                 <span className="text-foreground font-medium whitespace-nowrap">
                   {formatMoney(b.total)}{Number(b.amount_due) > 0 ? <span className="text-red-600"> • {formatMoney(b.amount_due)} due</span> : ""}

@@ -43,7 +43,7 @@ export default function PurchasesTable({ invoices }: { invoices: Invoice[] }) {
                   <Link href={`/purchases/${inv.id}`} className="text-brand">{inv.invoice_number}</Link>
                 </td>
                 <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{inv.suppliers?.name ?? "—"}</td>
-                <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{new Date(inv.created_at).toLocaleDateString()}</td>
+                <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{new Date(inv.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</td>
                 <td className="px-3 py-1.5 whitespace-nowrap text-foreground">₹{inv.total}</td>
                 <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">₹{inv.amount_paid}</td>
                 <td className="px-3 py-1.5 whitespace-nowrap">
@@ -65,7 +65,7 @@ export default function PurchasesTable({ invoices }: { invoices: Invoice[] }) {
           <div key={inv.id} className="p-3 space-y-1.5">
             <div className="flex items-center justify-between">
               <Link href={`/purchases/${inv.id}`} className="font-medium text-sm text-brand">{inv.invoice_number}</Link>
-              <span className="text-xs text-muted-foreground">{new Date(inv.created_at).toLocaleDateString()}</span>
+              <span className="text-xs text-muted-foreground">{new Date(inv.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
             </div>
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>{inv.suppliers?.name ?? "—"}</span>

@@ -41,7 +41,7 @@ export default function SalesTable({ invoices }: { invoices: Invoice[] }) {
               <tr key={inv.id} className="border-t border-border hover:bg-muted/50">
                 <td className="px-3 py-1.5 font-medium whitespace-nowrap text-foreground">{inv.invoice_number}</td>
                 <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{inv.customers?.name ?? "Walk-in"}</td>
-                <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{new Date(inv.created_at).toLocaleDateString()}</td>
+                <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{new Date(inv.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</td>
                 <td className="px-3 py-1.5 whitespace-nowrap text-foreground">₹{inv.total}</td>
                 <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">₹{inv.amount_paid}</td>
                 <td className="px-3 py-1.5 whitespace-nowrap">
@@ -64,7 +64,7 @@ export default function SalesTable({ invoices }: { invoices: Invoice[] }) {
           <div key={inv.id} className="p-3 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="font-medium text-sm text-foreground">{inv.invoice_number}</span>
-              <span className="text-xs text-muted-foreground">{new Date(inv.created_at).toLocaleDateString()}</span>
+              <span className="text-xs text-muted-foreground">{new Date(inv.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
             </div>
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>{inv.customers?.name ?? "Walk-in"}</span>
