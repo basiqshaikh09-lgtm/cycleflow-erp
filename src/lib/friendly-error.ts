@@ -10,6 +10,9 @@ export function getFriendlyErrorMessage(error: any): string {
   if (message.includes("org_limit_reached")) {
     return "You've reached the maximum number of shops for one account. Contact support if you genuinely need more.";
   }
+  if (message.includes("over_return")) {
+    return "You can't return more than was sold on this invoice (including earlier returns).";
+  }
   if (message.includes("invalid_tax_rate")) {
     return "That tax rate isn't a valid GST percentage.";
   }
@@ -20,7 +23,7 @@ export function getFriendlyErrorMessage(error: any): string {
     return "The discount can't be negative or more than the bill amount.";
   }
   if (message.includes("invalid_amount")) {
-    return "Enter a valid payment amount.";
+    return "Enter a valid amount.";
   }
   if (message.includes("invalid_quantity")) {
     return "Quantity must be at least 1.";

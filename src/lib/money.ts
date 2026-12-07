@@ -25,7 +25,8 @@ export function computeLineGst(taxableAmount: number, ratePercent: number): numb
   return roundMoney((taxableAmount * ratePercent) / 100);
 }
 
-// Whole-rupee CGST/SGST split. On an odd amount SGST is Re 1 higher.
+// CGST/SGST split. New bills always have an even GST amount, so both halves are equal.
+// Older bills with an odd amount put the extra rupee on SGST.
 export function splitGst(totalTax: number): { cgst: number; sgst: number } {
   const tax = roundMoney(totalTax);
   const cgst = Math.floor(tax / 2);
@@ -65,8 +66,8 @@ export interface InclusiveLine {
 }
 
 // SALES: selling prices include GST. The discount comes off the whole bill (shared
-// across lines in whole rupees), then the GST inside each line is worked out in
-// whole rupees. Mirrors complete_sale in the database exactly.
+// across lines in whole rupees), then the GST inside each line is worked out as an
+// even whole number so CGST and SGST are equal. Mirrors complete_sale in the database.
 export function computeInclusiveTotals(lines: InclusiveLine[], discountInput: number) {
   const gross = lines.reduce((sum, l) => sum + l.amount, 0);
   const discount = Math.max(0, roundMoney(discountInput || 0));
@@ -81,7 +82,7 @@ export function computeInclusiveTotals(lines: InclusiveLine[], discountInput: nu
         : roundMoney(gross > 0 ? (discount * l.amount) / gross : 0);
     allocated += share;
     const net = l.amount - share;
-    const lineTax = roundMoney((Math.max(net, 0) * l.gstRate) / (100 + l.gstRate));
+    const lineTax = 2 * roundMoney((Math.max(net, 0) * l.gstRate) / (100 + l.gstRate) / 2);
     tax += lineTax;
     taxable += net - lineTax;
   });

@@ -40,9 +40,9 @@ describe("GST helpers", () => {
     expect(computeLineGst(1000, 18)).toBe(180);
     expect(computeLineGst(999, 5)).toBe(50);
   });
-  it("splits odd GST into whole CGST and SGST", () => {
-    expect(splitGst(45)).toEqual({ cgst: 22, sgst: 23 });
+  it("splits GST into whole CGST and SGST", () => {
     expect(splitGst(46)).toEqual({ cgst: 23, sgst: 23 });
+    expect(splitGst(45)).toEqual({ cgst: 22, sgst: 23 });
   });
 });
 
@@ -72,8 +72,8 @@ describe("computeInclusiveTotals (sales, GST inside the price)", () => {
   it("applies the discount to the whole bill, then works out GST", () => {
     const t = computeInclusiveTotals([{ amount: 1180, gstRate: 18 }], 100);
     expect(t.total).toBe(1080);
-    expect(t.tax).toBe(165);
-    expect(t.taxable).toBe(915);
+    expect(t.tax).toBe(164);
+    expect(t.taxable).toBe(916);
   });
   it("handles mixed GST rates with a discount", () => {
     const t = computeInclusiveTotals(
@@ -81,21 +81,30 @@ describe("computeInclusiveTotals (sales, GST inside the price)", () => {
       230
     );
     expect(t.total).toBe(2000);
-    expect(t.tax).toBe(45 + 161);
-    expect(t.taxable).toBe(2000 - 206);
+    expect(t.tax).toBe(206);
+    expect(t.taxable).toBe(1794);
   });
   it("turning the remaining amount into a discount lands exactly on what was paid", () => {
-    const gross = 1180;
-    const paid = 1000;
-    const t = computeInclusiveTotals([{ amount: gross, gstRate: 18 }], gross - paid);
+    const t = computeInclusiveTotals([{ amount: 1180, gstRate: 18 }], 180);
     expect(t.total).toBe(1000);
-    expect(t.tax).toBe(round(1000 * 18 / 118));
+    expect(t.tax).toBe(152);
+  });
+  it("always gives an even GST amount so CGST equals SGST", () => {
+    const amounts = [1, 7, 99, 333, 945, 999, 1180, 2345, 9999];
+    for (const amount of amounts) {
+      for (const gstRate of [0, 5, 18, 40]) {
+        const t = computeInclusiveTotals([{ amount, gstRate }], 0);
+        expect(t.tax % 2).toBe(0);
+        expect(t.taxable + t.tax).toBe(amount);
+      }
+    }
+  });
+  it("rounds an exactly odd GST amount up to the next even number", () => {
+    const t = computeInclusiveTotals([{ amount: 945, gstRate: 5 }], 0);
+    expect(t.tax).toBe(46);
+    expect(t.taxable).toBe(899);
   });
   it("flags a discount larger than the bill", () => {
     expect(computeInclusiveTotals([{ amount: 500, gstRate: 5 }], 900).discountTooHigh).toBe(true);
   });
 });
-
-function round(n: number) {
-  return roundMoney(n);
-}

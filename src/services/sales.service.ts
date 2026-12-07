@@ -29,14 +29,22 @@ export async function createSalesInvoice(
   const type = input.type ?? "invoice";
 
   if (type !== "invoice") {
-    const rate = input.taxPercent;
-    if (rate === undefined || !(GST_RATES as readonly number[]).includes(rate)) {
+    if (input.taxPercent !== undefined && !(GST_RATES as readonly number[]).includes(input.taxPercent)) {
       throw new Error("That tax rate isn't a valid GST percentage (0%, 5%, 18%, or 40%).");
     }
 
-    // Prices are GST-inclusive, so a quotation total never adds GST on top.
+    // Each product's own GST rate is used, exactly like a real invoice.
+    const ids = Array.from(new Set(input.items.map((i) => i.product_id)));
+    const { data: productRows } = await supabase
+      .from("products")
+      .select("id, gst_rate")
+      .eq("organization_id", input.organizationId)
+      .in("id", ids);
+    const rateOf = new Map((productRows ?? []).map((p) => [p.id as string, Number(p.gst_rate ?? 18)]));
+    const lineRate = (productId: string) => input.taxPercent ?? rateOf.get(productId) ?? 18;
+
     const totals = computeInclusiveTotals(
-      input.items.map((i) => ({ amount: i.quantity * i.unit_price, gstRate: rate })),
+      input.items.map((i) => ({ amount: i.quantity * i.unit_price, gstRate: lineRate(i.product_id) })),
       input.discount
     );
     if (totals.discountTooHigh) throw new Error("The discount is more than the document amount.");
@@ -79,6 +87,7 @@ export async function createSalesInvoice(
       quantity: item.quantity,
       unit_price: item.unit_price,
       total: item.quantity * item.unit_price,
+      tax_rate: lineRate(item.product_id),
     }));
 
     const { error: itemsError } = await supabase.from("sales_invoice_items").insert(itemRows);

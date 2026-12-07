@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 import BrandingUpload from "./branding-upload";
 
 export default function SettingsPage() {
@@ -25,27 +27,35 @@ export default function SettingsPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { setLoading(false); return; }
 
+      const activeOrgId = await getMyActiveOrgId(supabase);
+      if (!activeOrgId) { setLoading(false); return; }
+      setOrgId(activeOrgId);
+
       const { data: membership } = await supabase
         .from("org_members")
-        .select("role, organizations(*)")
+        .select("role")
         .eq("user_id", user.id)
+        .eq("organization_id", activeOrgId)
         .maybeSingle();
 
-      if (membership) {
-        setIsAdmin(membership.role === "owner" || membership.role === "admin");
-        const org = membership.organizations as any;
-        if (org) {
-          setOrgId(org.id);
-          setLastBackup(org.last_backup_at ?? null);
-          setLogoUrl(org.logo_url ?? null);
-          setForm({
-            name: org.name ?? "", owner_name: org.owner_name ?? "", email: org.email ?? "",
-            phone: org.phone ?? "", gst_number: org.gst_number ?? "", address: org.address ?? "",
-            city: org.city ?? "", state: org.state ?? "", pincode: org.pincode ?? "",
-            currency: org.currency ?? "INR", timezone: org.timezone ?? "Asia/Kolkata",
-            invoice_prefix: org.invoice_prefix ?? "INV", invoice_footer_text: org.invoice_footer_text ?? "",
-          });
-        }
+      setIsAdmin(membership?.role === "owner" || membership?.role === "admin");
+
+      const { data: org } = await supabase
+        .from("organizations")
+        .select("*")
+        .eq("id", activeOrgId)
+        .maybeSingle();
+
+      if (org) {
+        setLastBackup(org.last_backup_at ?? null);
+        setLogoUrl(org.logo_url ?? null);
+        setForm({
+          name: org.name ?? "", owner_name: org.owner_name ?? "", email: org.email ?? "",
+          phone: org.phone ?? "", gst_number: org.gst_number ?? "", address: org.address ?? "",
+          city: org.city ?? "", state: org.state ?? "", pincode: org.pincode ?? "",
+          currency: org.currency ?? "INR", timezone: org.timezone ?? "Asia/Kolkata",
+          invoice_prefix: org.invoice_prefix ?? "INV", invoice_footer_text: org.invoice_footer_text ?? "",
+        });
       }
       setLoading(false);
     }
@@ -58,10 +68,23 @@ export default function SettingsPage() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!orgId) return;
+    if (!orgId || saving) return;
     setSaving(true);
-    await supabase.from("organizations").update(form).eq("id", orgId);
+
+    const prefix = form.invoice_prefix.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 10) || "INV";
+    const { error } = await supabase
+      .from("organizations")
+      .update({ ...form, invoice_prefix: prefix })
+      .eq("id", orgId);
+
     setSaving(false);
+
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    setForm((prev) => ({ ...prev, invoice_prefix: prefix }));
+    toast.success("Settings saved.");
   }
 
   if (loading) return <p className="text-muted-foreground text-xs">Loading...</p>;
@@ -75,6 +98,7 @@ export default function SettingsPage() {
   }
 
   const daysSinceBackup = lastBackup ? Math.floor((Date.now() - new Date(lastBackup).getTime()) / 86400000) : null;
+  const input = "w-full border border-border bg-background text-foreground rounded-md p-2 text-xs";
 
   return (
     <div className="max-w-xl space-y-4">
@@ -112,30 +136,30 @@ export default function SettingsPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-5 space-y-3">
-        <input name="name" value={form.name} onChange={handleChange} placeholder="Shop Name" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="owner_name" value={form.owner_name} onChange={handleChange} placeholder="Owner Name" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="email" value={form.email} onChange={handleChange} placeholder="Business Email" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="phone" value={form.phone} onChange={handleChange} placeholder="Phone Number" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="gst_number" value={form.gst_number} onChange={handleChange} placeholder="GST Number" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="address" value={form.address} onChange={handleChange} placeholder="Address" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="name" value={form.name} onChange={handleChange} placeholder="Shop Name" className={input} />
+        <input name="owner_name" value={form.owner_name} onChange={handleChange} placeholder="Owner Name" className={input} />
+        <input name="email" value={form.email} onChange={handleChange} placeholder="Business Email" className={input} />
+        <input name="phone" value={form.phone} onChange={handleChange} placeholder="Phone Number" className={input} />
+        <input name="gst_number" value={form.gst_number} onChange={handleChange} placeholder="GST Number" className={input} />
+        <input name="address" value={form.address} onChange={handleChange} placeholder="Address" className={input} />
         <div className="grid grid-cols-3 gap-2">
-          <input name="city" value={form.city} onChange={handleChange} placeholder="City" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-          <input name="state" value={form.state} onChange={handleChange} placeholder="State" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-          <input name="pincode" value={form.pincode} onChange={handleChange} placeholder="Pincode" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+          <input name="city" value={form.city} onChange={handleChange} placeholder="City" className={input} />
+          <input name="state" value={form.state} onChange={handleChange} placeholder="State" className={input} />
+          <input name="pincode" value={form.pincode} onChange={handleChange} placeholder="Pincode" className={input} />
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <input name="currency" value={form.currency} onChange={handleChange} placeholder="Currency" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-          <input name="timezone" value={form.timezone} onChange={handleChange} placeholder="Timezone" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+          <input name="currency" value={form.currency} onChange={handleChange} placeholder="Currency" className={input} />
+          <input name="timezone" value={form.timezone} onChange={handleChange} placeholder="Timezone" className={input} />
         </div>
 
         <div className="border-t border-border pt-3">
           <label className="text-xs font-medium block mb-1 text-foreground">Invoice Number Prefix</label>
-          <input name="invoice_prefix" value={form.invoice_prefix} onChange={handleChange} placeholder="INV" maxLength={10} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+          <input name="invoice_prefix" value={form.invoice_prefix} onChange={handleChange} placeholder="INV" maxLength={10} className={input} />
         </div>
 
         <div>
           <label className="text-xs font-medium block mb-1 text-foreground">Invoice Footer / Terms (shown on every bill)</label>
-          <textarea name="invoice_footer_text" value={form.invoice_footer_text} onChange={handleChange} placeholder="e.g. Goods once sold will not be taken back." rows={2} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+          <textarea name="invoice_footer_text" value={form.invoice_footer_text} onChange={handleChange} placeholder="e.g. Goods once sold will not be taken back." rows={2} className={input} />
         </div>
 
         <button type="submit" disabled={saving} className="w-full bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">
