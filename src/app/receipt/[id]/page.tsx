@@ -30,13 +30,20 @@ export default async function ReceiptPage({
 
   const lines = items ?? [];
   const isInterState = invoice.is_inter_state === true;
+  const inclusive = lines.some((l: any) => l.price_mode === "inclusive");
   const totalTax = roundMoney(Number(invoice.tax));
   const totalSplit = splitGst(totalTax);
+  const taxableTotal =
+    invoice.taxable_value != null
+      ? Number(invoice.taxable_value)
+      : Number(invoice.subtotal) - Number(invoice.discount);
   const cols = isInterState ? 7 : 8;
 
   const enrichedLines = lines.map((item: any) => {
     const lineTax = roundMoney(Number(item.tax_amount ?? 0));
-    return { ...item, lineTax, split: splitGst(lineTax) };
+    const taxable = item.taxable_amount != null ? Number(item.taxable_amount) : Number(item.total);
+    const amount = item.price_mode === "inclusive" ? taxable + lineTax : Number(item.total);
+    return { ...item, lineTax, taxable, amount, split: splitGst(lineTax) };
   });
 
   const cell = "border border-black p-1";
@@ -94,7 +101,7 @@ export default async function ReceiptPage({
                   <th className={`${cell} text-left`}>Particulars</th>
                   <th className={cell}>HSN</th>
                   <th className={cell}>Qty</th>
-                  <th className={cell}>Rate</th>
+                  <th className={cell}>{inclusive ? "Rate (incl. GST)" : "Rate"}</th>
                   <th className={cell}>GST%</th>
                   {isInterState ? (
                     <th className={cell}>IGST</th>
@@ -127,11 +134,12 @@ export default async function ReceiptPage({
                         <td className={`${cell} text-right`}>{formatNumber(item.split.sgst)}</td>
                       </>
                     )}
-                    <td className={`${cell} text-right`}>{formatNumber(item.total)}</td>
+                    <td className={`${cell} text-right`}>{formatNumber(item.amount)}</td>
                   </tr>
                 ))}
+
                 <tr className="border-2 border-black font-semibold">
-                  <td className={cell} colSpan={cols}>Subtotal</td>
+                  <td className={cell} colSpan={cols}>{inclusive ? "Subtotal (incl. GST)" : "Subtotal"}</td>
                   <td className={`${cell} text-right`}>{formatNumber(invoice.subtotal)}</td>
                 </tr>
                 {Number(invoice.discount) > 0 && (
@@ -140,7 +148,7 @@ export default async function ReceiptPage({
                     <td className={`${cell} text-right`}>-{formatNumber(invoice.discount)}</td>
                   </tr>
                 )}
-                {isInterState ? (
+                {!inclusive && (isInterState ? (
                   <tr className="border border-black">
                     <td className={cell} colSpan={cols}>IGST</td>
                     <td className={`${cell} text-right`}>{formatNumber(totalTax)}</td>
@@ -156,7 +164,7 @@ export default async function ReceiptPage({
                       <td className={`${cell} text-right`}>{formatNumber(totalSplit.sgst)}</td>
                     </tr>
                   </>
-                )}
+                ))}
                 {roundMoney(Number(invoice.round_off)) !== 0 && (
                   <tr className="border border-black">
                     <td className={cell} colSpan={cols}>Round Off</td>
@@ -170,6 +178,24 @@ export default async function ReceiptPage({
               </tbody>
             </table>
           </div>
+
+          {inclusive && (
+            <div className="border border-black p-2 mb-3">
+              <p className="font-semibold mb-1">GST included in the total</p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1">
+                <p>Taxable value: {formatMoney(taxableTotal)}</p>
+                {isInterState ? (
+                  <p>IGST: {formatMoney(totalTax)}</p>
+                ) : (
+                  <>
+                    <p>CGST: {formatMoney(totalSplit.cgst)}</p>
+                    <p>SGST: {formatMoney(totalSplit.sgst)}</p>
+                  </>
+                )}
+                <p>Total GST: {formatMoney(totalTax)}</p>
+              </div>
+            </div>
+          )}
 
           <div className="border border-black p-2 mb-3">
             <p className="font-semibold">Amount in Words:</p>

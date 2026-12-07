@@ -6,7 +6,7 @@ export default async function ProfitLossPage() {
 
   const { data: invoices } = await supabase
     .from("sales_invoices")
-    .select("subtotal, discount, written_off")
+    .select("subtotal, discount, taxable_value, total, written_off")
     .eq("organization_id", org.id)
     .eq("type", "invoice");
 
@@ -21,11 +21,14 @@ export default async function ProfitLossPage() {
     .select("amount, expense_categories(name)")
     .eq("organization_id", org.id);
 
-  // GST collected belongs to the government, so it is not part of income.
-  const totalRevenue = (invoices ?? []).reduce(
-    (sum, inv) => sum + Number(inv.subtotal) - Number(inv.discount) - Number(inv.written_off ?? 0),
-    0
-  );
+  // Income excludes GST (it belongs to the government) and the written-off part of any bill.
+  const totalRevenue = (invoices ?? []).reduce((sum, inv: any) => {
+    const taxable = inv.taxable_value != null ? Number(inv.taxable_value) : Number(inv.subtotal) - Number(inv.discount);
+    const total = Number(inv.total);
+    const writtenOff = Number(inv.written_off ?? 0);
+    return sum + taxable - (total > 0 ? (writtenOff * taxable) / total : 0);
+  }, 0);
+
   const costOfGoodsSold = (invoiceItems ?? []).reduce((sum, item: any) => {
     return sum + item.quantity * Number(item.products?.purchase_price ?? 0);
   }, 0);

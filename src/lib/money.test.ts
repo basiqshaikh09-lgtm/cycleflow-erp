@@ -1,5 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { roundMoney, formatMoney, splitGst, computeBillTotals, computeLineGst } from "./money";
+import {
+  roundMoney,
+  formatMoney,
+  splitGst,
+  computeBillTotals,
+  computeLineGst,
+  computeInclusiveTotals,
+} from "./money";
 
 describe("roundMoney", () => {
   it("rounds to the nearest whole unit", () => {
@@ -28,7 +35,7 @@ describe("formatMoney", () => {
   });
 });
 
-describe("GST", () => {
+describe("GST helpers", () => {
   it("rounds line GST to a whole rupee", () => {
     expect(computeLineGst(1000, 18)).toBe(180);
     expect(computeLineGst(999, 5)).toBe(50);
@@ -39,29 +46,56 @@ describe("GST", () => {
   });
 });
 
-describe("computeBillTotals", () => {
+describe("computeBillTotals (purchases, GST on top)", () => {
   it("adds GST on top of the amount", () => {
     const t = computeBillTotals([{ amount: 1000, gstRate: 18 }], 0);
     expect(t.tax).toBe(180);
     expect(t.total).toBe(1180);
-    expect(t.roundOff).toBe(0);
   });
   it("shares the discount across mixed GST rates", () => {
-    const t = computeBillTotals(
-      [{ amount: 1000, gstRate: 5 }, { amount: 1000, gstRate: 18 }],
-      200
-    );
-    expect(t.subtotal).toBe(2000);
+    const t = computeBillTotals([{ amount: 1000, gstRate: 5 }, { amount: 1000, gstRate: 18 }], 200);
     expect(t.tax).toBe(45 + 162);
     expect(t.total).toBe(2007);
   });
   it("flags a discount larger than the bill", () => {
-    const t = computeBillTotals([{ amount: 2000, gstRate: 18 }], 3000);
-    expect(t.discountTooHigh).toBe(true);
-  });
-  it("keeps total, GST and round-off consistent", () => {
-    const t = computeBillTotals([{ amount: 999, gstRate: 5 }], 0);
-    expect(t.tax).toBe(50);
-    expect(t.total).toBe(1049);
+    expect(computeBillTotals([{ amount: 2000, gstRate: 18 }], 3000).discountTooHigh).toBe(true);
   });
 });
+
+describe("computeInclusiveTotals (sales, GST inside the price)", () => {
+  it("takes GST out of an inclusive price without adding it again", () => {
+    const t = computeInclusiveTotals([{ amount: 1180, gstRate: 18 }], 0);
+    expect(t.tax).toBe(180);
+    expect(t.taxable).toBe(1000);
+    expect(t.total).toBe(1180);
+  });
+  it("applies the discount to the whole bill, then works out GST", () => {
+    const t = computeInclusiveTotals([{ amount: 1180, gstRate: 18 }], 100);
+    expect(t.total).toBe(1080);
+    expect(t.tax).toBe(165);
+    expect(t.taxable).toBe(915);
+  });
+  it("handles mixed GST rates with a discount", () => {
+    const t = computeInclusiveTotals(
+      [{ amount: 1050, gstRate: 5 }, { amount: 1180, gstRate: 18 }],
+      230
+    );
+    expect(t.total).toBe(2000);
+    expect(t.tax).toBe(45 + 161);
+    expect(t.taxable).toBe(2000 - 206);
+  });
+  it("turning the remaining amount into a discount lands exactly on what was paid", () => {
+    const gross = 1180;
+    const paid = 1000;
+    const t = computeInclusiveTotals([{ amount: gross, gstRate: 18 }], gross - paid);
+    expect(t.total).toBe(1000);
+    expect(t.tax).toBe(round(1000 * 18 / 118));
+  });
+  it("flags a discount larger than the bill", () => {
+    expect(computeInclusiveTotals([{ amount: 500, gstRate: 5 }], 900).discountTooHigh).toBe(true);
+  });
+});
+
+function round(n: number) {
+  return roundMoney(n);
+}

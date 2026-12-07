@@ -20,7 +20,7 @@ export function formatNumber(value: number | string | null | undefined): string 
   return `${n < 0 ? "-" : ""}${text}`;
 }
 
-// GST on one line, rounded to a whole rupee. Mirrors complete_sale / complete_purchase.
+// GST added on top of an amount (used for purchase bills), whole rupees.
 export function computeLineGst(taxableAmount: number, ratePercent: number): number {
   return roundMoney((taxableAmount * ratePercent) / 100);
 }
@@ -33,12 +33,11 @@ export function splitGst(totalTax: number): { cgst: number; sgst: number } {
 }
 
 export interface BillLine {
-  amount: number; // quantity x unit price, before GST
+  amount: number;
   gstRate: number;
 }
 
-// Mirrors the database: discount is shared across lines in proportion to their
-// amount, GST is rounded per line, and only the grand total gets a round-off.
+// PURCHASES: GST is added on top of the supplier's price.
 export function computeBillTotals(lines: BillLine[], discountInput: number) {
   const subtotal = lines.reduce((sum, l) => sum + l.amount, 0);
   const discount = Math.max(0, roundMoney(discountInput || 0));
@@ -57,5 +56,46 @@ export function computeBillTotals(lines: BillLine[], discountInput: number) {
     total,
     roundOff: total - beforeRound,
     discountTooHigh: discount > subtotal,
+  };
+}
+
+export interface InclusiveLine {
+  amount: number; // quantity x selling price, GST already included
+  gstRate: number;
+}
+
+// SALES: selling prices include GST. The discount comes off the whole bill (shared
+// across lines in whole rupees), then the GST inside each line is worked out in
+// whole rupees. Mirrors complete_sale in the database exactly.
+export function computeInclusiveTotals(lines: InclusiveLine[], discountInput: number) {
+  const gross = lines.reduce((sum, l) => sum + l.amount, 0);
+  const discount = Math.max(0, roundMoney(discountInput || 0));
+  let allocated = 0;
+  let tax = 0;
+  let taxable = 0;
+
+  lines.forEach((l, i) => {
+    const share =
+      i === lines.length - 1
+        ? discount - allocated
+        : roundMoney(gross > 0 ? (discount * l.amount) / gross : 0);
+    allocated += share;
+    const net = l.amount - share;
+    const lineTax = roundMoney((Math.max(net, 0) * l.gstRate) / (100 + l.gstRate));
+    tax += lineTax;
+    taxable += net - lineTax;
+  });
+
+  const exact = gross - discount;
+  const total = roundMoney(exact);
+  return {
+    gross,
+    discount,
+    net: exact,
+    tax,
+    taxable,
+    total,
+    roundOff: total - exact,
+    discountTooHigh: discount > gross,
   };
 }

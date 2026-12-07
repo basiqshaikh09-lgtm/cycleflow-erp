@@ -1,11 +1,11 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { postSaleEntry } from "./accounting.service";
-import { GST_RATES, computeBillTotals } from "@/lib/money";
+import { GST_RATES, computeInclusiveTotals, roundMoney } from "@/lib/money";
 
 export interface SaleLineItem {
   product_id: string;
   quantity: number;
-  unit_price: number;
+  unit_price: number; // selling price, GST included
 }
 
 export interface CreateSaleInput {
@@ -34,7 +34,8 @@ export async function createSalesInvoice(
       throw new Error("That tax rate isn't a valid GST percentage (0%, 5%, 18%, or 40%).");
     }
 
-    const totals = computeBillTotals(
+    // Prices are GST-inclusive, so a quotation total never adds GST on top.
+    const totals = computeInclusiveTotals(
       input.items.map((i) => ({ amount: i.quantity * i.unit_price, gstRate: rate })),
       input.discount
     );
@@ -57,10 +58,12 @@ export async function createSalesInvoice(
         customer_id: input.customerId ?? null,
         type,
         valid_until: input.validUntil ?? null,
-        subtotal: totals.subtotal,
+        subtotal: totals.gross,
         discount: totals.discount,
         tax: totals.tax,
+        taxable_value: totals.taxable,
         total: totals.total,
+        round_off: totals.roundOff,
         amount_paid: 0,
         amount_due: 0,
         notes: input.notes,
@@ -151,18 +154,22 @@ export async function convertQuotationToInvoice(
 
   if (itemsFetchError || !items) throw itemsFetchError;
 
-  // The quoted GST rate is worked back from stored amounts, so snap it to the nearest real GST rate.
-  const base = Number(quotation.subtotal) - Number(quotation.discount);
-  const rawPercent = base > 0 ? (Number(quotation.tax) / base) * 100 : 0;
-  const rates: number[] = [...GST_RATES];
-  const taxPercent = rates.reduce((best, r) => (Math.abs(r - rawPercent) < Math.abs(best - rawPercent) ? r : best), rates[0]);
+  // Quotations made before GST-inclusive pricing had GST added on top of their prices.
+  // Scale those up so the invoice total matches what was quoted.
+  const net = Number(quotation.subtotal) - Number(quotation.discount);
+  const quotedTotal = Number(quotation.total);
+  const legacyOnTop = net > 0 && Math.abs(quotedTotal - net) > 1;
+  const factor = legacyOnTop ? quotedTotal / net : 1;
 
   const newInvoice = await createSalesInvoice(supabase, {
     organizationId: quotation.organization_id,
     customerId: quotation.customer_id ?? undefined,
-    items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity, unit_price: Number(i.unit_price) })),
-    discount: Number(quotation.discount),
-    taxPercent,
+    items: items.map((i) => ({
+      product_id: i.product_id,
+      quantity: i.quantity,
+      unit_price: Math.round(Number(i.unit_price) * factor * 10000) / 10000,
+    })),
+    discount: roundMoney(Number(quotation.discount) * factor),
     paymentMethod,
     amountPaid,
     type: "invoice",

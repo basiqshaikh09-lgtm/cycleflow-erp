@@ -13,6 +13,7 @@ export default function EditProductForm({ product, categories }: { product: any;
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (loading) return;
     setLoading(true);
 
     const form = new FormData(e.currentTarget);
@@ -33,7 +34,7 @@ export default function EditProductForm({ product, categories }: { product: any;
         mrp: form.get("mrp") ? Number(form.get("mrp")) : null,
         min_stock: Number(form.get("min_stock")) || 0,
         gst_rate: Number(form.get("gst_rate")) || 18,
-        price_type: (form.get("price_type") as string) || "exclusive",
+        price_type: "inclusive",
       })
       .eq("id", product.id);
 
@@ -49,30 +50,32 @@ export default function EditProductForm({ product, categories }: { product: any;
     router.refresh();
   }
 
+  const input = "w-full border border-border bg-background text-foreground rounded-md p-2 text-xs";
+
   return (
     <div className="max-w-xl space-y-4">
       <div>
         <h1 className="text-xl font-bold text-foreground">Edit Product</h1>
         <p className="text-muted-foreground text-xs">
-          Stock is managed via <Link href="/inventory/adjust" className="text-brand underline">Adjust Stock</Link>, transfers, or the "+" quick-add button on the Products list — not editable here.
+          The selling price is the final customer price, GST included. Stock is managed via <Link href="/inventory/adjust" className="text-brand underline">Adjust Stock</Link>, transfers, or the "+" quick-add button on the Products list.
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-5 space-y-3">
-        <input name="name" defaultValue={product.name} placeholder="Product Name" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="sku" defaultValue={product.sku} placeholder="SKU" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="barcode" defaultValue={product.barcode ?? ""} placeholder="Barcode (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="name" defaultValue={product.name} placeholder="Product Name" required className={input} />
+        <input name="sku" defaultValue={product.sku} placeholder="SKU" required className={input} />
+        <input name="barcode" defaultValue={product.barcode ?? ""} placeholder="Barcode (optional)" className={input} />
 
-        <input name="category" list="category-options" defaultValue={product.category} placeholder="Category (pick one or type a new one)" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="category" list="category-options" defaultValue={product.category} placeholder="Category (pick one or type a new one)" required className={input} />
         <datalist id="category-options">
           {categories.map((c) => <option key={c} value={c} />)}
         </datalist>
 
-        <input name="brand" defaultValue={product.brand ?? ""} placeholder="Brand (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="hsn" defaultValue={product.hsn ?? ""} placeholder="HSN Code (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="bin_location" defaultValue={product.bin_location ?? ""} placeholder="Bin / Rack Location (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="brand" defaultValue={product.brand ?? ""} placeholder="Brand (optional)" className={input} />
+        <input name="hsn" defaultValue={product.hsn ?? ""} placeholder="HSN Code (optional)" className={input} />
+        <input name="bin_location" defaultValue={product.bin_location ?? ""} placeholder="Bin / Rack Location (optional)" className={input} />
 
-        <select name="gst_rate" defaultValue={product.gst_rate ?? 18} className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs">
+        <select name="gst_rate" defaultValue={product.gst_rate ?? 18} className={input}>
           <option value="0">GST 0%</option>
           <option value="5">GST 5%</option>
           <option value="18">GST 18%</option>
@@ -80,25 +83,23 @@ export default function EditProductForm({ product, categories }: { product: any;
         </select>
 
         <div className="grid grid-cols-2 gap-2">
-          <input name="purchase_price" type="number" step="0.01" defaultValue={product.purchase_price} placeholder="Purchase Price" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-          <input name="selling_price" type="number" step="0.01" defaultValue={product.selling_price} placeholder="Selling Price" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+          <label className="text-[10px] text-muted-foreground">Purchase price (before GST)
+            <input name="purchase_price" type="number" min="0" step="any" defaultValue={product.purchase_price} required className={input} />
+          </label>
+          <label className="text-[10px] text-muted-foreground">Selling price (incl. GST)
+            <input name="selling_price" type="number" min="0" step="any" defaultValue={product.selling_price} required className={input} />
+          </label>
         </div>
 
-        <div>
-          <label className="text-xs font-medium block mb-1 text-foreground">The Selling Price above is:</label>
-          <div className="flex gap-4">
-            <label className="flex items-center gap-1.5 text-xs text-foreground">
-              <input type="radio" name="price_type" value="exclusive" defaultChecked={(product.price_type ?? "exclusive") === "exclusive"} /> Exclusive of GST
-            </label>
-            <label className="flex items-center gap-1.5 text-xs text-foreground">
-              <input type="radio" name="price_type" value="inclusive" defaultChecked={product.price_type === "inclusive"} /> Inclusive of GST
-            </label>
-          </div>
-        </div>
-
-        <input name="dealer_price" type="number" step="0.01" defaultValue={product.dealer_price ?? ""} placeholder="Dealer Price (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="mrp" type="number" step="0.01" defaultValue={product.mrp ?? ""} placeholder="MRP (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="min_stock" type="number" defaultValue={product.min_stock} placeholder="Minimum Stock" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <label className="text-[10px] text-muted-foreground block">Dealer price, incl. GST (optional)
+          <input name="dealer_price" type="number" min="0" step="any" defaultValue={product.dealer_price ?? ""} className={input} />
+        </label>
+        <label className="text-[10px] text-muted-foreground block">MRP (optional)
+          <input name="mrp" type="number" min="0" step="any" defaultValue={product.mrp ?? ""} className={input} />
+        </label>
+        <label className="text-[10px] text-muted-foreground block">Minimum stock
+          <input name="min_stock" type="number" defaultValue={product.min_stock} className={input} />
+        </label>
 
         <button type="submit" disabled={loading} className="w-full bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">
           {loading ? "Saving..." : "Save Changes"}

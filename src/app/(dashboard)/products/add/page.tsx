@@ -44,6 +44,7 @@ export default function AddProductPage() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (loading) return;
     setLoading(true);
 
     const form = new FormData(e.currentTarget);
@@ -73,7 +74,7 @@ export default function AddProductPage() {
       stock: 0,
       min_stock: Number(form.get("min_stock")) || 0,
       gst_rate: Number(form.get("gst_rate")) || 18,
-      price_type: (form.get("price_type") as string) || "exclusive",
+      price_type: "inclusive",
     });
 
     if (error || !newProduct) {
@@ -110,28 +111,30 @@ export default function AddProductPage() {
     );
   }
 
+  const input = "w-full border border-border bg-background text-foreground rounded-md p-2 text-xs";
+
   return (
     <div className="max-w-xl space-y-4">
       <div>
         <h1 className="text-xl font-bold text-foreground">Add Product</h1>
-        <p className="text-muted-foreground text-xs">Create a new product for your catalog. You can add stock anytime later from the Products list.</p>
+        <p className="text-muted-foreground text-xs">The selling price you enter is the final customer price, GST included. You can add stock anytime later from the Products list.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-5 space-y-3">
-        <input name="name" placeholder="Product Name" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="sku" placeholder="SKU" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="barcode" placeholder="Barcode (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="name" placeholder="Product Name" required className={input} />
+        <input name="sku" placeholder="SKU" required className={input} />
+        <input name="barcode" placeholder="Barcode (optional)" className={input} />
 
-        <input name="category" list="category-options" placeholder="Category (pick one or type a new one)" required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="category" list="category-options" placeholder="Category (pick one or type a new one)" required className={input} />
         <datalist id="category-options">
           {categories.map((c) => <option key={c} value={c} />)}
         </datalist>
 
-        <input name="brand" placeholder="Brand (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="hsn" placeholder="HSN Code (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="bin_location" placeholder="Bin / Rack Location (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <input name="brand" placeholder="Brand (optional)" className={input} />
+        <input name="hsn" placeholder="HSN Code (optional)" className={input} />
+        <input name="bin_location" placeholder="Bin / Rack Location (optional)" className={input} />
 
-        <select name="gst_rate" defaultValue="18" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs">
+        <select name="gst_rate" defaultValue="18" className={input}>
           <option value="0">GST 0%</option>
           <option value="5">GST 5%</option>
           <option value="18">GST 18%</option>
@@ -139,28 +142,24 @@ export default function AddProductPage() {
         </select>
 
         <div className="grid grid-cols-2 gap-2">
-          <input name="purchase_price" type="number" step="0.01" placeholder="Purchase Price" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-          <input name="selling_price" type="number" step="0.01" placeholder="Selling Price" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+          <label className="text-[10px] text-muted-foreground">Purchase price (before GST)
+            <input name="purchase_price" type="number" min="0" step="any" required className={input} />
+          </label>
+          <label className="text-[10px] text-muted-foreground">Selling price (incl. GST)
+            <input name="selling_price" type="number" min="0" step="any" required className={input} />
+          </label>
         </div>
 
-        <div>
-          <label className="text-xs font-medium block mb-1 text-foreground">The Selling Price above is:</label>
-          <div className="flex gap-4">
-            <label className="flex items-center gap-1.5 text-xs text-foreground">
-              <input type="radio" name="price_type" value="exclusive" defaultChecked /> Exclusive of GST (tax added at billing)
-            </label>
-            <label className="flex items-center gap-1.5 text-xs text-foreground">
-              <input type="radio" name="price_type" value="inclusive" /> Inclusive of GST (tax already included)
-            </label>
-          </div>
-        </div>
-
-        <input name="dealer_price" type="number" step="0.01" placeholder="Dealer Price (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="mrp" type="number" step="0.01" placeholder="MRP (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <label className="text-[10px] text-muted-foreground block">Dealer price, incl. GST (optional)
+          <input name="dealer_price" type="number" min="0" step="any" className={input} />
+        </label>
+        <label className="text-[10px] text-muted-foreground block">MRP (optional)
+          <input name="mrp" type="number" min="0" step="any" className={input} />
+        </label>
 
         <div className="grid grid-cols-2 gap-2">
-          <input name="stock" type="number" placeholder="Opening Stock" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-          <input name="min_stock" type="number" placeholder="Minimum Stock" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+          <input name="stock" type="number" placeholder="Opening Stock" className={input} />
+          <input name="min_stock" type="number" placeholder="Minimum Stock" className={input} />
         </div>
 
         <button type="submit" disabled={loading} className="w-full bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">

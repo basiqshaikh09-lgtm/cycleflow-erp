@@ -17,8 +17,8 @@ const TARGET_FIELDS = [
   { key: "category", label: "Category", required: false },
   { key: "brand", label: "Brand", required: false },
   { key: "hsn", label: "HSN Code", required: false },
-  { key: "purchase_price", label: "Purchase Price", required: false },
-  { key: "selling_price", label: "Selling Price", required: false },
+  { key: "purchase_price", label: "Purchase Price (before GST)", required: false },
+  { key: "selling_price", label: "Selling Price (incl. GST)", required: false },
   { key: "mrp", label: "MRP", required: false },
   { key: "stock", label: "Opening Stock", required: false },
   { key: "min_stock", label: "Minimum Stock", required: false },
@@ -106,7 +106,7 @@ export default function ImportProductsPage() {
   }
 
   function downloadTemplate() {
-    const template = "name,sku,barcode,category,brand,purchase_price,selling_price,mrp,stock,min_stock,gst_rate\nSample Bike,SKU001,,cycle,Hero,8000,10500,11000,5,2,18";
+    const template = "name,sku,barcode,category,brand,purchase_price,selling_price,mrp,stock,min_stock,gst_rate\nSample Bike,SKU001,,cycle,Hero,8000,11000,12000,5,2,18";
     const blob = new Blob([template], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -129,7 +129,7 @@ export default function ImportProductsPage() {
 
   async function confirmMapping() {
     if (!mapping.name || !mapping.sku) {
-      toast.error("Map both Product Name and SKU before continuing — these are required.");
+      toast.error("Map both Product Name and SKU before continuing. These are required.");
       return;
     }
 
@@ -155,18 +155,19 @@ export default function ImportProductsPage() {
       const sku = mapping.sku ? (row[mapping.sku] ?? "").trim() : "";
       const purchase_price = mapping.purchase_price ? Number(row[mapping.purchase_price]) || 0 : 0;
 
+      let gst_rate = mapping.gst_rate ? Number(row[mapping.gst_rate]) : 18;
+      if (isNaN(gst_rate) || !VALID_GST_RATES.includes(gst_rate)) gst_rate = 18;
+
+      // Selling prices include GST. A missing price is cost + markup, then GST on top.
       let selling_price = mapping.selling_price ? Number(row[mapping.selling_price]) : NaN;
       let autoPriced = false;
       if (!mapping.selling_price || isNaN(selling_price) || selling_price === 0) {
-        selling_price = Math.round(purchase_price * (1 + markup / 100));
+        selling_price = Math.round(purchase_price * (1 + markup / 100) * (1 + gst_rate / 100));
         autoPriced = true;
       }
 
       const mrpRaw = mapping.mrp ? row[mapping.mrp] : "";
       const mrp = mrpRaw ? Number(mrpRaw) : null;
-
-      let gst_rate = mapping.gst_rate ? Number(row[mapping.gst_rate]) : 18;
-      if (isNaN(gst_rate) || !VALID_GST_RATES.includes(gst_rate)) gst_rate = 18;
 
       if (sku) seenInFile.add(sku.toLowerCase());
 
@@ -204,6 +205,7 @@ export default function ImportProductsPage() {
   const importableRows = validatedRows.filter((r) => r.errors.length === 0);
 
   async function handleImport() {
+    if (loading) return;
     if (importableRows.length === 0) {
       toast.error("No valid rows to import.");
       return;
@@ -223,7 +225,7 @@ export default function ImportProductsPage() {
         organization_id: orgId, name: r.name, sku: r.sku, barcode: r.barcode || null,
         category: r.category, brand: r.brand || null, hsn: r.hsn || null,
         purchase_price: r.purchase_price, selling_price: r.selling_price, mrp: r.mrp,
-        stock: 0, min_stock: r.min_stock, gst_rate: r.gst_rate,
+        stock: 0, min_stock: r.min_stock, gst_rate: r.gst_rate, price_type: "inclusive",
       }));
 
       const { data: inserted, error } = await supabase.from("products").insert(payload).select("id, sku");
@@ -259,7 +261,7 @@ export default function ImportProductsPage() {
     <div className="max-w-4xl space-y-3">
       <div>
         <h1 className="text-xl font-bold text-foreground">Import Products</h1>
-        <p className="text-muted-foreground text-xs">Upload a CSV from any source — you'll map its columns and can fix values before importing.</p>
+        <p className="text-muted-foreground text-xs">Upload a CSV from any source. You'll map its columns and can fix values before importing. Selling prices are treated as GST-inclusive.</p>
       </div>
 
       {step === "upload" && (
@@ -273,7 +275,7 @@ export default function ImportProductsPage() {
 
       {step === "map" && (
         <div className="bg-card border border-border rounded-lg p-5 space-y-3">
-          <p className="text-xs text-muted-foreground">{fileName} — {rawRows.length} rows found. Match each field to a column from your file.</p>
+          <p className="text-xs text-muted-foreground">{fileName}: {rawRows.length} rows found. Match each field to a column from your file.</p>
           <div className="space-y-2">
             {TARGET_FIELDS.map((field) => (
               <div key={field.key} className="flex items-center gap-3">
@@ -283,7 +285,7 @@ export default function ImportProductsPage() {
                 <select
                   value={mapping[field.key] ?? ""}
                   onChange={(e) => setMapping((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                  className="flex-1 border border-border bg-background text-foreground rounded-md p-1.5 text-xs"
+                  className="flex-1 min-w-0 border border-border bg-background text-foreground rounded-md p-1.5 text-xs"
                 >
                   <option value="">— Not in file —</option>
                   {headers.map((h) => <option key={h} value={h}>{h}</option>)}
@@ -294,7 +296,7 @@ export default function ImportProductsPage() {
 
           <div className="border-t border-border pt-3">
             <label className="text-xs font-medium block mb-1 text-foreground">
-              Default markup % — used to calculate Selling Price for any row that's missing one (like a raw supplier bill with only cost prices)
+              Default markup %: for any row with no selling price (like a raw supplier bill with only costs), the price is cost plus this markup, then GST on top.
             </label>
             <input type="number" value={markupPercent} onChange={(e) => setMarkupPercent(e.target.value)} className="w-24 border border-border bg-background text-foreground rounded-md p-1.5 text-xs" />
           </div>
@@ -310,7 +312,7 @@ export default function ImportProductsPage() {
 
       {step === "preview" && (
         <div className="space-y-3">
-          <div className="bg-card border border-border rounded-lg p-4 flex gap-4 text-xs">
+          <div className="bg-card border border-border rounded-lg p-4 flex flex-wrap gap-x-4 gap-y-1 text-xs">
             <span className="text-green-600 font-medium">{importableRows.length} ready to import</span>
             {validatedRows.length - importableRows.length > 0 && (
               <span className="text-red-600 font-medium">{validatedRows.length - importableRows.length} need fixing</span>
@@ -326,7 +328,7 @@ export default function ImportProductsPage() {
                     <th className="p-2 text-foreground">Status</th>
                     <th className="p-2 text-foreground">Name</th>
                     <th className="p-2 text-foreground">SKU</th>
-                    <th className="p-2 text-foreground">Selling Price</th>
+                    <th className="p-2 text-foreground">Selling Price (incl. GST)</th>
                     <th className="p-2 text-foreground">GST</th>
                     <th className="p-2 text-foreground">Issue</th>
                   </tr>

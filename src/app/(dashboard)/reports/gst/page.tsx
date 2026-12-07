@@ -1,4 +1,6 @@
 import { getCurrentOrg } from "@/lib/get-current-org";
+import { istMonthRange } from "@/lib/dates";
+import { formatMoney } from "@/lib/money";
 
 export default async function GSTReportPage({
   searchParams,
@@ -11,42 +13,44 @@ export default async function GSTReportPage({
   const now = new Date();
   const month = params.month ? Number(params.month) : now.getMonth() + 1;
   const year = params.year ? Number(params.year) : now.getFullYear();
-
-  const startDate = new Date(Date.UTC(year, month - 1, 1) - 19800000).toISOString();
-  const endDate = new Date(Date.UTC(year, month, 1) - 19800000).toISOString();
+  const { start, end } = istMonthRange(year, month);
 
   const { data: salesInvoices } = await supabase
     .from("sales_invoices")
     .select("*, customers(name, gst)")
     .eq("organization_id", org.id)
     .eq("type", "invoice")
-    .gte("created_at", startDate)
-    .lt("created_at", endDate);
+    .gte("created_at", start)
+    .lt("created_at", end);
 
   const { data: purchaseInvoices } = await supabase
     .from("purchase_invoices")
     .select("*, suppliers(name, gst)")
     .eq("organization_id", org.id)
-    .gte("created_at", startDate)
-    .lt("created_at", endDate);
+    .gte("created_at", start)
+    .lt("created_at", end);
+
+  const invoices = salesInvoices ?? [];
 
   const { data: allItems } = await supabase
     .from("sales_invoice_items")
-    .select("quantity, total, products(hsn, name)")
-    .in("invoice_id", (salesInvoices ?? []).map((i) => i.id));
+    .select("quantity, total, taxable_amount, products(hsn, name)")
+    .in("invoice_id", invoices.map((i) => i.id));
 
-  const invoices = salesInvoices ?? [];
+  const taxableOf = (inv: any) =>
+    inv.taxable_value != null ? Number(inv.taxable_value) : Number(inv.subtotal) - Number(inv.discount);
+
   const b2b = invoices.filter((inv) => inv.customers?.gst);
   const b2c = invoices.filter((inv) => !inv.customers?.gst);
 
-  const b2cTaxable = b2c.reduce((sum, inv) => sum + Number(inv.subtotal) - Number(inv.discount), 0);
+  const b2cTaxable = b2c.reduce((sum, inv) => sum + taxableOf(inv), 0);
   const b2cTax = b2c.reduce((sum, inv) => sum + Number(inv.tax), 0);
 
   const intraState = invoices.filter((inv) => !inv.is_inter_state);
   const interState = invoices.filter((inv) => inv.is_inter_state);
-  const intraTaxable = intraState.reduce((sum, inv) => sum + Number(inv.subtotal) - Number(inv.discount), 0);
+  const intraTaxable = intraState.reduce((sum, inv) => sum + taxableOf(inv), 0);
   const intraTax = intraState.reduce((sum, inv) => sum + Number(inv.tax), 0);
-  const interTaxable = interState.reduce((sum, inv) => sum + Number(inv.subtotal) - Number(inv.discount), 0);
+  const interTaxable = interState.reduce((sum, inv) => sum + taxableOf(inv), 0);
   const interTax = interState.reduce((sum, inv) => sum + Number(inv.tax), 0);
 
   const hsnSummary: Record<string, { qty: number; taxable: number; hsn: string }> = {};
@@ -54,7 +58,7 @@ export default async function GSTReportPage({
     const hsn = (item.products as any)?.hsn ?? "N/A";
     if (!hsnSummary[hsn]) hsnSummary[hsn] = { qty: 0, taxable: 0, hsn };
     hsnSummary[hsn].qty += item.quantity;
-    hsnSummary[hsn].taxable += Number(item.total);
+    hsnSummary[hsn].taxable += item.taxable_amount != null ? Number(item.taxable_amount) : Number(item.total);
   }
 
   const purchases = purchaseInvoices ?? [];
@@ -73,7 +77,7 @@ export default async function GSTReportPage({
       <div>
         <h1 className="text-2xl md:text-3xl font-bold text-foreground">GST Summary Reports</h1>
         <p className="text-muted-foreground text-sm">
-          Reference summary for {months[month - 1]} {year} — use alongside your CA for actual GSTR filing.
+          Reference summary for {months[month - 1]} {year}. Use it alongside your CA for actual GSTR filing.
         </p>
       </div>
 
@@ -98,19 +102,19 @@ export default async function GSTReportPage({
         <div className="grid grid-cols-2 gap-4 text-sm">
           <div className="border border-border rounded-xl p-3">
             <p className="text-muted-foreground text-xs mb-1">Intra-state (CGST + SGST)</p>
-            <p className="text-foreground">Taxable: ₹{intraTaxable.toFixed(0)}</p>
-            <p className="text-foreground">Tax: ₹{intraTax.toFixed(0)}</p>
+            <p className="text-foreground">Taxable: {formatMoney(intraTaxable)}</p>
+            <p className="text-foreground">Tax: {formatMoney(intraTax)}</p>
           </div>
           <div className="border border-border rounded-xl p-3">
             <p className="text-muted-foreground text-xs mb-1">Inter-state (IGST)</p>
-            <p className="text-foreground">Taxable: ₹{interTaxable.toFixed(0)}</p>
-            <p className="text-foreground">Tax: ₹{interTax.toFixed(0)}</p>
+            <p className="text-foreground">Taxable: {formatMoney(interTaxable)}</p>
+            <p className="text-foreground">Tax: {formatMoney(interTax)}</p>
           </div>
         </div>
       </div>
 
       <div className="bg-card border border-border rounded-2xl p-6">
-        <h2 className="font-semibold mb-3 text-foreground">GSTR-1 — Outward Supplies (Sales)</h2>
+        <h2 className="font-semibold mb-3 text-foreground">GSTR-1: Outward Supplies (Sales)</h2>
 
         <p className="text-sm font-medium mb-2 text-foreground">B2B Invoices (customer has GSTIN)</p>
         {b2b.length === 0 ? (
@@ -135,10 +139,8 @@ export default async function GSTReportPage({
                     <td className="p-2 text-muted-foreground">{inv.customers?.name}</td>
                     <td className="p-2 text-muted-foreground">{inv.customers?.gst}</td>
                     <td className="p-2 text-muted-foreground">{inv.is_inter_state ? "IGST" : "CGST+SGST"}</td>
-                    <td className="p-2 text-right text-foreground">
-                      ₹{(Number(inv.subtotal) - Number(inv.discount)).toFixed(0)}
-                    </td>
-                    <td className="p-2 text-right text-foreground">₹{Number(inv.tax).toFixed(0)}</td>
+                    <td className="p-2 text-right text-foreground">{formatMoney(taxableOf(inv))}</td>
+                    <td className="p-2 text-right text-foreground">{formatMoney(inv.tax)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -149,11 +151,11 @@ export default async function GSTReportPage({
         <p className="text-sm font-medium mb-2 text-foreground">B2C Aggregate (no GSTIN)</p>
         <div className="text-sm flex justify-between border-t border-border pt-2">
           <span className="text-muted-foreground">Taxable Value</span>
-          <span className="text-foreground">₹{b2cTaxable.toFixed(0)}</span>
+          <span className="text-foreground">{formatMoney(b2cTaxable)}</span>
         </div>
         <div className="text-sm flex justify-between">
           <span className="text-muted-foreground">Total Tax</span>
-          <span className="text-foreground">₹{b2cTax.toFixed(0)}</span>
+          <span className="text-foreground">{formatMoney(b2cTax)}</span>
         </div>
       </div>
 
@@ -175,7 +177,7 @@ export default async function GSTReportPage({
                 <tr key={h.hsn} className="border-t border-border">
                   <td className="p-2 text-muted-foreground">{h.hsn}</td>
                   <td className="p-2 text-muted-foreground">{h.qty}</td>
-                  <td className="p-2 text-right text-foreground">₹{h.taxable.toFixed(0)}</td>
+                  <td className="p-2 text-right text-foreground">{formatMoney(h.taxable)}</td>
                 </tr>
               ))}
             </tbody>
@@ -184,16 +186,16 @@ export default async function GSTReportPage({
       </div>
 
       <div className="bg-card border border-border rounded-2xl p-6">
-        <h2 className="font-semibold mb-3 text-foreground">GSTR-2 — Inward Supplies (Purchases)</h2>
+        <h2 className="font-semibold mb-3 text-foreground">GSTR-2: Inward Supplies (Purchases)</h2>
 
         <div className="grid grid-cols-2 gap-4 text-sm mb-4">
           <div className="border border-border rounded-xl p-3">
             <p className="text-muted-foreground text-xs mb-1">Intra-state Input Tax (CGST+SGST)</p>
-            <p className="text-foreground">₹{purchaseIntraTax.toFixed(0)}</p>
+            <p className="text-foreground">{formatMoney(purchaseIntraTax)}</p>
           </div>
           <div className="border border-border rounded-xl p-3">
             <p className="text-muted-foreground text-xs mb-1">Inter-state Input Tax (IGST)</p>
-            <p className="text-foreground">₹{purchaseInterTax.toFixed(0)}</p>
+            <p className="text-foreground">{formatMoney(purchaseInterTax)}</p>
           </div>
         </div>
 
@@ -219,10 +221,8 @@ export default async function GSTReportPage({
                     <td className="p-2 text-muted-foreground">{inv.suppliers?.name}</td>
                     <td className="p-2 text-muted-foreground">{inv.suppliers?.gst ?? "—"}</td>
                     <td className="p-2 text-muted-foreground">{inv.is_inter_state ? "IGST" : "CGST+SGST"}</td>
-                    <td className="p-2 text-right text-foreground">
-                      ₹{(Number(inv.subtotal) - Number(inv.discount)).toFixed(0)}
-                    </td>
-                    <td className="p-2 text-right text-foreground">₹{Number(inv.tax).toFixed(0)}</td>
+                    <td className="p-2 text-right text-foreground">{formatMoney(Number(inv.subtotal) - Number(inv.discount))}</td>
+                    <td className="p-2 text-right text-foreground">{formatMoney(inv.tax)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -232,7 +232,7 @@ export default async function GSTReportPage({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        This is a reference summary generated from your own transaction data — it is not a
+        This is a reference summary generated from your own transaction data. It is not a
         submission to the GST portal. Actual GSTR filing requires your GSTIN login or a
         GST-registered filing service.
       </p>
