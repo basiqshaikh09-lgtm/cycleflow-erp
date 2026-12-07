@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { teamRemoveLimiter } from "@/lib/rate-limit";
 
 const removeMemberSchema = z.object({
   organizationId: z.string().uuid(),
@@ -16,7 +17,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
-  const rawBody = await request.json();
+  const { success } = await teamRemoveLimiter.limit(user.id);
+  if (!success) {
+    return NextResponse.json({ error: "Too many requests. Please wait a bit before removing more team members." }, { status: 429 });
+  }
+
+  let rawBody: unknown;
+  try {
+    rawBody = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
   const parsed = removeMemberSchema.safeParse(rawBody);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid request" }, { status: 400 });
@@ -49,6 +60,10 @@ export async function POST(request: Request) {
 
   if (targetMember.role === "owner") {
     return NextResponse.json({ error: "The organization owner cannot be removed." }, { status: 400 });
+  }
+
+  if (targetMember.role === "admin" && callerMembership.role !== "owner") {
+    return NextResponse.json({ error: "Only the owner can remove an admin." }, { status: 403 });
   }
 
   const { error } = await admin
