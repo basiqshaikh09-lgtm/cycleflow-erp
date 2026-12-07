@@ -1,108 +1,128 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { toast } from "sonner";
-import { createClient } from "@/lib/supabase/client";
-import { getMyActiveOrgId } from "@/lib/get-active-org-client";
+import { getCurrentOrg } from "@/lib/get-current-org";
+import { formatFileSize } from "@/lib/backup-format";
+import DownloadBackupButton from "./download-backup-button";
+import AutoBackupToggle from "./auto-backup-toggle";
 
-const TABLES = [
-  { key: "products", label: "Products" },
-  { key: "customers", label: "Customers" },
-  { key: "suppliers", label: "Suppliers" },
-  { key: "sales_invoices", label: "Sales Invoices" },
-  { key: "purchase_invoices", label: "Purchase Invoices" },
-  { key: "repair_tickets", label: "Repair Tickets" },
-  { key: "employees", label: "Employees" },
-  { key: "expenses", label: "Expenses" },
-  { key: "warehouses", label: "Warehouses" },
-  { key: "stock_ledger", label: "Stock History" },
-];
+function formatWhen(value: string | null) {
+  if (!value) return null;
+  return new Date(value).toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
-export default function BackupPage() {
-  const supabase = createClient();
-  const [loading, setLoading] = useState(false);
-  const [lastBackup, setLastBackup] = useState<string | null>(null);
+function daysSince(value: string | null): number | null {
+  if (!value) return null;
+  return Math.floor((Date.now() - new Date(value).getTime()) / 86400000);
+}
 
-  useEffect(() => {
-    async function loadLastBackup() {
-      const orgId = await getMyActiveOrgId(supabase);
-      if (!orgId) return;
-      const { data: org } = await supabase.from("organizations").select("last_backup_at").eq("id", orgId).maybeSingle();
-      setLastBackup(org?.last_backup_at ?? null);
-    }
-    loadLastBackup();
-  }, []);
+export default async function BackupPage() {
+  const { supabase, org, role } = await getCurrentOrg();
 
-  async function handleExport() {
-    setLoading(true);
-
-    const orgId = await getMyActiveOrgId(supabase);
-    if (!orgId) {
-      toast.error("No organization found.");
-      setLoading(false);
-      return;
-    }
-
-    const backup: Record<string, any> = { exported_at: new Date().toISOString(), organization_id: orgId };
-
-    for (const table of TABLES) {
-      const { data } = await supabase.from(table.key).select("*").eq("organization_id", orgId);
-      backup[table.key] = data ?? [];
-    }
-
-    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `cycleflow-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-
-    const now = new Date().toISOString();
-    await supabase.from("organizations").update({ last_backup_at: now }).eq("id", orgId);
-    setLastBackup(now);
-
-    setLoading(false);
-    toast.success("Backup downloaded.");
+  if (role !== "owner" && role !== "admin") {
+    return (
+      <div className="bg-card border border-border rounded-lg p-6">
+        <p className="text-muted-foreground text-xs">Only owners and admins can use Backup.</p>
+      </div>
+    );
   }
+
+  const { data: orgRow } = await supabase
+    .from("organizations")
+    .select("last_backup_at, auto_backup_enabled")
+    .eq("id", org.id)
+    .single();
+
+  const { data: files } = await supabase
+    .from("backup_files")
+    .select("id, file_name, size_bytes, created_at, note")
+    .eq("organization_id", org.id)
+    .eq("kind", "auto")
+    .order("created_at", { ascending: false })
+    .limit(14);
+
+  const lastDownload = orgRow?.last_backup_at ?? null;
+  const days = daysSince(lastDownload);
+  const stale = days === null || days > 7;
+  const autoOn = orgRow?.auto_backup_enabled ?? true;
+  const backups = files ?? [];
 
   return (
     <div className="max-w-xl space-y-4">
       <div>
         <Link href="/settings" className="text-xs text-brand">← Back to Settings</Link>
-        <h1 className="text-xl font-bold text-foreground mt-1">Data Backup</h1>
-        <p className="text-muted-foreground text-xs">
-          Since you're on Supabase's free tier during beta, there's no automatic backup — this gives you a manual safety net.
-        </p>
+        <h1 className="text-xl font-bold text-foreground mt-1">Backup</h1>
+        <p className="text-muted-foreground text-xs">A safety copy of everything in your shop.</p>
       </div>
 
-      <div className="bg-card border border-border rounded-lg p-5 space-y-4">
+      <div className="bg-card border border-border rounded-lg p-5 space-y-3">
         <div>
-          <p className="text-xs text-foreground font-medium mb-2">This will download a single file containing:</p>
-          <div className="grid grid-cols-2 gap-1.5">
-            {TABLES.map((t) => (
-              <div key={t.key} className="text-xs text-muted-foreground flex items-center gap-1.5">
-                <span className="w-1 h-1 rounded-full bg-muted-foreground" /> {t.label}
+          <h2 className="font-semibold text-sm text-foreground">Download a backup now</h2>
+          <p className="text-muted-foreground text-xs mt-0.5">
+            One Excel file with your products, customers, sales, purchases, repairs and accounts.
+            It opens on any phone or computer.
+          </p>
+        </div>
+
+        <DownloadBackupButton />
+
+        {lastDownload ? (
+          <p className={`text-xs ${stale ? "text-amber-600" : "text-muted-foreground"}`}>
+            Last downloaded: {formatWhen(lastDownload)}
+            {days !== null && days > 0 ? ` (${days} day${days === 1 ? "" : "s"} ago)` : " (today)"}
+          </p>
+        ) : (
+          <p className="text-xs text-amber-600">You haven't downloaded a backup to your own device yet.</p>
+        )}
+        {stale && (
+          <p className="text-xs text-muted-foreground">
+            Tip: download one every week and keep it on your phone, email or Google Drive.
+          </p>
+        )}
+      </div>
+
+      <div className="bg-card border border-border rounded-lg p-5 space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="font-semibold text-sm text-foreground">Automatic daily backup</h2>
+            <p className="text-muted-foreground text-xs mt-0.5">
+              A copy is saved every night (around 2:30 AM). The last 14 days are kept.
+            </p>
+          </div>
+          <AutoBackupToggle orgId={org.id} initial={autoOn} />
+        </div>
+
+        {backups.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            {autoOn ? "No automatic backup yet. The first one is created tonight." : "Automatic backup is off."}
+          </p>
+        ) : (
+          <div className="divide-y divide-border border border-border rounded-md">
+            {backups.map((f) => (
+              <div key={f.id} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                <div className="min-w-0">
+                  <p className="text-foreground">{formatWhen(f.created_at)}</p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {formatFileSize(Number(f.size_bytes))}{f.note ? ` • ${f.note}` : ""}
+                  </p>
+                </div>
+                <a href={`/api/backup/file?id=${f.id}`} className="text-brand font-medium whitespace-nowrap">
+                  Download
+                </a>
               </div>
             ))}
           </div>
-        </div>
+        )}
+      </div>
 
-        <div className="border-t border-border pt-3">
-          {lastBackup ? (
-            <p className="text-xs text-muted-foreground mb-3">Last downloaded: {new Date(lastBackup).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
-          ) : (
-            <p className="text-xs text-amber-600 mb-3">No backup downloaded yet.</p>
-          )}
-          <button onClick={handleExport} disabled={loading} className="w-full bg-brand text-brand-foreground rounded-md p-2.5 text-sm font-medium">
-            {loading ? "Preparing backup..." : "Download Full Backup Now"}
-          </button>
-        </div>
-
-        <p className="text-[11px] text-muted-foreground border-t border-border pt-3">
-          This downloads to your computer as a file — nothing is automatic. Set yourself a reminder to do this every 2-3 days while on the free tier.
-        </p>
+      <div className="bg-card border border-border rounded-lg p-4 text-xs text-muted-foreground space-y-1">
+        <p>Automatic backups are stored with your CycleFlow account. Download one to your own device now and then for extra safety.</p>
+        <p>To restore your data, send a backup file to CycleFlow support.</p>
       </div>
     </div>
   );

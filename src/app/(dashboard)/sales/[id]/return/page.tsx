@@ -1,5 +1,8 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
+import { canAccess } from "@/lib/permissions";
+import { buildReturnLines } from "@/lib/returns";
 import ReturnForm from "./return-form";
 
 export default async function ReturnPage({
@@ -8,13 +11,22 @@ export default async function ReturnPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { supabase, org } = await getCurrentOrg();
+  const { supabase, org, role } = await getCurrentOrg();
+
+  if (!canAccess(role, "Sales")) {
+    return (
+      <div className="bg-card border border-border rounded-lg p-6">
+        <p className="text-muted-foreground text-xs">You don't have access to Sales.</p>
+      </div>
+    );
+  }
 
   const { data: invoice } = await supabase
     .from("sales_invoices")
     .select("*, customers(name)")
     .eq("id", id)
     .eq("organization_id", org.id)
+    .eq("type", "invoice")
     .single();
 
   if (!invoice) notFound();
@@ -24,20 +36,36 @@ export default async function ReturnPage({
     .select("*, products(name, sku)")
     .eq("invoice_id", id);
 
+  const { data: earlier } = await supabase
+    .from("credit_notes")
+    .select("id, credit_note_items(product_id, quantity)")
+    .eq("sales_invoice_id", id)
+    .eq("organization_id", org.id);
+
+  const returned: Record<string, number> = {};
+  for (const note of earlier ?? []) {
+    for (const item of (note as any).credit_note_items ?? []) {
+      returned[item.product_id] = (returned[item.product_id] ?? 0) + Number(item.quantity);
+    }
+  }
+
+  const lines = buildReturnLines(invoice, items ?? [], returned);
+
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="max-w-2xl space-y-3">
       <div>
-        <h1 className="text-3xl font-bold">Return Items</h1>
-        <p className="text-slate-500">
-          {invoice.invoice_number} — {invoice.customers?.name ?? "Walk-in"}
+        <Link href="/sales" className="text-xs text-brand">← Back to Sales</Link>
+        <h1 className="text-xl font-bold text-foreground mt-1">Return Items</h1>
+        <p className="text-muted-foreground text-xs">
+          {invoice.invoice_number} • {invoice.customers?.name ?? "Walk-in"}
         </p>
       </div>
 
       <ReturnForm
         organizationId={org.id}
         invoiceId={invoice.id}
-        customerId={invoice.customer_id}
-        items={items ?? []}
+        amountDue={Number(invoice.amount_due)}
+        lines={lines}
       />
     </div>
   );

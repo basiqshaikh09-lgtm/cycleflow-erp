@@ -29,3 +29,7 @@ export const teamRemoveLimiter = safeLimiter(
 export const orgSwitchLimiter = safeLimiter(
   new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(30, "1 m"), prefix: "ratelimit:org-switch" })
 );
+
+export const backupLimiter = safeLimiter(
+  new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(5, "1 h"), prefix: "ratelimit:backup" })
+);

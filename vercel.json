@@ -4,6 +4,10 @@
     {
       "path": "/api/keepalive",
       "schedule": "30 3 * * *"
+    },
+    {
+      "path": "/api/keepalive/backup",
+      "schedule": "0 21 * * *"
     }
   ]
 }
