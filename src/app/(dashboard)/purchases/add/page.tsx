@@ -10,6 +10,7 @@ import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 import { canAccess } from "@/lib/permissions";
 import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 import { computeBillTotals, formatMoney, GST_RATES, roundMoney } from "@/lib/money";
+import { fetchAll } from "@/lib/fetch-all";
 
 interface Product { id: string; name: string; sku: string; purchase_price: number; stock: number; gst_rate: number; }
 interface Supplier { id: string; name: string; }
@@ -44,12 +45,18 @@ export default function NewPurchasePage() {
       setAllowed(canAccess(membership?.role ?? null, "Purchases"));
       setChecking(false);
 
-      const { data: productData } = await supabase
-        .from("products").select("id, name, sku, purchase_price, stock, gst_rate").eq("organization_id", id).order("name");
-      setProducts(productData ?? []);
-      const { data: supplierData } = await supabase
-        .from("suppliers").select("id, name").eq("organization_id", id).order("name");
-      setSuppliers(supplierData ?? []);
+      try {
+        const productData = await fetchAll<any>((from, to) =>
+          supabase.from("products").select("id, name, sku, purchase_price, stock, gst_rate").eq("organization_id", id).order("name").order("id").range(from, to)
+        );
+        setProducts(productData);
+        const supplierData = await fetchAll<any>((from, to) =>
+          supabase.from("suppliers").select("id, name").eq("organization_id", id).order("name").order("id").range(from, to)
+        );
+        setSuppliers(supplierData);
+      } catch (err) {
+        console.error("Could not load products and suppliers:", err);
+      }
     }
     loadData();
   }, []);

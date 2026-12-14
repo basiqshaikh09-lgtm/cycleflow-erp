@@ -71,6 +71,9 @@ export default async function ProductsPage({
           <Link href="/products/import" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">
             Import CSV
           </Link>
+          <Link href="/products/labels" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">
+            Barcode labels
+          </Link>
           <Link href="/products/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
             + Add Product
           </Link>

@@ -54,7 +54,7 @@ export default function SettingsPage() {
           phone: org.phone ?? "", gst_number: org.gst_number ?? "", address: org.address ?? "",
           city: org.city ?? "", state: org.state ?? "", pincode: org.pincode ?? "",
           currency: org.currency ?? "INR", timezone: org.timezone ?? "Asia/Kolkata",
-          invoice_prefix: org.invoice_prefix ?? "INV", invoice_footer_text: org.invoice_footer_text ?? "",
+          invoice_prefix: (org.invoice_prefix ?? "INV").slice(0, 3), invoice_footer_text: org.invoice_footer_text ?? "",
         });
       }
       setLoading(false);
@@ -71,7 +71,7 @@ export default function SettingsPage() {
     if (!orgId || saving) return;
     setSaving(true);
 
-    const prefix = form.invoice_prefix.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 10) || "INV";
+    const prefix = form.invoice_prefix.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 3) || "INV";
     const { error } = await supabase
       .from("organizations")
       .update({ ...form, invoice_prefix: prefix })
@@ -154,7 +154,8 @@ export default function SettingsPage() {
 
         <div className="border-t border-border pt-3">
           <label className="text-xs font-medium block mb-1 text-foreground">Invoice Number Prefix</label>
-          <input name="invoice_prefix" value={form.invoice_prefix} onChange={handleChange} placeholder="INV" maxLength={10} className={input} />
+          <input name="invoice_prefix" value={form.invoice_prefix} onChange={handleChange} placeholder="INV" maxLength={3} className={input} />
+          <p className="text-[11px] text-muted-foreground mt-1">Up to 3 letters. Invoice numbers look like INV-202612-00001. The government GST portal allows 16 characters in total, so longer prefixes would be rejected.</p>
         </div>
 
         <div>

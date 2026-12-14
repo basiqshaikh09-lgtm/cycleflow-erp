@@ -10,6 +10,7 @@ import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 import { canAccess } from "@/lib/permissions";
 import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 import { computeInclusiveTotals, formatMoney } from "@/lib/money";
+import { fetchAll } from "@/lib/fetch-all";
 
 interface Product {
   id: string;
@@ -60,19 +61,31 @@ export default function NewQuotationPage() {
       setAllowed(canAccess(membership?.role ?? null, "Sales"));
       setChecking(false);
 
-      const { data: productData } = await supabase
-        .from("products")
-        .select("id, name, sku, selling_price, dealer_price, gst_rate")
-        .eq("organization_id", id)
-        .order("name");
-      setProducts(productData ?? []);
+      try {
+        const productData = await fetchAll<any>((from, to) =>
+          supabase
+            .from("products")
+            .select("id, name, sku, selling_price, dealer_price, gst_rate")
+            .eq("organization_id", id)
+            .order("name")
+            .order("id")
+            .range(from, to)
+        );
+        setProducts(productData);
 
-      const { data: customerData } = await supabase
-        .from("customers")
-        .select("id, name, pricing_tier")
-        .eq("organization_id", id)
-        .order("name");
-      setCustomers(customerData ?? []);
+        const customerData = await fetchAll<any>((from, to) =>
+          supabase
+            .from("customers")
+            .select("id, name, pricing_tier")
+            .eq("organization_id", id)
+            .order("name")
+            .order("id")
+            .range(from, to)
+        );
+        setCustomers(customerData);
+      } catch (err) {
+        console.error("Could not load products and customers:", err);
+      }
     }
     loadData();
   }, []);

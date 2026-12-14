@@ -6,6 +6,7 @@ import {
   computeBillTotals,
   computeLineGst,
   computeInclusiveTotals,
+  allocateDiscount,
 } from "./money";
 
 describe("roundMoney", () => {
@@ -106,5 +107,53 @@ describe("computeInclusiveTotals (sales, GST inside the price)", () => {
   });
   it("flags a discount larger than the bill", () => {
     expect(computeInclusiveTotals([{ amount: 500, gstRate: 5 }], 900).discountTooHigh).toBe(true);
+  });
+});
+
+describe("allocateDiscount (sharing a bill discount over the lines)", () => {
+  it("never gives a line a negative share (five Rs 100 lines, Rs 3 off)", () => {
+    const shares = allocateDiscount([100, 100, 100, 100, 100], 3);
+    expect(shares).toEqual([1, 1, 1, 0, 0]);
+  });
+  it("splits in proportion to each line", () => {
+    expect(allocateDiscount([1000, 3000], 100)).toEqual([25, 75]);
+  });
+  it("gives the extra rupee to the biggest remainder, first line wins a tie", () => {
+    expect(allocateDiscount([100, 100, 100], 1)).toEqual([1, 0, 0]);
+    expect(allocateDiscount([1000000, 2000000, 3000000], 500000)).toEqual([83333, 166667, 250000]);
+  });
+  it("handles no discount, no lines and zero amounts", () => {
+    expect(allocateDiscount([100, 200], 0)).toEqual([0, 0]);
+    expect(allocateDiscount([], 50)).toEqual([]);
+    expect(allocateDiscount([0, 0], 10)).toEqual([0, 0]);
+  });
+  it("always adds up to the discount and never goes negative or above a line (5000 random bills)", () => {
+    let seed = 12345;
+    const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
+    for (let t = 0; t < 5000; t++) {
+      const count = 1 + Math.floor(rnd() * 6);
+      const amounts = Array.from({ length: count }, () => 1 + Math.floor(rnd() * 20000));
+      const gross = amounts.reduce((a, b) => a + b, 0);
+      const discount = Math.floor(rnd() * (gross + 1));
+      const shares = allocateDiscount(amounts, discount);
+      expect(shares.reduce((a, b) => a + b, 0)).toBe(discount);
+      shares.forEach((s, i) => {
+        expect(s).toBeGreaterThanOrEqual(0);
+        expect(s).toBeLessThanOrEqual(amounts[i]);
+        expect(Number.isInteger(s)).toBe(true);
+      });
+    }
+  });
+  it("adds up even when prices have paise", () => {
+    const shares = allocateDiscount([249.5, 249.5, 100.25], 77);
+    expect(shares.reduce((a, b) => a + b, 0)).toBe(77);
+    shares.forEach((s) => expect(s).toBeGreaterThanOrEqual(0));
+  });
+  it("keeps the bill total right when five equal lines share a small discount", () => {
+    const t = computeInclusiveTotals(Array.from({ length: 5 }, () => ({ amount: 100, gstRate: 18 })), 3);
+    expect(t.total).toBe(497);
+    expect(t.tax).toBe(80);
+    expect(t.taxable).toBe(417);
+    expect(t.taxable + t.tax + t.roundOff).toBeCloseTo(497, 9);
   });
 });

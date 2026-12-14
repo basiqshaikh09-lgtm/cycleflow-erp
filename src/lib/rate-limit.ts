@@ -33,3 +33,7 @@ export const orgSwitchLimiter = safeLimiter(
 export const backupLimiter = safeLimiter(
   new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(5, "1 h"), prefix: "ratelimit:backup" })
 );
+
+export const exportLimiter = safeLimiter(
+  new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(30, "1 h"), prefix: "ratelimit:export" })
+);

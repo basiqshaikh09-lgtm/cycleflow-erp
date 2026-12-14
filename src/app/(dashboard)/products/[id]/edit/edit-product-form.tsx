@@ -64,7 +64,7 @@ export default function EditProductForm({ product, categories }: { product: any;
       <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-5 space-y-3">
         <input name="name" defaultValue={product.name} placeholder="Product Name" required className={input} />
         <input name="sku" defaultValue={product.sku} placeholder="SKU" required className={input} />
-        <input name="barcode" defaultValue={product.barcode ?? ""} placeholder="Barcode (optional)" className={input} />
+        <input name="barcode" defaultValue={product.barcode ?? ""} placeholder="Barcode" className={input} />
 
         <input name="category" list="category-options" defaultValue={product.category} placeholder="Category (pick one or type a new one)" required className={input} />
         <datalist id="category-options">

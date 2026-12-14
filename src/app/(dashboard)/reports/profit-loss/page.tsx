@@ -1,78 +1,123 @@
+import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
+import { canAccess } from "@/lib/permissions";
+import { todayIST } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
+import { parseRange, tallyPresets } from "@/lib/tally-export";
 
-export default async function ProfitLossPage() {
-  const { supabase, org } = await getCurrentOrg();
+const FINANCIAL_ROLES = ["owner", "admin", "manager", "accountant"];
+const num = (v: unknown) => Number(v ?? 0);
 
-  const { data: invoices } = await supabase
-    .from("sales_invoices")
-    .select("subtotal, discount, taxable_value, total, written_off")
-    .eq("organization_id", org.id)
-    .eq("type", "invoice");
+type Pl = {
+  invoice_count: number;
+  sales: number;
+  returns: number;
+  cogs: number;
+  expenses: { name: string; amount: number }[];
+  expenses_total: number;
+};
 
-  const { data: invoiceItems } = await supabase
-    .from("sales_invoice_items")
-    .select("quantity, products(purchase_price), sales_invoices!inner(organization_id, type)")
-    .eq("sales_invoices.organization_id", org.id)
-    .eq("sales_invoices.type", "invoice");
+export default async function ProfitLossPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ from?: string; to?: string; all?: string }>;
+}) {
+  const { supabase, org, role } = await getCurrentOrg();
 
-  const { data: expenses } = await supabase
-    .from("expenses")
-    .select("amount, expense_categories(name)")
-    .eq("organization_id", org.id);
-
-  // Income excludes GST (it belongs to the government) and the written-off part of any bill.
-  const totalRevenue = (invoices ?? []).reduce((sum, inv: any) => {
-    const taxable = inv.taxable_value != null ? Number(inv.taxable_value) : Number(inv.subtotal) - Number(inv.discount);
-    const total = Number(inv.total);
-    const writtenOff = Number(inv.written_off ?? 0);
-    return sum + taxable - (total > 0 ? (writtenOff * taxable) / total : 0);
-  }, 0);
-
-  const costOfGoodsSold = (invoiceItems ?? []).reduce((sum, item: any) => {
-    return sum + item.quantity * Number(item.products?.purchase_price ?? 0);
-  }, 0);
-  const grossProfit = totalRevenue - costOfGoodsSold;
-
-  const expensesByCategory: Record<string, number> = {};
-  let totalExpenses = 0;
-  for (const e of expenses ?? []) {
-    const catName = (e.expense_categories as any)?.name ?? "Uncategorized";
-    expensesByCategory[catName] = (expensesByCategory[catName] ?? 0) + Number(e.amount);
-    totalExpenses += Number(e.amount);
+  if (!canAccess(role, "Reports") || typeof role !== "string" || !FINANCIAL_ROLES.includes(role)) {
+    return (
+      <div className="bg-card border border-border rounded-lg p-6">
+        <p className="text-muted-foreground text-xs">Only owners, admins, managers and accountants can see Profit &amp; Loss.</p>
+      </div>
+    );
   }
+
+  const params = await searchParams;
+  const today = todayIST();
+  const presets = tallyPresets(today);
+
+  // No dates chosen = everything so far (this is how the page always behaved).
+  const range = parseRange(params.from, params.to);
+  const showAll = !range;
+  const rangeWasBad = Boolean(params.from || params.to) && !range;
+
+  const { data, error } = await supabase.rpc("get_profit_loss", {
+    p_organization_id: org.id,
+    p_from: range ? range.from : null,
+    p_to: range ? range.to : null,
+  });
+  if (error) console.error("Profit & loss failed:", error.message);
+  const pl = (data ?? null) as Pl | null;
+
+  const grossSales = num(pl?.sales);
+  const returns = num(pl?.returns);
+  const netSales = grossSales - returns;
+  const cogs = num(pl?.cogs);
+  const grossProfit = netSales - cogs;
+  const expenses = pl?.expenses ?? [];
+  const totalExpenses = num(pl?.expenses_total);
   const netProfit = grossProfit - totalExpenses;
+
+  const linkClass = "border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground";
 
   return (
     <div className="max-w-xl space-y-3">
       <div>
         <h1 className="text-xl font-bold text-foreground">Profit &amp; Loss</h1>
-        <p className="text-muted-foreground text-xs">All-time summary. Real invoices only, GST excluded from income, quotations and sales orders left out.</p>
+        <p className="text-muted-foreground text-xs">
+          {showAll ? "All time." : `${range!.from} to ${range!.to}.`} Real invoices only. GST is not counted as income, returns are taken off, and quotations and sales orders are left out.
+        </p>
       </div>
 
+      <form method="get" className="bg-card border border-border rounded-lg p-4 space-y-3">
+        <div className="grid grid-cols-2 gap-3">
+          <label className="text-xs text-muted-foreground space-y-1 block">
+            <span>From</span>
+            <input type="date" name="from" defaultValue={range?.from ?? ""} required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-sm" />
+          </label>
+          <label className="text-xs text-muted-foreground space-y-1 block">
+            <span>To</span>
+            <input type="date" name="to" defaultValue={range?.to ?? ""} required className="w-full border border-border bg-background text-foreground rounded-md p-2 text-sm" />
+          </label>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          <button type="submit" className="bg-primary text-primary-foreground rounded-md px-3 py-1.5 text-xs font-medium">Show</button>
+          <Link href="/reports/profit-loss" className={linkClass}>All time</Link>
+          <Link href={`/reports/profit-loss?from=${presets.thisMonth.from}&to=${presets.thisMonth.to}`} className={linkClass}>This month</Link>
+          <Link href={`/reports/profit-loss?from=${presets.lastMonth.from}&to=${presets.lastMonth.to}`} className={linkClass}>Last month</Link>
+          <Link href={`/reports/profit-loss?from=${presets.thisFinancialYear.from}&to=${presets.thisFinancialYear.to}`} className={linkClass}>This financial year</Link>
+        </div>
+        {rangeWasBad && <p className="text-xs text-red-600">Those dates were not valid (the period can be up to about a year). Showing all time instead.</p>}
+      </form>
+
+      {error && <div className="bg-card border border-border rounded-lg p-4"><p className="text-xs text-red-600">Could not load Profit &amp; Loss. Please try again.</p></div>}
+
       <div className="bg-card border border-border rounded-lg p-5 space-y-3 text-xs">
-        <div className="flex justify-between"><span className="text-muted-foreground">Sales (before GST, after discounts)</span><span className="font-medium text-foreground">{formatMoney(totalRevenue)}</span></div>
-        <div className="flex justify-between"><span className="text-muted-foreground">Cost of Goods Sold</span><span className="font-medium text-red-600">-{formatMoney(costOfGoodsSold)}</span></div>
-        <div className="flex justify-between font-semibold text-sm border-t border-border pt-2 text-foreground"><span>Gross Profit</span><span>{formatMoney(grossProfit)}</span></div>
+        <div className="flex justify-between"><span className="text-muted-foreground">Sales (before GST, after discounts) &mdash; {num(pl?.invoice_count)} invoice(s)</span><span className="font-medium text-foreground">{formatMoney(grossSales)}</span></div>
+        <div className="flex justify-between"><span className="text-muted-foreground">Sales returns</span><span className="font-medium text-red-600">-{formatMoney(returns)}</span></div>
+        <div className="flex justify-between border-t border-border pt-2"><span className="text-foreground">Net sales</span><span className="font-medium text-foreground">{formatMoney(netSales)}</span></div>
+        <div className="flex justify-between"><span className="text-muted-foreground">Cost of goods sold (returned goods taken back)</span><span className="font-medium text-red-600">-{formatMoney(cogs)}</span></div>
+        <div className="flex justify-between font-semibold text-sm border-t border-border pt-2 text-foreground"><span>Gross profit</span><span>{formatMoney(grossProfit)}</span></div>
 
         <div className="border-t border-border pt-3">
-          <p className="font-medium mb-1.5 text-foreground">Expenses by Category</p>
-          {Object.entries(expensesByCategory).length === 0 ? (
+          <p className="font-medium mb-1.5 text-foreground">Expenses by category</p>
+          {expenses.length === 0 ? (
             <p className="text-muted-foreground">No expenses recorded.</p>
           ) : (
             <div className="space-y-1">
-              {Object.entries(expensesByCategory).map(([cat, amount]) => (
-                <div key={cat} className="flex justify-between"><span className="text-muted-foreground">{cat}</span><span className="text-foreground">{formatMoney(amount)}</span></div>
+              {expenses.map((e) => (
+                <div key={e.name} className="flex justify-between"><span className="text-muted-foreground">{e.name}</span><span className="text-foreground">{formatMoney(e.amount)}</span></div>
               ))}
             </div>
           )}
-          <div className="flex justify-between font-medium mt-2"><span className="text-foreground">Total Expenses</span><span className="text-red-600">-{formatMoney(totalExpenses)}</span></div>
+          <div className="flex justify-between font-medium mt-2"><span className="text-foreground">Total expenses</span><span className="text-red-600">-{formatMoney(totalExpenses)}</span></div>
         </div>
 
         <div className="flex justify-between text-base font-bold border-t border-border pt-3">
-          <span className="text-foreground">Net Profit</span>
+          <span className="text-foreground">Net profit</span>
           <span className={netProfit >= 0 ? "text-green-600" : "text-red-600"}>{formatMoney(netProfit)}</span>
         </div>
+        <p className="text-muted-foreground">Cost uses each product&apos;s current purchase price.</p>
       </div>
     </div>
   );

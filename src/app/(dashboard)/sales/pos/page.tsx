@@ -11,6 +11,7 @@ import QuickAddCustomer from "@/components/quick-add-customer";
 import { getPOSCache, setPOSCache, invalidatePOSCache } from "@/lib/pos-cache";
 import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 import { computeInclusiveTotals, formatMoney, roundMoney } from "@/lib/money";
+import { fetchAll } from "@/lib/fetch-all";
 
 interface Product {
   id: string;
@@ -101,21 +102,37 @@ export default function POSPage() {
         return;
       }
 
-      const { data: productData } = await supabase
-        .from("products")
-        .select("id, name, sku, barcode, selling_price, dealer_price, stock, gst_rate")
-        .eq("organization_id", id)
-        .order("name");
+      // Read every product and customer, page by page (one request returns at most 1000 rows).
+      let productData: any[] = [];
+      let customerData: any[] = [];
+      try {
+        productData = await fetchAll<any>((from, to) =>
+          supabase
+            .from("products")
+            .select("id, name, sku, barcode, selling_price, dealer_price, stock, gst_rate")
+            .eq("organization_id", id)
+            .order("name")
+            .order("id")
+            .range(from, to)
+        );
+        customerData = await fetchAll<any>((from, to) =>
+          supabase
+            .from("customers")
+            .select("id, name, pricing_tier")
+            .eq("organization_id", id)
+            .order("name")
+            .order("id")
+            .range(from, to)
+        );
+      } catch (err) {
+        console.error("Could not load the product list:", err);
+        toast.error("Could not load all products. Please refresh the page.");
+        return;
+      }
 
-      const { data: customerData } = await supabase
-        .from("customers")
-        .select("id, name, pricing_tier")
-        .eq("organization_id", id)
-        .order("name");
-
-      setProducts(productData ?? []);
-      setCustomers(customerData ?? []);
-      setPOSCache(id, productData ?? [], customerData ?? []);
+      setProducts(productData);
+      setCustomers(customerData);
+      setPOSCache(id, productData, customerData);
     }
     loadData();
   }, []);

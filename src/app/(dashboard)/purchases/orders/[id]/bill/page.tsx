@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
 import { canAccess } from "@/lib/permissions";
 import BillForm from "./bill-form";
+import { fetchAll } from "@/lib/fetch-all";
 
 export default async function AddPurchaseBillPage({
   params,
@@ -43,11 +44,15 @@ export default async function AddPurchaseBillPage({
     .select("product_id, quantity, received_quantity, unit_cost, products(name, sku, gst_rate)")
     .eq("purchase_order_id", id);
 
-  const { data: catalog } = await supabase
-    .from("products")
-    .select("id, name, sku, purchase_price, gst_rate")
-    .eq("organization_id", org.id)
-    .order("name");
+  const catalog = await fetchAll<any>((from, to) =>
+    supabase
+      .from("products")
+      .select("id, name, sku, purchase_price, gst_rate")
+      .eq("organization_id", org.id)
+      .order("name")
+      .order("id")
+      .range(from, to)
+  );
 
   const orderItems = (items ?? []).map((i: any) => ({
     product_id: i.product_id as string,

@@ -65,23 +65,75 @@ export interface InclusiveLine {
   gstRate: number;
 }
 
+// Shares a whole-rupee bill discount across the lines of a bill, in whole rupees, in
+// proportion to each line's amount ("largest remainder" method). The shares always add up
+// to exactly the discount and no line is ever given a negative share.
+// The same steps run in complete_sale in the database, so the screen and the saved
+// invoice always agree. Works in whole paise, so there is no floating point drift.
+export function allocateDiscount(amounts: number[], discountInput: number): number[] {
+  const count = amounts.length;
+  const shares: number[] = new Array(count).fill(0);
+  const discount = Math.max(0, roundMoney(discountInput || 0));
+  if (count === 0 || discount === 0) return shares;
+
+  const zero = BigInt(0);
+  const paise = amounts.map((a) => BigInt(Math.max(0, Math.round((Number(a) || 0) * 100))));
+  const grossPaise = paise.reduce((sum, p) => sum + p, zero);
+  if (grossPaise === zero) return shares;
+
+  const bigDiscount = BigInt(discount);
+  const remainders: bigint[] = [];
+  let left = discount;
+  for (let i = 0; i < count; i++) {
+    const scaled = bigDiscount * paise[i];
+    shares[i] = Number(scaled / grossPaise);
+    remainders.push(scaled % grossPaise);
+    left -= shares[i];
+  }
+
+  // Hand out the rupees still left, one at a time, to the biggest remainders first
+  // (first line wins a tie), skipping lines that cannot take another whole rupee.
+  const none = BigInt(-1);
+  while (left > 0) {
+    let pick = -1;
+    let best = none;
+    for (let i = 0; i < count; i++) {
+      if (remainders[i] > best && shares[i] + 1 <= amounts[i]) {
+        pick = i;
+        best = remainders[i];
+      }
+    }
+    if (pick === -1) {
+      for (let i = 0; i < count; i++) {
+        if (remainders[i] > best) {
+          pick = i;
+          best = remainders[i];
+        }
+      }
+    }
+    if (pick === -1) pick = 0;
+    shares[pick] += 1;
+    remainders[pick] = none;
+    left -= 1;
+  }
+  return shares;
+}
+
 // SALES: selling prices include GST. The discount comes off the whole bill (shared
 // across lines in whole rupees), then the GST inside each line is worked out as an
 // even whole number so CGST and SGST are equal. Mirrors complete_sale in the database.
 export function computeInclusiveTotals(lines: InclusiveLine[], discountInput: number) {
   const gross = lines.reduce((sum, l) => sum + l.amount, 0);
   const discount = Math.max(0, roundMoney(discountInput || 0));
-  let allocated = 0;
+  const shares = allocateDiscount(
+    lines.map((l) => l.amount),
+    discount
+  );
   let tax = 0;
   let taxable = 0;
 
   lines.forEach((l, i) => {
-    const share =
-      i === lines.length - 1
-        ? discount - allocated
-        : roundMoney(gross > 0 ? (discount * l.amount) / gross : 0);
-    allocated += share;
-    const net = l.amount - share;
+    const net = l.amount - shares[i];
     const lineTax = 2 * roundMoney((Math.max(net, 0) * l.gstRate) / (100 + l.gstRate) / 2);
     tax += lineTax;
     taxable += net - lineTax;
