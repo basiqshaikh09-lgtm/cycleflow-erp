@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import QRCode from "qrcode";
+import Link from "next/link";
 import JsBarcode from "jsbarcode";
+import { ean13Svg, toEan13 } from "@/lib/barcode";
 
 export default function ProductLabel({
   product,
@@ -11,25 +12,22 @@ export default function ProductLabel({
   product: any;
   orgName: string;
 }) {
-  const qrRef = useRef<HTMLCanvasElement>(null);
-  const barcodeRef = useRef<SVGSVGElement>(null);
+  const otherRef = useRef<SVGSVGElement>(null);
+
+  // Standard shop barcodes (EAN-13 / UPC-A) are drawn by CycleFlow itself.
+  // Any other text a shop typed in as a barcode is drawn as a Code 128 barcode.
+  const ean = toEan13(product.barcode);
+  const custom = !ean && typeof product.barcode === "string" && product.barcode.trim() ? product.barcode.trim() : null;
 
   useEffect(() => {
-    if (qrRef.current) {
-      QRCode.toCanvas(qrRef.current, product.id, { width: 120, margin: 1 });
-    }
-    if (barcodeRef.current && product.barcode) {
+    if (custom && otherRef.current) {
       try {
-        JsBarcode(barcodeRef.current, product.barcode, {
-          width: 1.5,
-          height: 50,
-          fontSize: 12,
-        });
+        JsBarcode(otherRef.current, custom, { format: "CODE128", width: 1.5, height: 50, fontSize: 12 });
       } catch {
-        // invalid barcode format, skip silently
+        // cannot be drawn as a barcode, the number is still printed below
       }
     }
-  }, [product]);
+  }, [custom]);
 
   return (
     <div className="max-w-md mx-auto py-8 print:py-0">
@@ -42,20 +40,24 @@ export default function ProductLabel({
         </button>
       </div>
 
-      <div className="border rounded-xl p-6 text-center space-y-3 print:border-2">
+      <div className="border rounded-xl p-6 text-center space-y-3 print:border-2 bg-white text-black">
         <p className="text-xs text-slate-500">{orgName}</p>
         <p className="font-semibold">{product.name}</p>
         <p className="text-sm text-slate-500">SKU: {product.sku}</p>
         <p className="text-lg font-bold">₹{product.selling_price}</p>
 
-        <div className="flex justify-center">
-          <canvas ref={qrRef} />
-        </div>
-
-        {product.barcode && (
+        {ean ? (
+          <div className="mx-auto w-64" dangerouslySetInnerHTML={{ __html: ean13Svg(ean, { moduleWidth: 2, height: 90 }) }} />
+        ) : custom ? (
           <div className="flex justify-center">
-            <svg ref={barcodeRef} />
+            <svg ref={otherRef} />
           </div>
+        ) : (
+          <p className="text-xs text-slate-500 print:hidden">
+            This product has no barcode yet. Open{" "}
+            <Link href="/products/labels" className="underline">Barcode labels</Link>{" "}
+            and press &quot;Create missing barcodes&quot;.
+          </p>
         )}
       </div>
     </div>
