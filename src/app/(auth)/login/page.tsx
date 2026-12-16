@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import Script from "next/script";
 import { toast } from "sonner";
 import { Bike, Eye, EyeOff, TrendingUp, ShieldCheck, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import Turnstile from "@/components/turnstile";
 
 export default function AuthPage() {
   const router = useRouter();
@@ -14,10 +14,7 @@ export default function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
-
-  useEffect(() => {
-    (window as any).onTurnstileSuccess = (token: string) => setCaptchaToken(token);
-  }, []);
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -43,8 +40,8 @@ export default function AuthPage() {
 
     if (error) {
       toast.error(error.message);
-      (window as any).turnstile?.reset();
       setCaptchaToken("");
+      setCaptchaReset((k) => k + 1);
       return;
     }
 
@@ -54,8 +51,6 @@ export default function AuthPage() {
 
   return (
     <div className="min-h-screen flex text-slate-900">
-      <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="afterInteractive" />
-
       <div className="hidden lg:flex lg:w-1/2 bg-slate-900 relative overflow-hidden flex-col justify-between p-12">
         <div className="absolute inset-0 bg-gradient-to-br from-blue-950 via-slate-900 to-slate-950" />
         <div className="relative z-10 flex items-center gap-3">
@@ -143,18 +138,14 @@ export default function AuthPage() {
               </div>
             </div>
 
-            <div
-              className="cf-turnstile"
-              data-sitekey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
-              data-callback="onTurnstileSuccess"
-            />
+            <Turnstile onToken={setCaptchaToken} resetKey={captchaReset} />
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !captchaToken}
               className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-lg py-2.5 text-sm font-medium transition"
             >
-              {loading ? "Signing In..." : "Sign In"}
+              {loading ? "Signing In..." : !captchaToken ? "Verifying…" : "Sign In"}
             </button>
           </form>
 
