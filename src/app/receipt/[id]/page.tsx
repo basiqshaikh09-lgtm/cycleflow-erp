@@ -54,6 +54,7 @@ export default async function ReceiptPage({
         <div className="mb-4 print:hidden flex gap-2 justify-center">
           <PrintButton />
           <WhatsAppShareButton
+            invoiceId={invoice.id}
             customerPhone={invoice.customers?.phone}
             invoiceNumber={invoice.invoice_number}
             total={Number(invoice.total)}
