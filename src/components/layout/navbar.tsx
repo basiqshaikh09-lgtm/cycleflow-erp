@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { LogOut, User, Menu, Search } from "lucide-react";
+import { LogOut, User, Menu, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import NotificationsBell from "./notifications-bell";
 import ThemeToggle from "@/components/theme-toggle";
+
+const SEARCH_HINT = "Search bills, products, customers, phone, barcode…";
 
 export default function Navbar({
   onMenuClick,
@@ -21,6 +23,7 @@ export default function Navbar({
   const supabase = createClient();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
   async function handleSignOut() {
     await supabase.auth.signOut();
@@ -31,13 +34,15 @@ export default function Navbar({
 
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (searchTerm.trim()) {
-      router.push(`/search?q=${encodeURIComponent(searchTerm.trim())}`);
+    const term = searchTerm.trim();
+    if (term) {
+      setMobileSearchOpen(false);
+      router.push(`/search?q=${encodeURIComponent(term)}`);
     }
   }
 
   return (
-    <header className="h-12 bg-card border-b border-border px-4 md:px-6 flex items-center justify-between gap-4">
+    <header className="relative h-12 bg-card border-b border-border px-4 md:px-6 flex items-center justify-between gap-4">
       <div className="flex items-center gap-3 min-w-0">
         <button onClick={onMenuClick} aria-label="Open menu" className="md:hidden text-muted-foreground hover:text-foreground flex-shrink-0">
           <Menu size={20} />
@@ -45,21 +50,29 @@ export default function Navbar({
         <h2 className="font-semibold text-sm truncate hidden sm:block text-foreground">{orgName ?? "CycleFlow ERP"}</h2>
       </div>
 
-      <form onSubmit={handleSearchSubmit} className="flex-1 max-w-sm hidden md:block" role="search">
+      <form onSubmit={handleSearchSubmit} className="flex-1 max-w-md hidden md:block" role="search">
         <div className="relative">
           <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <label htmlFor="global-search" className="sr-only">Search</label>
           <input
             id="global-search"
+            type="search"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search..."
+            placeholder={SEARCH_HINT}
             className="w-full border border-border bg-background text-foreground rounded-md pl-8 pr-3 py-1.5 text-xs"
           />
         </div>
       </form>
 
       <div className="flex items-center gap-4 flex-shrink-0">
+        <button
+          onClick={() => setMobileSearchOpen((v) => !v)}
+          aria-label={mobileSearchOpen ? "Close search" : "Search"}
+          className="md:hidden text-muted-foreground hover:text-foreground"
+        >
+          {mobileSearchOpen ? <X size={18} /> : <Search size={18} />}
+        </button>
         <ThemeToggle />
         <NotificationsBell organizationId={orgId} />
 
@@ -83,6 +96,29 @@ export default function Navbar({
           )}
         </div>
       </div>
+
+      {mobileSearchOpen && (
+        <form
+          onSubmit={handleSearchSubmit}
+          role="search"
+          className="md:hidden absolute left-0 right-0 top-full z-30 bg-card border-b border-border px-4 py-2 shadow-sm"
+        >
+          <div className="relative">
+            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <label htmlFor="global-search-mobile" className="sr-only">Search</label>
+            <input
+              id="global-search-mobile"
+              type="search"
+              autoFocus
+              enterKeyHint="search"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder={SEARCH_HINT}
+              className="w-full border border-border bg-background text-foreground rounded-md pl-8 pr-3 py-2 text-sm"
+            />
+          </div>
+        </form>
+      )}
     </header>
   );
 }

@@ -41,6 +41,11 @@ export default async function SalesPage({
 
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
 
+  const canExport = ["owner", "admin", "manager"].includes(role);
+  const exportParams = new URLSearchParams();
+  (["q", "status", "from", "to"] as const).forEach((k) => { const v = params[k]; if (v) exportParams.set(k, v); });
+  const exportHref = `/api/sales/export${exportParams.toString() ? `?${exportParams.toString()}` : ""}`;
+
   function pageLink(p: number) {
     const sp = new URLSearchParams();
     Object.entries({ ...params, page: String(p) }).forEach(([k, v]) => { if (v) sp.set(k, v as string); });
@@ -56,6 +61,11 @@ export default async function SalesPage({
         </div>
 
         <div className="flex flex-wrap gap-2">
+          {canExport && (
+            <a href={exportHref} className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground" title="Download the sales shown below (with the same filters) as an Excel file">
+              Export Excel
+            </a>
+          )}
           <Link href="/sales/dues" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">Dues</Link>
           <Link href="/sales/quotations" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">Quotations</Link>
           <Link href="/sales/returns" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">Returns</Link>
