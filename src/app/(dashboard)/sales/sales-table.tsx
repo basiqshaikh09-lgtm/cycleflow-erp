@@ -48,6 +48,7 @@ export default function SalesTable({ invoices }: { invoices: Invoice[] }) {
                   {inv.amount_due > 0 ? <span className="text-red-600 font-medium">₹{inv.amount_due}</span> : <span className="text-foreground">₹0</span>}
                 </td>
                 <td className="px-3 py-1.5 flex gap-2 whitespace-nowrap">
+                  <Link href={`/receipt/${inv.id}`} className="text-brand text-xs font-medium">View</Link>
                   {inv.amount_due > 0 && (
                     <Link href={`/sales/${inv.id}/payment`} className="text-brand text-xs font-medium">Pay</Link>
                   )}
@@ -76,7 +77,8 @@ export default function SalesTable({ invoices }: { invoices: Invoice[] }) {
               ) : (
                 <span className="text-xs text-muted-foreground">Fully paid</span>
               )}
-              <div className="flex gap-2">
+              <div className="flex gap-3">
+                <Link href={`/receipt/${inv.id}`} className="text-brand text-xs font-medium">View</Link>
                 {inv.amount_due > 0 && (
                   <Link href={`/sales/${inv.id}/payment`} className="text-brand text-xs font-medium">Pay</Link>
                 )}
