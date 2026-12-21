@@ -322,6 +322,42 @@ describe("the files", () => {
   });
 });
 
+describe("returns to suppliers (debit notes)", () => {
+  const sup = { id: "sup1", kind: "supplier" as const, name: "Hero Parts", rank: 1 };
+  const dnote = (over = {}) => ({ id: "d1", number: "DN-202612-00001", date: "2026-12-10", party_id: "sup1", purchase_number: "PUR-202612-00003", inter_state: false, total: 354, tax: 54, cash: 0, ...over });
+  it("unpaid bill: supplier debited against the bill, Purchase Returns and input GST credited", () => {
+    const b = buildTally(data({ parties: [sup], debitnotes: [dnote()] }));
+    expect(b.warnings).toEqual([]);
+    const v = b.vouchers[0];
+    expect(v.type).toBe("Debit Note");
+    expect(sumOf(v)).toBe(0);
+    expect(v.entries).toContainEqual({ ledger: "Hero Parts", amount: -35400, bill: { name: "PUR-202612-00003", type: "Agst Ref" } });
+    expect(v.entries).toContainEqual({ ledger: "Purchase Returns", amount: 30000 });
+    expect(v.entries).toContainEqual({ ledger: "Input CGST", amount: 2700 });
+    expect(v.entries).toContainEqual({ ledger: "Input SGST", amount: 2700 });
+    expect(b.ledgers.find((l) => l.name === "Purchase Returns")?.parent).toBe("Purchase Accounts");
+    expect(b.summary.debitnotes).toEqual({ count: 1, amount: 354 });
+  });
+  it("paid bill: the money comes back as cash; other-state uses IGST", () => {
+    const b = buildTally(data({ parties: [sup], debitnotes: [dnote({ cash: 354, inter_state: true })] }));
+    const v = b.vouchers[0];
+    expect(sumOf(v)).toBe(0);
+    expect(v.entries).toContainEqual({ ledger: "Cash", amount: -35400 });
+    expect(v.entries).toContainEqual({ ledger: "Input IGST", amount: 5400 });
+    expect(v.entries.some((e) => e.ledger === "Hero Parts")).toBe(false);
+    expect(xmlSums(b.vouchersXml)).toEqual([0]);
+  });
+  it("leaves out a debit note whose amounts do not make sense", () => {
+    const b = buildTally(data({ parties: [sup], debitnotes: [dnote({ tax: 400 })] }));
+    expect(b.vouchers).toEqual([]);
+    expect(b.warnings[0]).toContain("DN-202612-00001");
+  });
+  it("older data without debit notes still works", () => {
+    const b = buildTally(empty);
+    expect(b.summary.debitnotes).toEqual({ count: 0, amount: 0 });
+  });
+});
+
 describe("generateTallySalesXML (older helper)", () => {
   it("produces valid XML structure", () => {
     const xml = generateTallySalesXML("Test Shop", [{ invoiceNumber: "INV-1", date: "20260815", partyName: "Test Customer", amount: 1000 }]);

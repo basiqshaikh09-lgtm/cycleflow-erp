@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { createSupplier } from "@/services/supplier.service";
 import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 import { canAccess } from "@/lib/permissions";
+import StateSelect from "@/components/state-select";
 
 export default function AddSupplierPage() {
   const router = useRouter();
@@ -98,7 +99,7 @@ export default function AddSupplierPage() {
         <input name="gst" placeholder="GST Number (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="pan" placeholder="PAN (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="address" placeholder="Address (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="state" placeholder="State (for accurate GST reporting)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <StateSelect placeholder="State (needed for correct GST)" />
 
         <div className="grid grid-cols-2 gap-2">
           <input name="bank_account_name" placeholder="Bank Account Name" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />

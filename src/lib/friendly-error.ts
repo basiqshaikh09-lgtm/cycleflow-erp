@@ -11,7 +11,7 @@ export function getFriendlyErrorMessage(error: any): string {
     return "You've reached the maximum number of shops for one account. Contact support if you genuinely need more.";
   }
   if (message.includes("over_return")) {
-    return "You can't return more than was sold on this invoice (including earlier returns).";
+    return "You can't return more than is on this bill (including earlier returns).";
   }
   if (message.includes("invalid_tax_rate")) {
     return "That tax rate isn't a valid GST percentage.";

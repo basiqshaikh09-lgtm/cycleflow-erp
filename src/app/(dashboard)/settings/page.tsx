@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 import BrandingUpload from "./branding-upload";
+import StateSelect from "@/components/state-select";
 
 export default function SettingsPage() {
   const supabase = createClient();
@@ -62,7 +63,7 @@ export default function SettingsPage() {
     loadOrg();
   }, []);
 
-  function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
+  function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
@@ -144,7 +145,7 @@ export default function SettingsPage() {
         <input name="address" value={form.address} onChange={handleChange} placeholder="Address" className={input} />
         <div className="grid grid-cols-3 gap-2">
           <input name="city" value={form.city} onChange={handleChange} placeholder="City" className={input} />
-          <input name="state" value={form.state} onChange={handleChange} placeholder="State" className={input} />
+          <StateSelect value={form.state} onChange={handleChange} placeholder="State" className={input} />
           <input name="pincode" value={form.pincode} onChange={handleChange} placeholder="Pincode" className={input} />
         </div>
         <div className="grid grid-cols-2 gap-2">

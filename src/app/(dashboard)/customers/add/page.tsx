@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { createCustomer } from "@/services/customer.service";
 import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 import { canAccess } from "@/lib/permissions";
+import StateSelect from "@/components/state-select";
 
 export default function AddCustomerPage() {
   const router = useRouter();
@@ -93,7 +94,7 @@ export default function AddCustomerPage() {
         <input name="phone" placeholder="Phone Number" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="email" type="email" placeholder="Email (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="address" placeholder="Address (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="state" placeholder="State (important for correct GST — e.g. Karnataka)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <StateSelect placeholder="State (needed for correct GST)" />
         <input name="gst" placeholder="GST Number (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="credit_limit" type="number" step="0.01" placeholder="Credit Limit (optional)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
 

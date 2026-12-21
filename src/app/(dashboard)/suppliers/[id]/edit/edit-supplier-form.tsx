@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import StateSelect from "@/components/state-select";
 
 export default function EditSupplierForm({ supplier }: { supplier: any }) {
   const router = useRouter();
@@ -26,6 +27,7 @@ export default function EditSupplierForm({ supplier }: { supplier: any }) {
         gst: (form.get("gst") as string) || null,
         pan: (form.get("pan") as string) || null,
         address: (form.get("address") as string) || null,
+        state: (form.get("state") as string) || null,
         bank_account_name: (form.get("bank_account_name") as string) || null,
         bank_account_number: (form.get("bank_account_number") as string) || null,
         bank_ifsc: (form.get("bank_ifsc") as string) || null,
@@ -58,7 +60,7 @@ export default function EditSupplierForm({ supplier }: { supplier: any }) {
         <input name="gst" defaultValue={supplier.gst ?? ""} placeholder="GST Number" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="pan" defaultValue={supplier.pan ?? ""} placeholder="PAN" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="address" defaultValue={supplier.address ?? ""} placeholder="Address" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="state" defaultValue={supplier.state ?? ""} placeholder="State (for accurate GST reporting)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <StateSelect defaultValue={supplier.state ?? ""} placeholder="State (needed for correct GST)" />
         
         <div className="grid grid-cols-2 gap-2">
           <input name="bank_account_name" defaultValue={supplier.bank_account_name ?? ""} placeholder="Bank Account Name" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />

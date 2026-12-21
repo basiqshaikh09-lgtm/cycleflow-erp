@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import StateSelect from "@/components/state-select";
 
 export default function EditCustomerForm({ customer }: { customer: any }) {
   const router = useRouter();
@@ -52,7 +53,7 @@ export default function EditCustomerForm({ customer }: { customer: any }) {
         <input name="phone" defaultValue={customer.phone ?? ""} placeholder="Phone Number" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="email" type="email" defaultValue={customer.email ?? ""} placeholder="Email" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="address" defaultValue={customer.address ?? ""} placeholder="Address" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-        <input name="state" defaultValue={customer.state ?? ""} placeholder="State (important for correct GST)" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+        <StateSelect defaultValue={customer.state ?? ""} placeholder="State (needed for correct GST)" />
         <input name="gst" defaultValue={customer.gst ?? ""} placeholder="GST Number" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         <input name="credit_limit" type="number" step="0.01" defaultValue={customer.credit_limit} placeholder="Credit Limit" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
 

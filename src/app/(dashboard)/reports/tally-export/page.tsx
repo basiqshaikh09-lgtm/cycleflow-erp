@@ -8,12 +8,13 @@ import { loadTallyData } from "@/lib/tally-data";
 
 const FINANCIAL_ROLES = ["owner", "admin", "manager", "accountant"];
 
-const ROWS: { key: "sales" | "returns" | "receipts" | "writeoffs" | "purchases" | "payments" | "expenses"; label: string }[] = [
+const ROWS: { key: "sales" | "returns" | "receipts" | "writeoffs" | "purchases" | "debitnotes" | "payments" | "expenses"; label: string }[] = [
   { key: "sales", label: "Sales bills" },
   { key: "returns", label: "Sales returns (credit notes)" },
   { key: "receipts", label: "Money received later from customers" },
   { key: "writeoffs", label: "Balances written off" },
   { key: "purchases", label: "Purchase bills" },
+  { key: "debitnotes", label: "Returns to suppliers (debit notes)" },
   { key: "payments", label: "Payments made to suppliers" },
   { key: "expenses", label: "Expenses" },
 ];

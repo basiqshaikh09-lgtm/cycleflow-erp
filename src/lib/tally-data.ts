@@ -17,6 +17,7 @@ export async function loadTallyData(supabase: SupabaseClient, orgId: string, fro
     writeoffs: d.writeoffs ?? [],
     purchases: d.purchases ?? [],
     payments: d.payments ?? [],
+    debitnotes: d.debitnotes ?? [],
     expenses: d.expenses ?? [],
     parties: d.parties ?? [],
   };

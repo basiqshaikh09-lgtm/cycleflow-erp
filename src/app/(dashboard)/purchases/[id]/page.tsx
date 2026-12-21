@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
+import { canAccess } from "@/lib/permissions";
+import { formatMoney } from "@/lib/money";
 import PurchaseAttachments from "./purchase-attachments";
 
 export default async function PurchaseDetailPage({
@@ -9,7 +11,15 @@ export default async function PurchaseDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { supabase, org } = await getCurrentOrg();
+  const { supabase, org, role } = await getCurrentOrg();
+
+  if (!canAccess(role, "Purchases")) {
+    return (
+      <div className="bg-card border border-border rounded-lg p-6">
+        <p className="text-muted-foreground text-xs">You don&apos;t have access to Purchases.</p>
+      </div>
+    );
+  }
 
   const { data: invoice } = await supabase
     .from("purchase_invoices")
@@ -31,17 +41,43 @@ export default async function PurchaseDetailPage({
     .eq("purchase_invoice_id", id)
     .order("created_at", { ascending: false });
 
+  // Returns to the supplier (debit notes). If the database file for returns has not been run yet, this is just empty.
+  const { data: returns } = await supabase
+    .from("debit_notes")
+    .select("id, debit_note_number, created_at, reason, total, tax_amount, applied_to_due, cash_refund, debit_note_items(quantity, products(name))")
+    .eq("purchase_invoice_id", id)
+    .eq("organization_id", org.id)
+    .order("created_at", { ascending: true });
+
+  const bought = (items ?? []).reduce((s: number, i: any) => s + Number(i.quantity), 0);
+  const returnedQty = (returns ?? []).reduce(
+    (s: number, n: any) => s + (n.debit_note_items ?? []).reduce((x: number, i: any) => x + Number(i.quantity), 0),
+    0
+  );
+  const returnedValue = (returns ?? []).reduce((s: number, n: any) => s + Number(n.total), 0);
+  const canReturn = role !== "mechanic" && returnedQty < bought;
+
   return (
     <div className="max-w-2xl space-y-3">
-      <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between gap-2">
         <div>
           <Link href="/purchases" className="text-xs text-brand">← Back to Purchases</Link>
           <h1 className="text-xl font-bold text-foreground mt-1">{invoice.invoice_number}</h1>
-          <p className="text-muted-foreground text-xs">{invoice.suppliers?.name ?? "No supplier"}</p>
+          <p className="text-muted-foreground text-xs">
+            {invoice.suppliers?.name ?? "No supplier"}
+            {invoice.supplier_invoice_number ? ` • Supplier bill ${invoice.supplier_invoice_number}` : ""}
+          </p>
         </div>
-        <a href={`/purchase-bill/${invoice.id}`} target="_blank" rel="noopener noreferrer" className="text-brand text-xs font-medium">
-          View / Print Bill
-        </a>
+        <div className="flex flex-col items-end gap-1.5">
+          <a href={`/purchase-bill/${invoice.id}`} target="_blank" rel="noopener noreferrer" className="text-brand text-xs font-medium">
+            View / Print Bill
+          </a>
+          {canReturn && (
+            <Link href={`/purchases/${invoice.id}/return`} className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-foreground">
+              Return goods
+            </Link>
+          )}
+        </div>
       </div>
 
       <div className="bg-card border border-border rounded-lg p-4 text-xs space-y-1">
@@ -50,6 +86,9 @@ export default async function PurchaseDetailPage({
         <div className="flex justify-between"><span className="text-muted-foreground">Tax</span><span className="text-foreground">₹{invoice.tax}</span></div>
         <div className="flex justify-between font-semibold"><span className="text-foreground">Total</span><span className="text-foreground">₹{invoice.total}</span></div>
         <div className="flex justify-between"><span className="text-muted-foreground">Paid</span><span className="text-foreground">₹{invoice.amount_paid}</span></div>
+        {returnedValue > 0 && (
+          <div className="flex justify-between"><span className="text-muted-foreground">Returned to supplier</span><span className="text-foreground">-{formatMoney(returnedValue)}</span></div>
+        )}
         {Number(invoice.amount_due) > 0 && (
           <div className="flex justify-between font-medium"><span className="text-red-600">Due</span><span className="text-red-600">₹{invoice.amount_due}</span></div>
         )}
@@ -78,6 +117,33 @@ export default async function PurchaseDetailPage({
           </tbody>
         </table>
       </div>
+
+      {(returns ?? []).length > 0 && (
+        <div className="bg-card border border-border rounded-lg overflow-hidden">
+          <h2 className="text-xs font-semibold px-3 py-2 border-b border-border text-foreground">Returned to supplier</h2>
+          <div className="divide-y divide-border">
+            {(returns ?? []).map((n: any) => (
+              <div key={n.id} className="px-3 py-2 text-xs space-y-0.5">
+                <div className="flex justify-between">
+                  <span className="font-medium text-foreground">{n.debit_note_number}</span>
+                  <span className="text-foreground">{formatMoney(n.total)}</span>
+                </div>
+                <p className="text-muted-foreground">
+                  {new Date(n.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}
+                  {" • "}
+                  {(n.debit_note_items ?? []).map((i: any) => `${i.products?.name ?? "Item"} × ${i.quantity}`).join(", ")}
+                  {n.reason ? ` • ${n.reason}` : ""}
+                </p>
+                <p className="text-muted-foreground">
+                  GST given back {formatMoney(n.tax_amount)}
+                  {Number(n.applied_to_due) > 0 ? ` • Off the due ${formatMoney(n.applied_to_due)}` : ""}
+                  {Number(n.cash_refund) > 0 ? ` • Cash back ${formatMoney(n.cash_refund)}` : ""}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <PurchaseAttachments
         organizationId={org.id}

@@ -61,6 +61,7 @@ export default async function PurchasesPage({
           <p className="text-muted-foreground text-xs">{count ?? 0} purchase bills</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link href="/purchases/returns" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">Returns</Link>
           <Link href="/purchases/orders" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">Purchase Orders</Link>
           <Link href="/purchases/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">+ Direct Purchase</Link>
         </div>

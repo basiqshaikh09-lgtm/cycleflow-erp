@@ -11,6 +11,7 @@ export interface TallyReturn { id: string; number: string; date: string; party_i
 export interface TallyReceipt { id: string; date: string; party_id: string | null; invoice_number: string; amount: number; method: string | null }
 export interface TallyWriteoff { id: string; date: string; party_id: string | null; invoice_number: string; inter_state: boolean; amount: number; gst: number }
 export interface TallyPurchase { id: string; number: string; date: string; reference: string | null; party_id: string | null; inter_state: boolean; total: number; round_off: number; paid: number; method: string | null; lines: TallyLine[] }
+export interface TallyDebitNote { id: string; number: string; date: string; party_id: string | null; purchase_number: string; inter_state: boolean; total: number; tax: number; cash: number }
 export interface TallyPayment { id: string; date: string; party_id: string | null; invoice_number: string; amount: number; method: string | null }
 export interface TallyExpense { id: string; date: string; category: string; amount: number }
 export interface TallyParty { id: string; kind: "customer" | "supplier"; name: string; rank: number }
@@ -25,11 +26,12 @@ export interface TallyData {
   writeoffs: TallyWriteoff[];
   purchases: TallyPurchase[];
   payments: TallyPayment[];
+  debitnotes?: TallyDebitNote[]; // returns to suppliers (needs 2026-12-17-purchase-returns.sql)
   expenses: TallyExpense[];
   parties: TallyParty[];
 }
 
-export type VoucherType = "Sales" | "Credit Note" | "Receipt" | "Journal" | "Purchase" | "Payment";
+export type VoucherType = "Sales" | "Credit Note" | "Receipt" | "Journal" | "Purchase" | "Payment" | "Debit Note";
 
 // amount: paise, credit = positive, debit = negative (the same signs Tally uses in its XML)
 export interface TallyEntry { ledger: string; amount: number; bill?: { name: string; type: "New Ref" | "Agst Ref" } }
@@ -58,6 +60,7 @@ export interface TallyBuild {
     writeoffs: { count: number; amount: number };
     purchases: { count: number; amount: number };
     payments: { count: number; amount: number };
+    debitnotes: { count: number; amount: number };
     expenses: { count: number; amount: number };
     ledgers: number;
   };
@@ -67,6 +70,7 @@ export const LEDGER = {
   cash: "Cash",
   bank: "Bank Account",
   salesReturns: "Sales Returns",
+  purchaseReturns: "Purchase Returns",
   salesWriteOff: "Sales Write-off",
   roundOff: "Round Off",
   walkIn: "Walk-in Customers",
@@ -169,7 +173,7 @@ export function buildTally(data: TallyData): TallyBuild {
 
   // ---- ledger names: unique, because Tally treats names as equal ignoring capitals
   const fixed = [
-    LEDGER.cash, LEDGER.bank, LEDGER.salesReturns, LEDGER.salesWriteOff, LEDGER.roundOff, LEDGER.walkIn, LEDGER.otherSupplier,
+    LEDGER.cash, LEDGER.bank, LEDGER.salesReturns, LEDGER.purchaseReturns, LEDGER.salesWriteOff, LEDGER.roundOff, LEDGER.walkIn, LEDGER.otherSupplier,
     "Output CGST", "Output SGST", "Output IGST", "Input CGST", "Input SGST", "Input IGST", "Primary", "Profit & Loss A/c",
   ];
   for (const f of fixed) reserved.add(f.toLowerCase());
@@ -219,7 +223,7 @@ export function buildTally(data: TallyData): TallyBuild {
     if (ledger === LEDGER.bank) return { parent: "Bank Accounts", billwise: false };
     if (ledger === LEDGER.roundOff) return { parent: "Indirect Expenses", billwise: false };
     if (ledger === LEDGER.salesReturns || ledger === LEDGER.salesWriteOff || ledger.startsWith("Sales GST ")) return { parent: "Sales Accounts", billwise: false };
-    if (ledger.startsWith("Purchase GST ")) return { parent: "Purchase Accounts", billwise: false };
+    if (ledger === LEDGER.purchaseReturns || ledger.startsWith("Purchase GST ")) return { parent: "Purchase Accounts", billwise: false };
     if (/^(Output|Input) (CGST|SGST|IGST)$/.test(ledger)) return { parent: "Duties & Taxes", billwise: false };
     if (ledger === LEDGER.walkIn) return { parent: "Sundry Debtors", billwise: true };
     if (ledger === LEDGER.otherSupplier) return { parent: "Sundry Creditors", billwise: true };
@@ -314,6 +318,18 @@ export function buildTally(data: TallyData): TallyBuild {
     push({ type: "Credit Note", date: tallyDate(r.date) ?? "", number: r.number, partyLedger: applied > 0 ? party : LEDGER.cash, narration: `CycleFlow return against invoice ${r.invoice_number}`, entries, order: 1 });
   }
 
+  // ---- returns to suppliers (debit notes)
+  for (const d of data.debitnotes ?? []) {
+    const total = paise(d.total), tax = paise(d.tax), cash = paise(d.cash), applied = total - cash;
+    if (total <= 0 || tax < 0 || tax > total || cash < 0 || applied < 0) { warnings.push(`Debit Note ${d.number}: left out, the amounts are not valid.`); continue; }
+    const party = supplierLedger(d.party_id);
+    const entries: TallyEntry[] = [];
+    if (applied > 0) entries.push({ ledger: party, amount: -applied, bill: { name: d.purchase_number, type: "Agst Ref" } });
+    if (cash > 0) entries.push({ ledger: LEDGER.cash, amount: -cash });
+    entries.push({ ledger: LEDGER.purchaseReturns, amount: total - tax }, ...taxEntries(tax, d.inter_state, "Input", "credit"));
+    push({ type: "Debit Note", date: tallyDate(d.date) ?? "", number: d.number, partyLedger: applied > 0 ? party : LEDGER.cash, narration: `CycleFlow return to supplier against purchase ${d.purchase_number}`, entries, order: 1 });
+  }
+
   // ---- money received from customers later
   for (const r of data.receipts ?? []) {
     const amount = paise(r.amount);
@@ -380,6 +396,7 @@ export function buildTally(data: TallyData): TallyBuild {
     writeoffs: tally("Journal"),
     purchases: tally("Purchase"),
     payments: tally("Payment", "PAY-"),
+    debitnotes: tally("Debit Note"),
     expenses: tally("Payment", "EXP-"),
     ledgers: ledgers.length,
   };

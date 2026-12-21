@@ -16,6 +16,7 @@ type GstReport = {
   returns: { intra: Bucket; inter: Bucket; list: Row[] };
   hsn: { hsn: string; qty: number; taxable: number }[];
   purchases: { intra_tax: number; inter_tax: number; list: Row[] };
+  purchase_returns?: { intra_tax: number; inter_tax: number; list: (Row & { purchase_number?: string; supplier_bill?: string | null })[] };
 };
 
 const num = (v: unknown) => Number(v ?? 0);
@@ -63,6 +64,9 @@ export default async function GSTReportPage({
   const purchases = r?.purchases?.list ?? [];
   const purIntraTax = num(r?.purchases?.intra_tax);
   const purInterTax = num(r?.purchases?.inter_tax);
+  const purRetList = r?.purchase_returns?.list ?? [];
+  const purRetIntraTax = num(r?.purchase_returns?.intra_tax);
+  const purRetInterTax = num(r?.purchase_returns?.inter_tax);
 
   const netIntraTax = num(salesIntra.tax) - num(retIntra.tax);
   const netInterTax = num(salesInter.tax) - num(retInter.tax);
@@ -226,6 +230,49 @@ export default async function GSTReportPage({
                     <td className="p-2 text-muted-foreground whitespace-nowrap">{inv.inter ? "IGST" : "CGST+SGST"}</td>
                     <td className="p-2 text-right text-foreground">{formatMoney(inv.taxable)}</td>
                     <td className="p-2 text-right text-foreground">{formatMoney(inv.tax)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <div className={card}>
+        <h2 className="text-sm font-semibold mb-2 text-foreground">Purchase returns (debit notes: input credit given back)</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-3">
+          <div className="border border-border rounded-md p-3 space-y-0.5">
+            <p className="text-muted-foreground mb-1">Same state (CGST + SGST)</p>
+            <p className="text-foreground">Given back {formatMoney(purRetIntraTax)}</p>
+            <p className="font-semibold text-foreground">Net input credit {formatMoney(purIntraTax - purRetIntraTax)}</p>
+          </div>
+          <div className="border border-border rounded-md p-3 space-y-0.5">
+            <p className="text-muted-foreground mb-1">Other state (IGST)</p>
+            <p className="text-foreground">Given back {formatMoney(purRetInterTax)}</p>
+            <p className="font-semibold text-foreground">Net input credit {formatMoney(purInterTax - purRetInterTax)}</p>
+          </div>
+        </div>
+        {purRetList.length === 0 ? (
+          <p className="text-muted-foreground text-xs">No returns to suppliers this month.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead className="bg-muted text-left">
+                <tr>
+                  <th className={th}>Debit note</th><th className={th}>Against bill</th><th className={th}>Supplier</th><th className={th}>GSTIN</th><th className={th}>Type</th>
+                  <th className={`${th} text-right`}>Taxable</th><th className={`${th} text-right`}>Tax</th>
+                </tr>
+              </thead>
+              <tbody>
+                {purRetList.map((d) => (
+                  <tr key={d.id} className="border-t border-border">
+                    <td className="p-2 text-muted-foreground whitespace-nowrap">{d.number}</td>
+                    <td className="p-2 text-muted-foreground whitespace-nowrap">{d.supplier_bill ?? d.purchase_number ?? "—"}</td>
+                    <td className="p-2 text-muted-foreground">{d.supplier ?? "—"}</td>
+                    <td className="p-2 text-muted-foreground whitespace-nowrap">{d.gstin ?? "—"}</td>
+                    <td className="p-2 text-muted-foreground whitespace-nowrap">{d.inter ? "IGST" : "CGST+SGST"}</td>
+                    <td className="p-2 text-right text-foreground">{formatMoney(d.taxable)}</td>
+                    <td className="p-2 text-right text-foreground">{formatMoney(d.tax)}</td>
                   </tr>
                 ))}
               </tbody>

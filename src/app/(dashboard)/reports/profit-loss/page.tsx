@@ -117,7 +117,7 @@ export default async function ProfitLossPage({
           <span className="text-foreground">Net profit</span>
           <span className={netProfit >= 0 ? "text-green-600" : "text-red-600"}>{formatMoney(netProfit)}</span>
         </div>
-        <p className="text-muted-foreground">Cost uses each product&apos;s current purchase price.</p>
+        <p className="text-muted-foreground">Cost is each item&apos;s purchase price saved at the moment it was sold, so later price changes do not change past profit.</p>
       </div>
     </div>
   );

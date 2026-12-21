@@ -4,6 +4,7 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import StateSelect from "@/components/state-select";
 
 export default function OnboardingForm() {
   const router = useRouter();
@@ -18,7 +19,7 @@ export default function OnboardingForm() {
   const [submitting, setSubmitting] = useState(false);
   const [statusText, setStatusText] = useState("");
 
-  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+  function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
@@ -129,7 +130,7 @@ export default function OnboardingForm() {
           <input name="address" value={form.address} onChange={handleChange} onKeyDown={focusNextField} placeholder="Address" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm disabled:bg-slate-50" />
           <div className="grid grid-cols-3 gap-2">
             <input name="city" value={form.city} onChange={handleChange} onKeyDown={focusNextField} placeholder="City" disabled={submitting} className="border rounded-lg p-2.5 text-sm disabled:bg-slate-50" />
-            <input name="state" value={form.state} onChange={handleChange} onKeyDown={focusNextField} placeholder="State" disabled={submitting} className="border rounded-lg p-2.5 text-sm disabled:bg-slate-50" />
+            <StateSelect value={form.state} onChange={handleChange} placeholder="State" disabled={submitting} className="border rounded-lg p-2.5 text-sm bg-white text-slate-900 disabled:bg-slate-50 min-w-0" />
             <input name="pincode" value={form.pincode} onChange={handleChange} onKeyDown={focusNextField} placeholder="Pincode" disabled={submitting} className="border rounded-lg p-2.5 text-sm disabled:bg-slate-50" />
           </div>
           <button type="submit" disabled={submitting} className="w-full bg-slate-900 text-white rounded-lg p-2.5 text-sm font-medium disabled:opacity-70 flex items-center justify-center gap-2">
