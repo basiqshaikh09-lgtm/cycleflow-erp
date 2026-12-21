@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { convertQuotationToInvoice } from "@/services/sales.service";
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
+import { formatMoney } from "@/lib/money";
 
 export default function ConvertButton({
   quotationId,
@@ -19,48 +21,72 @@ export default function ConvertButton({
   const [amountPaid, setAmountPaid] = useState(total);
   const [loading, setLoading] = useState(false);
 
+  function changeMethod(method: string) {
+    setPaymentMethod(method);
+    if (method === "credit") setAmountPaid(0);
+    else if (amountPaid === 0) setAmountPaid(total);
+  }
+
   async function handleConvert() {
+    if (loading) return;
+    if (!Number.isFinite(amountPaid) || amountPaid < 0) {
+      toast.error("Enter a valid amount received.");
+      return;
+    }
+    if (amountPaid > total) {
+      toast.error("The amount received is more than the quotation total.");
+      return;
+    }
     setLoading(true);
     try {
-      const invoice = await convertQuotationToInvoice(
-        supabase,
-        quotationId,
-        paymentMethod,
-        amountPaid
-      );
-      toast.success("Converted to invoice.");
+      const invoice = await convertQuotationToInvoice(supabase, quotationId, paymentMethod, amountPaid);
+      toast.success("Converted to a bill. Stock has been updated.");
       router.push(`/receipt/${invoice.id}`);
     } catch (err: any) {
-      toast.error(err.message ?? "Failed to convert.");
-    } finally {
+      toast.error(getFriendlyErrorMessage(err));
       setLoading(false);
     }
   }
 
+  const input = "w-full min-w-0 border border-border bg-background text-foreground rounded-md p-2 text-xs";
+  const due = Math.max(total - (Number(amountPaid) || 0), 0);
+
   return (
-    <div className="bg-white rounded-2xl border p-6 space-y-4">
-      <h2 className="font-semibold">Convert to Invoice</h2>
-      <div className="grid grid-cols-2 gap-4">
-        <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="border rounded-lg p-3">
-          <option value="cash">Cash</option>
-          <option value="upi">UPI</option>
-          <option value="card">Card</option>
-          <option value="credit">Credit</option>
-        </select>
-        <input
-          type="number"
-          step="0.01"
-          value={amountPaid}
-          onChange={(e) => setAmountPaid(Number(e.target.value))}
-          className="border rounded-lg p-3"
-        />
+    <div className="bg-card border border-border rounded-lg p-4 space-y-3">
+      <div>
+        <h2 className="text-sm font-semibold text-foreground">Convert to bill</h2>
+        <p className="text-[11px] text-muted-foreground">Makes a tax invoice at the quoted prices and takes the items out of stock.</p>
       </div>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="text-[10px] text-muted-foreground">Payment
+          <select value={paymentMethod} onChange={(e) => changeMethod(e.target.value)} className={input}>
+            <option value="cash">Cash</option>
+            <option value="upi">UPI</option>
+            <option value="card">Card</option>
+            <option value="credit">Credit (pay later)</option>
+          </select>
+        </label>
+        <label className="text-[10px] text-muted-foreground">Amount received (₹)
+          <input
+            type="number"
+            inputMode="decimal"
+            min="0"
+            max={total}
+            step="1"
+            value={amountPaid}
+            onChange={(e) => setAmountPaid(Number(e.target.value))}
+            className={input}
+          />
+        </label>
+      </div>
+      {due > 0 && <p className="text-[11px] text-muted-foreground">Will be added to the customer&apos;s dues: {formatMoney(due)}</p>}
       <button
+        type="button"
         onClick={handleConvert}
         disabled={loading}
-        className="w-full bg-black text-white rounded-lg p-3 font-medium"
+        className="w-full bg-brand text-brand-foreground rounded-md p-2.5 text-xs font-medium disabled:opacity-50"
       >
-        {loading ? "Converting..." : "Convert to Invoice"}
+        {loading ? "Converting..." : `Convert to bill (${formatMoney(total)})`}
       </button>
     </div>
   );
