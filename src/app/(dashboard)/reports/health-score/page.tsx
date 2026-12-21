@@ -1,4 +1,6 @@
 import { getCurrentOrg } from "@/lib/get-current-org";
+import { fetchAll } from "@/lib/fetch-all";
+import { isFinancialRole } from "@/lib/report-access";
 
 function scoreBar(score: number) {
   const color = score >= 70 ? "bg-green-500" : score >= 40 ? "bg-yellow-500" : "bg-red-500";
@@ -10,17 +12,25 @@ function scoreBar(score: number) {
 }
 
 export default async function HealthScorePage() {
-  const { supabase, org } = await getCurrentOrg();
+  const { supabase, org, role } = await getCurrentOrg();
+
+  if (!isFinancialRole(role)) {
+    return (
+      <div className="bg-card border border-border rounded-lg p-6">
+        <p className="text-muted-foreground text-xs">Only owners, admins, managers and accountants can see the Health Score.</p>
+      </div>
+    );
+  }
 
   const ninetyDaysAgo = new Date();
   ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
 
-  const [{ data: recentInvoices }, { data: products }, { data: customers }, { data: repairs }, { data: expenses }] = await Promise.all([
-    supabase.from("sales_invoices").select("total, created_at").eq("organization_id", org.id).eq("type", "invoice").gte("created_at", ninetyDaysAgo.toISOString()),
-    supabase.from("products").select("stock, purchase_price").eq("organization_id", org.id),
-    supabase.from("customers").select("pending_amount").eq("organization_id", org.id),
-    supabase.from("repair_tickets").select("status").eq("organization_id", org.id),
-    supabase.from("expenses").select("amount").eq("organization_id", org.id).gte("expense_date", ninetyDaysAgo.toISOString().slice(0, 10)),
+  // fetchAll reads page by page, so busy shops are not cut off at 1000 rows
+  const [recentInvoices, customers, repairs, expenses] = await Promise.all([
+    fetchAll<{ total: number }>((from, to) => supabase.from("sales_invoices").select("id, total").eq("organization_id", org.id).eq("type", "invoice").gte("created_at", ninetyDaysAgo.toISOString()).order("id").range(from, to)),
+    fetchAll<{ pending_amount: number | null }>((from, to) => supabase.from("customers").select("id, pending_amount").eq("organization_id", org.id).gt("pending_amount", 0).order("id").range(from, to)),
+    fetchAll<{ status: string }>((from, to) => supabase.from("repair_tickets").select("id, status").eq("organization_id", org.id).order("id").range(from, to)),
+    fetchAll<{ amount: number }>((from, to) => supabase.from("expenses").select("id, amount").eq("organization_id", org.id).gte("expense_date", ninetyDaysAgo.toISOString().slice(0, 10)).order("id").range(from, to)),
   ]);
 
   const revenue = (recentInvoices ?? []).reduce((sum, i) => sum + Number(i.total), 0);

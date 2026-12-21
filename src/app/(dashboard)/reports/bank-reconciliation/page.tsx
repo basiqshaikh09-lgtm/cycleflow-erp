@@ -1,47 +1,55 @@
+import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
+import { formatMoney } from "@/lib/money";
+import { isFinancialRole } from "@/lib/report-access";
 import ReconciliationTable from "./reconciliation-table";
 
+// The database (get_bank_reconciliation) returns every line not yet ticked plus the latest
+// 200 ticked ones, and works out the unticked total itself, so nothing is cut off at 1000.
 export default async function BankReconciliationPage() {
-  const { supabase, org } = await getCurrentOrg();
+  const { supabase, org, role } = await getCurrentOrg();
 
-  const { data: cashAccount } = await supabase
-    .from("chart_of_accounts")
-    .select("id")
-    .eq("organization_id", org.id)
-    .eq("code", "1000")
-    .maybeSingle();
+  if (!isFinancialRole(role)) {
+    return (
+      <div className="bg-card border border-border rounded-lg p-6">
+        <p className="text-muted-foreground text-xs">Only owners, admins, managers and accountants can use Bank Reconciliation.</p>
+      </div>
+    );
+  }
 
-  const { data: lines } = cashAccount
-    ? await supabase
-        .from("journal_entry_lines")
-        .select("id, debit, credit, reconciled, journal_entries!inner(description, entry_date, created_at)")
-        .eq("account_id", cashAccount.id)
-        .order("journal_entries(created_at)", { ascending: false })
-    : { data: [] };
+  const { data, error } = await supabase.rpc("get_bank_reconciliation", { p_organization_id: org.id });
+  const result = (data ?? {}) as { unreconciled_total?: number; unreconciled_count?: number; rows?: any[] };
 
-  const rows = (lines ?? []).map((l: any) => ({
-    id: l.id,
-    date: l.journal_entries.entry_date,
-    description: l.journal_entries.description,
-    debit: Number(l.debit),
-    credit: Number(l.credit),
-    reconciled: l.reconciled,
+  const rows = (result.rows ?? []).map((l: any) => ({
+    id: String(l.id),
+    date: String(l.date),
+    description: l.description ?? "",
+    debit: Number(l.debit ?? 0),
+    credit: Number(l.credit ?? 0),
+    reconciled: l.reconciled === true,
   }));
-
-  const unreconciledTotal = rows.filter((r) => !r.reconciled).reduce((sum, r) => sum + r.debit - r.credit, 0);
 
   return (
     <div className="max-w-2xl space-y-3">
       <div>
-        <h1 className="text-xl font-bold text-foreground">Bank Reconciliation</h1>
+        <Link href="/reports" className="text-xs text-brand">← Back to Reports</Link>
+        <h1 className="text-xl font-bold text-foreground mt-1">Bank Reconciliation</h1>
         <p className="text-muted-foreground text-xs">Check off each transaction as it appears on your bank statement</p>
       </div>
 
-      <div className="bg-amber-50 text-amber-700 rounded-lg p-3 text-xs">
-        Unreconciled amount: ₹{unreconciledTotal.toFixed(0)}
-      </div>
-
-      <ReconciliationTable rows={rows} />
+      {error ? (
+        <div className="bg-card border border-border rounded-lg p-6">
+          <p className="text-red-600 text-xs">Could not load Bank Reconciliation. Please try again.</p>
+        </div>
+      ) : (
+        <>
+          <div className="bg-amber-50 text-amber-700 rounded-lg p-3 text-xs">
+            Not yet ticked: {Number(result.unreconciled_count ?? 0)} entries, {formatMoney(Number(result.unreconciled_total ?? 0))}
+            <span className="block text-[10px] mt-0.5">Shows every entry not yet ticked and the latest 200 ticked ones. Reload the page to update this total after ticking.</span>
+          </div>
+          <ReconciliationTable rows={rows} />
+        </>
+      )}
     </div>
   );
 }
