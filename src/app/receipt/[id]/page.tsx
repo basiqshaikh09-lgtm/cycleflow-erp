@@ -42,7 +42,7 @@ export default async function ReceiptPage({
   const enrichedLines = lines.map((item: any) => {
     const lineTax = roundMoney(Number(item.tax_amount ?? 0));
     const taxable = item.taxable_amount != null ? Number(item.taxable_amount) : Number(item.total);
-    const amount = item.price_mode === "inclusive" ? taxable + lineTax : Number(item.total);
+    const amount = Number(item.total); // quantity x rate; the bill discount is shown on its own line below
     return { ...item, lineTax, taxable, amount, split: splitGst(lineTax) };
   });
 
@@ -62,21 +62,24 @@ export default async function ReceiptPage({
         </div>
 
         <div className="bg-white border-2 border-black print:border p-3 sm:p-6 text-xs sm:text-sm">
-          <div className="text-center border-b-2 border-black pb-3 mb-3">
-            {invoice.organizations?.logo_url && (
-              <img src={invoice.organizations.logo_url} alt="Logo" className="h-12 mx-auto mb-2 object-contain" />
-            )}
-            <h1 className="text-base sm:text-lg font-bold uppercase">TAX INVOICE</h1>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 border-b border-black pb-3 mb-3">
-            <div>
-              <p className="font-bold">{invoice.organizations?.name}</p>
-              <p>{invoice.organizations?.address}</p>
-              <p>Ph: {invoice.organizations?.phone}</p>
-              {invoice.organizations?.gst_number && <p>GSTIN: {invoice.organizations.gst_number}</p>}
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b-2 border-black pb-3 mb-3">
+            <div className="flex items-start gap-3 min-w-0">
+              {invoice.organizations?.logo_url && (
+                <img
+                  src={invoice.organizations.logo_url}
+                  alt=""
+                  className="h-16 w-16 sm:h-20 sm:w-20 object-contain shrink-0"
+                />
+              )}
+              <div className="min-w-0">
+                <p className="font-bold text-base sm:text-xl leading-tight">{invoice.organizations?.name}</p>
+                {invoice.organizations?.address && <p>{invoice.organizations.address}</p>}
+                {invoice.organizations?.phone && <p>Ph: {invoice.organizations.phone}</p>}
+                {invoice.organizations?.gst_number && <p className="font-semibold">GSTIN: {invoice.organizations.gst_number}</p>}
+              </div>
             </div>
-            <div className="sm:text-right">
+            <div className="sm:text-right shrink-0">
+              <h1 className="text-base sm:text-lg font-bold uppercase tracking-wide mb-1">Tax Invoice</h1>
               <p>Invoice No: <span className="font-semibold">{invoice.invoice_number}</span></p>
               <p>Date: {new Date(invoice.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
               <p>Payment Mode: <span className="capitalize">{invoice.payment_method}</span></p>
