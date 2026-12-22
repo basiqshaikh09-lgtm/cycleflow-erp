@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
 import { canAccess } from "@/lib/permissions";
+import { fetchAll } from "@/lib/fetch-all";
 
 const PAGE_SIZE = 20;
 
@@ -29,8 +30,11 @@ export default async function ExpensesPage({
 
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
 
-  const { data: allExpenses } = await supabase.from("expenses").select("amount").eq("organization_id", org.id);
-  const total = (allExpenses ?? []).reduce((sum, e) => sum + Number(e.amount), 0);
+  // fetchAll reads page by page, so the total is right even past 1000 expenses
+  const allExpenses = await fetchAll<{ amount: number }>((f, t) =>
+    supabase.from("expenses").select("id, amount").eq("organization_id", org.id).order("id").range(f, t)
+  ).catch(() => [] as { amount: number }[]);
+  const total = allExpenses.reduce((sum, e) => sum + Number(e.amount), 0);
 
   return (
     <div className="space-y-3">

@@ -20,6 +20,11 @@ type GstReport = {
 };
 
 const num = (v: unknown) => Number(v ?? 0);
+// CGST and SGST are each exactly half of same-state GST; shown with paise so the two halves add up exactly
+const half = (v: number) => {
+  const h = Math.round(num(v) * 100) / 200;
+  return `${h < 0 ? "-" : ""}₹${Math.abs(h).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export default async function GSTReportPage({
@@ -107,6 +112,7 @@ export default async function GSTReportPage({
             <p className="text-foreground">Sales taxable: {formatMoney(salesIntra.taxable)} &middot; tax {formatMoney(salesIntra.tax)}</p>
             <p className="text-foreground">Returns taxable: {formatMoney(retIntra.taxable)} &middot; tax {formatMoney(retIntra.tax)}</p>
             <p className="font-semibold text-foreground pt-1">Net taxable {formatMoney(netIntraTaxable)} &middot; Net tax {formatMoney(netIntraTax)}</p>
+            <p className="font-semibold text-foreground">CGST {half(netIntraTax)} &middot; SGST {half(netIntraTax)}</p>
           </div>
           <div className="border border-border rounded-md p-3 space-y-0.5">
             <p className="text-muted-foreground mb-1">Other state (IGST)</p>
@@ -207,7 +213,7 @@ export default async function GSTReportPage({
       <div className={card}>
         <h2 className="text-sm font-semibold mb-2 text-foreground">Purchases (tax you paid, available as input credit)</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-3">
-          <div className="border border-border rounded-md p-3"><p className="text-muted-foreground mb-1">Same state (CGST + SGST)</p><p className="text-foreground">{formatMoney(purIntraTax)}</p></div>
+          <div className="border border-border rounded-md p-3"><p className="text-muted-foreground mb-1">Same state (CGST + SGST)</p><p className="text-foreground">{formatMoney(purIntraTax)}</p><p className="text-foreground">CGST {half(purIntraTax)} &middot; SGST {half(purIntraTax)}</p></div>
           <div className="border border-border rounded-md p-3"><p className="text-muted-foreground mb-1">Other state (IGST)</p><p className="text-foreground">{formatMoney(purInterTax)}</p></div>
         </div>
         {purchases.length === 0 ? (
@@ -245,6 +251,7 @@ export default async function GSTReportPage({
             <p className="text-muted-foreground mb-1">Same state (CGST + SGST)</p>
             <p className="text-foreground">Given back {formatMoney(purRetIntraTax)}</p>
             <p className="font-semibold text-foreground">Net input credit {formatMoney(purIntraTax - purRetIntraTax)}</p>
+            <p className="text-foreground">CGST {half(purIntraTax - purRetIntraTax)} &middot; SGST {half(purIntraTax - purRetIntraTax)}</p>
           </div>
           <div className="border border-border rounded-md p-3 space-y-0.5">
             <p className="text-muted-foreground mb-1">Other state (IGST)</p>
