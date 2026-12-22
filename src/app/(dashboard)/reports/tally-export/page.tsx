@@ -121,10 +121,14 @@ export default async function TallyExportPage({
           <div className="bg-card border border-border rounded-lg p-4 space-y-2">
             <p className="text-xs font-medium text-foreground">Download</p>
             {hasVouchers ? (
+              <>
               <div className="flex flex-col sm:flex-row gap-2">
                 <a href={`/api/reports/tally?part=ledgers&${query}`} download className="bg-primary text-primary-foreground rounded-md px-3 py-2 text-xs font-medium text-center">1. Ledgers (import first)</a>
                 <a href={`/api/reports/tally?part=vouchers&${query}`} download className="bg-primary text-primary-foreground rounded-md px-3 py-2 text-xs font-medium text-center">2. Vouchers</a>
+                <a href={`/api/reports/tally?part=excel&${query}`} download className="border border-border rounded-md px-3 py-2 text-xs font-medium text-center text-foreground">Readable Excel (to check)</a>
               </div>
+              <p className="text-[11px] text-muted-foreground">The two XML files are for Tally only and look jumbled if opened. To see what is in them, download the readable Excel.</p>
+              </>
             ) : (
               <p className="text-xs text-muted-foreground">Nothing to export in this period.</p>
             )}
