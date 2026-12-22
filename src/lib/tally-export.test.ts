@@ -322,6 +322,18 @@ describe("the files", () => {
   });
 });
 
+describe("tiny write-offs", () => {
+  it("skips a write-off smaller than one paisa without a warning", () => {
+    const b = buildTally(data({ writeoffs: [{ id: "w1", date: "2026-12-07", party_id: null, invoice_number: "INV-202608-00008", inter_state: false, amount: 0.0046, gst: 0 }] }));
+    expect(b.vouchers).toEqual([]);
+    expect(b.warnings).toEqual([]);
+  });
+  it("still warns about a write-off with impossible amounts", () => {
+    const b = buildTally(data({ writeoffs: [{ id: "w2", date: "2026-12-07", party_id: null, invoice_number: "INV-X", inter_state: false, amount: 10, gst: 50 }] }));
+    expect(b.warnings[0]).toContain("INV-X");
+  });
+});
+
 describe("returns to suppliers (debit notes)", () => {
   const sup = { id: "sup1", kind: "supplier" as const, name: "Hero Parts", rank: 1 };
   const dnote = (over = {}) => ({ id: "d1", number: "DN-202612-00001", date: "2026-12-10", party_id: "sup1", purchase_number: "PUR-202612-00003", inter_state: false, total: 354, tax: 54, cash: 0, ...over });

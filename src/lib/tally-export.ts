@@ -344,6 +344,7 @@ export function buildTally(data: TallyData): TallyBuild {
   // ---- balances written off
   for (const w of data.writeoffs ?? []) {
     const amount = paise(w.amount), gst = paise(w.gst);
+    if (amount === 0 && gst === 0) continue; // less than one paisa (old rounding leftovers): nothing to post in Tally
     if (amount <= 0 || gst < 0 || gst > amount) { warnings.push(`Write-off for ${w.invoice_number}: left out, the amounts are not valid.`); continue; }
     const party = customerLedger(w.party_id);
     push({ type: "Journal", date: tallyDate(w.date) ?? "", number: `WO-${w.invoice_number}`, partyLedger: party, narration: `Balance written off on invoice ${w.invoice_number}`, entries: [
