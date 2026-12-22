@@ -118,11 +118,11 @@ export default function ResetPasswordForm() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="text-sm font-medium text-slate-700 block mb-1.5">New Password</label>
-          <input name="password" type="password" required minLength={6} className="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          <input name="password" type="password" required minLength={8} className="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
         </div>
         <div>
           <label className="text-sm font-medium text-slate-700 block mb-1.5">Confirm Password</label>
-          <input name="confirm_password" type="password" required minLength={6} className="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          <input name="confirm_password" type="password" required minLength={8} className="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
         </div>
         <button type="submit" disabled={loading} className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-lg py-2.5 text-sm font-medium transition">
           {loading ? "Updating..." : "Update Password"}

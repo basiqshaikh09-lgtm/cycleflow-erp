@@ -42,7 +42,7 @@ export default function AddMemberForm({ organizationId }: { organizationId: stri
     <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-4 grid grid-cols-2 gap-2">
       <input name="full_name" placeholder="Full Name" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
       <input name="email" type="email" placeholder="Email" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-      <input name="password" type="password" placeholder="Password" required minLength={6} className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+      <input name="password" type="password" placeholder="Password (at least 8 characters)" required minLength={8} className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
       <select name="role" required className="border border-border bg-background text-foreground rounded-md p-2 text-xs">
         {ROLES.map((r) => <option key={r} value={r}>{r.charAt(0).toUpperCase() + r.slice(1)}</option>)}
       </select>
