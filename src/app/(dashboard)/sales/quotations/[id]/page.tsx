@@ -65,7 +65,7 @@ export default async function QuotationDetailPage({
         <div className="rounded-lg p-3 text-xs bg-green-50 text-green-800 dark:bg-green-950/40 dark:text-green-300 print:hidden">
           Converted into bill{" "}
           {converted ? (
-            <Link href={`/receipt/${converted.id}`} className="font-semibold underline">{converted.invoice_number}</Link>
+            <a href={`/receipt/${converted.id}`} className="font-semibold underline">{converted.invoice_number}</a>
           ) : (
             "(bill not found)"
           )}

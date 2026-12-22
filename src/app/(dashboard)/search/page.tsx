@@ -14,9 +14,16 @@ function Section({ title, hits }: { title: string; hits: Hit[] }) {
       <h2 className="font-semibold text-xs px-3 py-2 border-b border-border text-foreground">{title}</h2>
       <div className="divide-y divide-border">
         {hits.map((h) => (
-          <Link key={h.key} href={h.href} className="block px-3 py-2 hover:bg-muted text-xs text-foreground">
-            {h.title} {h.sub && <span className="text-muted-foreground">{h.sub}</span>}
-          </Link>
+          h.href.startsWith("/receipt/") ? (
+            // the bill is a separate printable page: open it with a normal page load
+            <a key={h.key} href={h.href} className="block px-3 py-2 hover:bg-muted text-xs text-foreground">
+              {h.title} {h.sub && <span className="text-muted-foreground">{h.sub}</span>}
+            </a>
+          ) : (
+            <Link key={h.key} href={h.href} className="block px-3 py-2 hover:bg-muted text-xs text-foreground">
+              {h.title} {h.sub && <span className="text-muted-foreground">{h.sub}</span>}
+            </Link>
+          )
         ))}
       </div>
     </div>

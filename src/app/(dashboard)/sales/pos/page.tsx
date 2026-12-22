@@ -311,7 +311,8 @@ export default function POSPage() {
       }
 
       toast.success("Sale completed.");
-      router.push(`/receipt/${invoice.id}`);
+      // full page load: the bill is a separate printable page outside the app layout
+      window.location.assign(`/receipt/${invoice.id}`);
     } catch (err: any) {
       toast.error(getFriendlyErrorMessage(err));
     } finally {

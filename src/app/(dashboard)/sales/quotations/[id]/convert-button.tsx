@@ -41,7 +41,7 @@ export default function ConvertButton({
     try {
       const invoice = await convertQuotationToInvoice(supabase, quotationId, paymentMethod, amountPaid);
       toast.success("Converted to a bill. Stock has been updated.");
-      router.push(`/receipt/${invoice.id}`);
+      window.location.assign(`/receipt/${invoice.id}`); // full page load to the printable bill
     } catch (err: any) {
       toast.error(getFriendlyErrorMessage(err));
       setLoading(false);
