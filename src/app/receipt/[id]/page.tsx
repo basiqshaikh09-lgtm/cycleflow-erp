@@ -1,3 +1,4 @@
+import type React from "react";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import PrintButton from "./print-button";
@@ -51,6 +52,15 @@ export default async function ReceiptPage({
   });
 
   const cell = "border border-black p-1";
+  // On a phone the bill shows 5 columns (S.No, item, qty, rate, amount) so nothing has to be
+  // slid sideways; HSN and GST go under the item name. Bigger screens and print show every column.
+  const wide = "hidden sm:table-cell print:table-cell";
+  const labelCell = (text: React.ReactNode) => (
+    <>
+      <td className={`${cell} ${wide}`} colSpan={cols}>{text}</td>
+      <td className={`${cell} sm:hidden print:hidden`} colSpan={4}>{text}</td>
+    </>
+  );
 
   return (
     <div className="min-h-screen bg-slate-100 py-4 sm:py-8 print:bg-white print:py-0 text-slate-900">
@@ -106,21 +116,21 @@ export default async function ReceiptPage({
           </div>
 
           <div className="overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0">
-            <table className="w-full border-collapse mb-3 min-w-[560px]">
+            <table className="w-full border-collapse mb-3 text-[11px] sm:text-xs print:text-xs">
               <thead>
                 <tr className="border-2 border-black">
                   <th className={cell}>S.No</th>
                   <th className={`${cell} text-left`}>Particulars</th>
-                  <th className={cell}>HSN</th>
+                  <th className={`${cell} ${wide}`}>HSN</th>
                   <th className={cell}>Qty</th>
-                  <th className={cell}>{inclusive ? "Rate (incl. GST)" : "Rate"}</th>
-                  <th className={cell}>GST%</th>
+                  <th className={cell}>{inclusive ? <>Rate<span className="hidden sm:inline print:inline"> (incl. GST)</span></> : "Rate"}</th>
+                  <th className={`${cell} ${wide}`}>GST%</th>
                   {isInterState ? (
-                    <th className={cell}>IGST</th>
+                    <th className={`${cell} ${wide}`}>IGST</th>
                   ) : (
                     <>
-                      <th className={cell}>CGST</th>
-                      <th className={cell}>SGST</th>
+                      <th className={`${cell} ${wide}`}>CGST</th>
+                      <th className={`${cell} ${wide}`}>SGST</th>
                     </>
                   )}
                   <th className={cell}>Amount</th>
@@ -133,17 +143,21 @@ export default async function ReceiptPage({
                     <td className={cell}>
                       {item.products?.name}
                       <div className="text-[10px] text-slate-500">{item.products?.sku}</div>
+                      <div className="text-[10px] text-slate-500 sm:hidden print:hidden">
+                        HSN {item.products?.hsn ?? "-"} · GST {item.tax_rate ?? "-"}%
+                        {isInterState ? ` · IGST ${formatNumber(item.lineTax)}` : ` · CGST ${formatNumber(item.split.cgst)} · SGST ${formatNumber(item.split.sgst)}`}
+                      </div>
                     </td>
-                    <td className={`${cell} text-center`}>{item.products?.hsn ?? "-"}</td>
+                    <td className={`${cell} text-center ${wide}`}>{item.products?.hsn ?? "-"}</td>
                     <td className={`${cell} text-center`}>{item.quantity}</td>
                     <td className={`${cell} text-right`}>{formatNumber(item.unit_price)}</td>
-                    <td className={`${cell} text-center`}>{item.tax_rate ?? "-"}</td>
+                    <td className={`${cell} text-center ${wide}`}>{item.tax_rate ?? "-"}</td>
                     {isInterState ? (
-                      <td className={`${cell} text-right`}>{formatNumber(item.lineTax)}</td>
+                      <td className={`${cell} text-right ${wide}`}>{formatNumber(item.lineTax)}</td>
                     ) : (
                       <>
-                        <td className={`${cell} text-right`}>{formatNumber(item.split.cgst)}</td>
-                        <td className={`${cell} text-right`}>{formatNumber(item.split.sgst)}</td>
+                        <td className={`${cell} text-right ${wide}`}>{formatNumber(item.split.cgst)}</td>
+                        <td className={`${cell} text-right ${wide}`}>{formatNumber(item.split.sgst)}</td>
                       </>
                     )}
                     <td className={`${cell} text-right`}>{formatNumber(item.amount)}</td>
@@ -151,40 +165,40 @@ export default async function ReceiptPage({
                 ))}
 
                 <tr className="border-2 border-black font-semibold">
-                  <td className={cell} colSpan={cols}>{inclusive ? "Subtotal (incl. GST)" : "Subtotal"}</td>
+                  {labelCell(inclusive ? "Subtotal (incl. GST)" : "Subtotal")}
                   <td className={`${cell} text-right`}>{formatNumber(invoice.subtotal)}</td>
                 </tr>
                 {Number(invoice.discount) > 0 && (
                   <tr className="border border-black">
-                    <td className={cell} colSpan={cols}>Discount</td>
+                    {labelCell("Discount")}
                     <td className={`${cell} text-right`}>-{formatNumber(invoice.discount)}</td>
                   </tr>
                 )}
                 {!inclusive && (isInterState ? (
                   <tr className="border border-black">
-                    <td className={cell} colSpan={cols}>IGST</td>
+                    {labelCell("IGST")}
                     <td className={`${cell} text-right`}>{formatNumber(totalTax)}</td>
                   </tr>
                 ) : (
                   <>
                     <tr className="border border-black">
-                      <td className={cell} colSpan={cols}>CGST</td>
+                      {labelCell("CGST")}
                       <td className={`${cell} text-right`}>{formatNumber(totalSplit.cgst)}</td>
                     </tr>
                     <tr className="border border-black">
-                      <td className={cell} colSpan={cols}>SGST</td>
+                      {labelCell("SGST")}
                       <td className={`${cell} text-right`}>{formatNumber(totalSplit.sgst)}</td>
                     </tr>
                   </>
                 ))}
                 {roundMoney(Number(invoice.round_off)) !== 0 && (
                   <tr className="border border-black">
-                    <td className={cell} colSpan={cols}>Round Off</td>
+                    {labelCell("Round Off")}
                     <td className={`${cell} text-right`}>{formatNumber(invoice.round_off)}</td>
                   </tr>
                 )}
                 <tr className="border-2 border-black font-bold text-sm sm:text-base">
-                  <td className={cell} colSpan={cols}>Grand Total</td>
+                  {labelCell("Grand Total")}
                   <td className={`${cell} text-right`}>{formatMoney(invoice.total)}</td>
                 </tr>
               </tbody>

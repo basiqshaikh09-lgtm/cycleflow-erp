@@ -53,6 +53,7 @@ export default async function ReportsPage() {
           <Link prefetch={false} href="/reports/trial-balance" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Trial Balance</Link>
           <Link prefetch={false} href="/reports/balance-sheet" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Balance Sheet</Link>
           <Link prefetch={false} href="/reports/cash-book" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Cash Book</Link>
+          <Link prefetch={false} href="/reports/bank-reconciliation" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Bank Reconciliation</Link>
           <Link prefetch={false} href="/reports/health-score" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Health Score</Link>
           <Link prefetch={false} href="/reports/gst" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">GST</Link>
           <Link prefetch={false} href="/reports/tally-export" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Tally Export</Link>
