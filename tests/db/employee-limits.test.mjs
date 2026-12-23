@@ -1,0 +1,72 @@
+import { setup, FILES } from "./_helpers.mjs";
+const t = await setup(FILES.slice(0, 10)); const { q, one, ok, asUser, asAdmin, allowed, refused } = t;
+const id = (n) => `00000000-0000-0000-0000-0000000000${n}`;
+const ORG = "10000000-0000-0000-0000-000000000001", ORG2 = "10000000-0000-0000-0000-000000000002", P = "20000000-0000-0000-0000-000000000001";
+const who = { owner: "a1", admin: "a2", manager: "a3", accountant: "a4", staff: "a5", mechanic: "a6" };
+await t.db.exec(`insert into auth.users(id) values ${[...Object.values(who), "b1"].map((n) => `('${id(n)}')`).join(",")};
+ insert into organizations(id,name,state,owner_id,timezone) values('${ORG}','A','Karnataka','${id("a1")}','Asia/Kolkata'),('${ORG2}','B','Karnataka','${id("b1")}','Asia/Kolkata');
+ insert into org_members(organization_id,user_id,role) values ${Object.entries(who).map(([r, n]) => `('${ORG}','${id(n)}','${r}')`).join(",")},('${ORG2}','${id("b1")}','owner');
+ insert into products(id,organization_id,name,sku,purchase_price,selling_price,gst_rate) values('${P}','${ORG}','Tyre','T',100,236,18);`);
+const as = (r) => asUser(id(who[r]));
+await as("owner");
+const S = (await one(`insert into suppliers(organization_id,name) values($1,'Hero') returning id`, [ORG])).id;
+const C = (await one(`insert into customers(organization_id,name) values($1,'Asha') returning id`, [ORG])).id;
+const buy = [ORG, S, JSON.stringify([{ product_id: P, quantity: 50, unit_cost: 100 }])];
+await q(`select complete_purchase($1,$2,$3::jsonb,0,'cash',0)`, buy);
+await as("staff");
+ok((await q(`select * from suppliers`)).length === 1 && (await q(`select * from purchase_invoices`)).length === 1, "before: staff could read suppliers and purchase bills (the gap)");
+await asAdmin();
+let last; for (const n of [1, 2]) last = (await t.run("2026-12-24-employee-limits.sql")).at(-1).rows[0];
+ok(Number(last.new_rules) === 30 && Number(last.old_rules_left) === 0, "file runs twice; final check shows 30 and 0", JSON.stringify(last));
+await t.run("2026-12-24-cancel-employee-payment.sql");
+const PB = (await one(`select id from purchase_invoices limit 1`)).id;
+const sale = (n, paid) => [ORG, C, JSON.stringify([{ product_id: P, quantity: n, unit_price: 236 }]), paid];
+const SALE = `select complete_sale($1,$2,$3::jsonb,0,'cash',$4,null) id`;
+for (const r of ["staff", "mechanic"]) {
+  await as(r);
+  for (const tb of ["suppliers", "purchase_invoices", "purchase_invoice_items", "purchase_payments", "purchase_orders", "debit_notes", "expenses", "employee_pay", "journal_entries"]) ok((await q(`select * from ${tb}`)).length === 0, `${r} reads nothing from ${tb}`);
+  await refused(`select get_dashboard_stats($1)`, [ORG], `${r} cannot get dashboard totals`, "not_authorized");
+  await refused(`select complete_purchase($1,$2,$3::jsonb,0,'cash',0)`, buy, `${r} cannot book a purchase`, "not_authorized");
+  await refused(`select record_purchase_payment($1,10,'cash')`, [PB], `${r} cannot pay a supplier`, "not_authorized");
+  await refused(`select create_debit_note($1,$2,$3::jsonb,'x',null)`, [ORG, PB, JSON.stringify([{ product_id: P, quantity: 1 }])], `${r} cannot return goods to a supplier`, "not_authorized");
+  ok((await q(`update products set selling_price=1 where id=$1 returning id`, [P])).length === 0, `${r} cannot change a price`);
+  ok((await q(`delete from products where id=$1 returning id`, [P])).length === 0, `${r} cannot delete a product`);
+  ok((await q(`update customers set credit_limit=999999 where id=$1 returning id`, [C])).length === 0, `${r} cannot change a customer's credit limit`);
+  ok((await q(`delete from warehouses returning id`)).length === 0, `${r} cannot delete a warehouse`);
+  await refused(`insert into coupons(organization_id,code,discount_value) values($1,'FREE',100)`, [ORG], `${r} cannot create a coupon`, "row-level security");
+  await refused(`insert into chart_of_accounts(organization_id,code,name,type) values($1,'9999','X','asset')`, [ORG], `${r} cannot add an account to the books`, "row-level security");
+  ok((await q(`select id from products`)).length >= 1 && (await q(`select id from customers`)).length >= 1, `${r} still sees products and customers`);
+}
+// what staff must still be able to do
+await as("staff");
+const inv = (await allowed(SALE, sale(2, 100), "staff can bill in POS"))[0]?.id;
+await allowed(`select record_sale_payment($1,50,'upi')`, [inv], "staff can take a customer's payment");
+await allowed(`insert into customers(organization_id,name,phone) values($1,'New','9') returning id`, [ORG], "staff can quickly add a customer");
+const np = (await allowed(`insert into products(organization_id,name,sku,purchase_price,selling_price) values($1,'Bell','B',50,118) returning id`, [ORG], "staff can add a new product"))[0]?.id;
+const WH = (await one(`select id from warehouses where is_default`)).id;
+await allowed(`select adjust_stock($1,$2,$3,5,'adjustment')`, [ORG, np, WH], "staff can add stock");
+await allowed(`select create_credit_note($1,$2,$3::jsonb,'damaged',null)`, [ORG, inv, JSON.stringify([{ product_id: P, quantity: 1 }])], "staff can take a sales return");
+await as("mechanic");
+await refused(`insert into products(organization_id,name,sku) values($1,'X','X')`, [ORG], "mechanic cannot add a product", "row-level security");
+const rt = (await allowed(`insert into repair_tickets(organization_id,customer_id,problem) values($1,$2,'brake') returning id`, [ORG, C], "mechanic can open a repair"))[0]?.id;
+await allowed(`select add_repair_part($1,$2,$3,1,236)`, [ORG, rt, P], "mechanic can use a part in a repair");
+await allowed(`select set_repair_tax($1,18)`, [rt], "mechanic can set the repair's GST");
+// office roles keep everything
+for (const r of ["owner", "admin", "manager", "accountant"]) {
+  await as(r);
+  ok((await q(`select * from suppliers`)).length === 1 && (await q(`select * from purchase_invoice_items`)).length >= 1, `${r} still sees suppliers and purchases`);
+  await allowed(`select complete_purchase($1,$2,$3::jsonb,0,'upi',100)`, buy, `${r} can book a purchase`);
+  await allowed(`select get_dashboard_stats($1)`, [ORG], `${r} can see dashboard totals`);
+}
+await as("manager");
+ok((await q(`update products set selling_price=240 where id=$1 returning id`, [P])).length === 1, "manager can change a price");
+await allowed(`insert into price_change_log(organization_id,product_id,old_price,new_price) values($1,$2,236,240)`, [ORG, P], "and the price change is logged");
+await allowed(`insert into coupons(organization_id,code,discount_value) values($1,'TEN',10)`, [ORG], "manager can create a coupon");
+ok((await q(`delete from products where id=$1 returning id`, [np])).length === 0, "manager cannot delete a product (owner/admin only, as on screen)");
+await refused(`update products set organization_id=$2 where id=$1`, [P, ORG2], "a product cannot be moved to another shop", "row-level security");
+await as("owner");
+await allowed(`insert into purchase_orders(organization_id,supplier_id,po_number) values($1,$2,'PO-1')`, [ORG, S], "owner can create a purchase order");
+ok((await q(`update customers set credit_limit=5000 where id=$1 returning id`, [C])).length === 1, "owner can change a credit limit");
+await asUser(id("b1"));
+ok((await q(`select * from suppliers`)).length === 0 && (await q(`select * from products`)).length === 0 && (await q(`update products set selling_price=1 returning id`)).length === 0, "another shop's owner sees and changes nothing");
+t.done();

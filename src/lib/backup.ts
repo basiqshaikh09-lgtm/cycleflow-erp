@@ -7,6 +7,7 @@ interface TableSpec {
   table: string;
   parent?: string; // for tables that belong to a parent record (no organization_id of their own)
   byId?: boolean; // the organization's own row
+  orderBy?: string; // unique column to page by (default "id")
 }
 
 const TABLES: TableSpec[] = [
@@ -15,6 +16,9 @@ const TABLES: TableSpec[] = [
   { sheet: "Customers", table: "customers" },
   { sheet: "Suppliers", table: "suppliers" },
   { sheet: "Employees", table: "employees" },
+  { sheet: "Employee Pay", table: "employee_pay", orderBy: "employee_id" },
+  { sheet: "Attendance", table: "employee_attendance" },
+  { sheet: "Employee Payments", table: "employee_payments" },
   { sheet: "Sales", table: "sales_invoices" },
   { sheet: "Sale Items", table: "sales_invoice_items", parent: "sales_invoices" },
   { sheet: "Sale Payments", table: "sales_payments" },
@@ -23,6 +27,8 @@ const TABLES: TableSpec[] = [
   { sheet: "Purchases", table: "purchase_invoices" },
   { sheet: "Purchase Items", table: "purchase_invoice_items", parent: "purchase_invoices" },
   { sheet: "Purchase Payments", table: "purchase_payments" },
+  { sheet: "Purchase Returns", table: "debit_notes" },
+  { sheet: "Purchase Return Items", table: "debit_note_items", parent: "debit_notes" },
   { sheet: "Purchase Orders", table: "purchase_orders" },
   { sheet: "Order Items", table: "purchase_order_items", parent: "purchase_orders" },
   { sheet: "Repairs", table: "repair_tickets" },
@@ -61,7 +67,7 @@ async function fetchAll(supabase: SupabaseClient, spec: TableSpec, orgId: string
       query = supabase.from(spec.table).select("*").eq("organization_id", orgId);
     }
 
-    const { data, error } = await query.order("id").range(from, from + size - 1);
+    const { data, error } = await query.order(spec.orderBy ?? "id").range(from, from + size - 1);
     if (error) throw new Error(error.message);
 
     const batch: Record<string, unknown>[] = data ?? [];

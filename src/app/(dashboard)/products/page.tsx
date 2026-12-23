@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
-import { canAccess } from "@/lib/permissions";
+import { canAccess, canManageCatalogue } from "@/lib/permissions";
 import ExportButton from "./export-button";
 import ProductsTable from "./products-table";
 import AutoFilters from "@/components/auto-filters";
@@ -52,6 +52,9 @@ export default async function ProductsPage({
 
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
   const isAdmin = role === "owner" || role === "admin";
+  const canManage = canManageCatalogue(role);
+  // employees never receive the cost price, not even hidden in the page
+  const rows = canManage ? products ?? [] : (products ?? []).map((p) => ({ ...p, purchase_price: null, dealer_price: null }));
 
   function pageLink(p: number) {
     const sp = new URLSearchParams();
@@ -67,16 +70,20 @@ export default async function ProductsPage({
           <p className="text-muted-foreground text-xs">{count ?? 0} products</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <ExportButton products={products ?? []} />
-          <Link prefetch={false} href="/products/import" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">
-            Import CSV
-          </Link>
+          {canManage && <ExportButton products={rows} />}
+          {canManage && (
+            <Link prefetch={false} href="/products/import" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">
+              Import CSV
+            </Link>
+          )}
           <Link prefetch={false} href="/products/labels" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">
             Barcode labels
           </Link>
-          <Link prefetch={false} href="/products/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
-            + Add Product
-          </Link>
+          {(canManage || role === "staff") && (
+            <Link prefetch={false} href="/products/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
+              + Add Product
+            </Link>
+          )}
         </div>
       </div>
 
@@ -95,8 +102,9 @@ export default async function ProductsPage({
       />
 
       <ProductsTable
-        products={products ?? []}
+        products={rows}
         isAdmin={isAdmin}
+        canManage={canManage}
         currentSort={sortColumn}
         currentDir={sortAscending ? "asc" : "desc"}
         organizationId={org.id}

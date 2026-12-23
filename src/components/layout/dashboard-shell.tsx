@@ -6,6 +6,7 @@ import Navbar from "./navbar";
 import AskCycleFlowWidget from "@/components/ask-cycleflow-widget";
 import FeedbackWidget from "@/components/feedback-widget";
 import OfflineBanner from "@/components/offline-banner";
+import AutoBackupDownload from "@/components/auto-backup-download";
 import { canAccess } from "@/lib/permissions";
 
 interface OrgOption {
@@ -52,6 +53,7 @@ export default function DashboardShell({
         {/* it answers with sales totals and top customers, so only people who can see the dashboard get it */}
         {canAccess(role, "Dashboard") && <AskCycleFlowWidget organizationId={orgId} />}
         <FeedbackWidget organizationId={orgId} />
+        {(role === "owner" || role === "admin") && <AutoBackupDownload orgId={orgId} orgName={orgName} />}
       </div>
     </div>
   );

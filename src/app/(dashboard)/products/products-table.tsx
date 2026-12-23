@@ -11,7 +11,7 @@ interface Product {
   name: string;
   sku: string;
   category: string;
-  purchase_price: number;
+  purchase_price: number | null;
   selling_price: number;
   stock: number;
   min_stock: number;
@@ -28,19 +28,21 @@ const ALL_COLUMNS = [
 export default function ProductsTable({
   products,
   isAdmin,
+  canManage,
   currentSort,
   currentDir,
   organizationId,
 }: {
   products: Product[];
   isAdmin: boolean;
+  canManage: boolean;
   currentSort: string;
   currentDir: string;
   organizationId: string;
 }) {
   const supabase = createClient();
   const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>(
-    Object.fromEntries(ALL_COLUMNS.map((c) => [c.key, true]))
+    Object.fromEntries(ALL_COLUMNS.map((c) => [c.key, c.key !== "purchase_price" || canManage]))
   );
   const [showColumnMenu, setShowColumnMenu] = useState(false);
   const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
@@ -114,7 +116,7 @@ export default function ProductsTable({
           <>
             <div className="fixed inset-0 z-10" onClick={() => setShowColumnMenu(false)} />
             <div className="absolute right-3 top-9 bg-popover border border-border rounded-xl shadow-lg p-3 z-20 w-48">
-              {ALL_COLUMNS.map((col) => (
+              {ALL_COLUMNS.filter((c) => c.key !== "purchase_price" || canManage).map((col) => (
                 <label key={col.key} className="flex items-center gap-2 text-sm py-1 text-foreground">
                   <input
                     type="checkbox"
@@ -165,7 +167,9 @@ export default function ProductsTable({
                 {visibleColumns.purchase_price && <td className="p-4 whitespace-nowrap text-foreground">₹{p.purchase_price}</td>}
                 {visibleColumns.selling_price && (
                   <td className="p-4 whitespace-nowrap">
-                    {editingPriceId === p.id ? (
+                    {!canManage ? (
+                      <span className="px-1 text-foreground">₹{p.selling_price}</span>
+                    ) : editingPriceId === p.id ? (
                       <input
                         autoFocus
                         type="number"
@@ -197,6 +201,7 @@ export default function ProductsTable({
                     productId={p.id}
                     productName={p.name}
                     canDelete={isAdmin}
+                    canEdit={canManage}
                     organizationId={organizationId}
                     onStockAdded={(newStock) => handleStockAdded(p.id, newStock)}
                   />
@@ -225,6 +230,7 @@ export default function ProductsTable({
                 productId={p.id}
                 productName={p.name}
                 canDelete={isAdmin}
+                    canEdit={canManage}
                 organizationId={organizationId}
                 onStockAdded={(newStock) => handleStockAdded(p.id, newStock)}
               />

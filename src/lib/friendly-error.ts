@@ -22,6 +22,15 @@ export function getFriendlyErrorMessage(error: any): string {
   if (message.includes("invalid_discount")) {
     return "The discount can't be negative or more than the bill amount.";
   }
+  if (message.includes("advance_already_cut")) {
+    return "This advance was already cut from a salary. Cancel that salary first.";
+  }
+  if (message.includes("bank_ticked")) {
+    return "This payment is ticked in Bank Reconciliation. Untick it there first.";
+  }
+  if (message.includes("reason_needed")) {
+    return "Write a short reason.";
+  }
   if (message.includes("invalid_amount")) {
     return "Enter a valid amount.";
   }

@@ -3,6 +3,7 @@ import { getCurrentOrg } from "@/lib/get-current-org";
 import { formatFileSize } from "@/lib/backup-format";
 import DownloadBackupButton from "./download-backup-button";
 import AutoBackupToggle from "./auto-backup-toggle";
+import ThisComputerToggle from "./this-computer-toggle";
 
 function formatWhen(value: string | null) {
   if (!value) return null;
@@ -118,6 +119,21 @@ export default async function BackupPage() {
             ))}
           </div>
         )}
+      </div>
+
+      <div className="bg-card border border-border rounded-lg p-5 space-y-2">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="font-semibold text-sm text-foreground">Save each backup to this computer</h2>
+            <p className="text-muted-foreground text-xs mt-0.5">
+              When CycleFlow is opened on this computer, last night&apos;s backup is saved to the Downloads folder by itself. No button to press.
+            </p>
+          </div>
+          <ThisComputerToggle orgId={org.id} latest={backups[0] ? { id: backups[0].id, file_name: backups[0].file_name } : null} />
+        </div>
+        <p className="text-[11px] text-muted-foreground">
+          This is only for this browser on this computer. If the browser asks to allow downloads from CycleFlow, press Allow. The file has your customers and salaries in it, so don&apos;t turn this on for a shared computer.
+        </p>
       </div>
 
       <div className="bg-card border border-border rounded-lg p-4 text-xs text-muted-foreground space-y-1">

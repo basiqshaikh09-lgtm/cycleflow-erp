@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getCurrentOrg } from "@/lib/get-current-org";
+import { canManageCatalogue } from "@/lib/permissions";
 import EditProductForm from "./edit-product-form";
 
 const DEFAULT_CATEGORIES = ["cycle", "accessory", "spare_part", "service_item"];
@@ -10,7 +11,10 @@ export default async function EditProductPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { supabase, org } = await getCurrentOrg();
+  const { supabase, org, role } = await getCurrentOrg();
+  if (!canManageCatalogue(role)) {
+    return <div className="bg-card border border-border rounded-lg p-6"><p className="text-muted-foreground text-xs">Only owners, admins and managers can change products.</p></div>;
+  }
 
   const { data: product } = await supabase
     .from("products")

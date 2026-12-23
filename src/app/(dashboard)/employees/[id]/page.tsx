@@ -6,6 +6,7 @@ import { todayIST } from "@/lib/dates";
 import { formatMoney, roundMoney } from "@/lib/money";
 import PaySettingsForm from "./pay-settings-form";
 import PaymentForm from "./payment-form";
+import CancelPaymentButton from "./cancel-payment-button";
 
 const STATUS_STYLE: Record<string, string> = {
   present: "bg-green-600 text-white",
@@ -35,6 +36,7 @@ export default async function EmployeeDetailPage({
     return <div className="bg-card border border-border rounded-lg p-6"><p className="text-muted-foreground text-xs">You don't have access to Employees.</p></div>;
   }
 
+  const canCancel = role === "owner" || role === "admin";
   const today = todayIST();
   const sp = await searchParams;
   const thisMonth = today.slice(0, 7);
@@ -50,8 +52,8 @@ export default async function EmployeeDetailPage({
   const [{ data: pay }, { data: attendance }, { data: payments }, { data: openAdvances }] = await Promise.all([
     supabase.from("employee_pay").select("pay_type, pay_rate").eq("employee_id", id).maybeSingle(),
     supabase.from("employee_attendance").select("day, status").eq("employee_id", id).gte("day", monthStart).lte("day", monthEnd),
-    supabase.from("employee_payments").select("id, kind, amount, pay_date, for_month, payment_method, note, cut_by").eq("employee_id", id).order("pay_date", { ascending: false }).order("created_at", { ascending: false }).limit(60),
-    supabase.from("employee_payments").select("amount, pay_date").eq("employee_id", id).eq("kind", "advance").is("cut_by", null),
+    supabase.from("employee_payments").select("id, kind, amount, pay_date, for_month, payment_method, note, cut_by, cancelled_at, cancel_reason").eq("employee_id", id).order("pay_date", { ascending: false }).order("created_at", { ascending: false }).limit(60),
+    supabase.from("employee_payments").select("amount, pay_date").eq("employee_id", id).eq("kind", "advance").is("cut_by", null).is("cancelled_at", null),
   ]);
 
   const byDay = new Map<string, string>();
@@ -65,7 +67,7 @@ export default async function EmployeeDetailPage({
   const reference = payType === "daily" ? roundMoney(daysWorked * payRate) : payRate;
   const advancesToCut = roundMoney((openAdvances ?? []).reduce((s, a) => s + Number(a.amount), 0));
 
-  const monthPayments = (payments ?? []).filter((p) => p.pay_date >= monthStart && p.pay_date <= monthEnd);
+  const monthPayments = (payments ?? []).filter((p) => !p.cancelled_at && p.pay_date >= monthStart && p.pay_date <= monthEnd);
   const paidThisMonth = roundMoney(monthPayments.reduce((s, p) => s + Number(p.amount), 0));
   const monthLabel = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
   const firstWeekday = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(); // 0 = Sunday
@@ -153,19 +155,23 @@ export default async function EmployeeDetailPage({
                   <p className="font-medium text-foreground">
                     {KIND_LABEL[p.kind] ?? p.kind}
                     {p.kind === "salary" && p.for_month ? ` for ${new Date(`${p.for_month}T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" })}` : ""}
-                    {p.kind === "advance" && <span className={`ml-1.5 text-[10px] rounded px-1.5 py-0.5 ${p.cut_by ? "bg-muted text-muted-foreground" : "bg-amber-100 text-amber-800"}`}>{p.cut_by ? "cut from salary" : "not yet cut"}</span>}
+                    {p.cancelled_at && <span className="ml-1.5 text-[10px] rounded px-1.5 py-0.5 bg-red-100 text-red-700">Cancelled</span>}
+                    {p.kind === "advance" && !p.cancelled_at && <span className={`ml-1.5 text-[10px] rounded px-1.5 py-0.5 ${p.cut_by ? "bg-muted text-muted-foreground" : "bg-amber-100 text-amber-800"}`}>{p.cut_by ? "cut from salary" : "not yet cut"}</span>}
                   </p>
                   <p className="text-[11px] text-muted-foreground">
-                    {new Date(`${p.pay_date}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })} · {METHOD_LABEL[p.payment_method] ?? p.payment_method}{p.note ? ` · ${p.note}` : ""}
+                    {new Date(`${p.pay_date}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })} · {METHOD_LABEL[p.payment_method] ?? p.payment_method}{p.note ? ` · ${p.note}` : ""}{p.cancelled_at ? ` · Reason: ${p.cancel_reason}` : ""}
                   </p>
                 </div>
-                <p className="font-semibold text-foreground whitespace-nowrap">{formatMoney(p.amount)}</p>
+                <div className="text-right whitespace-nowrap">
+                  <p className={p.cancelled_at ? "line-through text-muted-foreground" : "font-semibold text-foreground"}>{formatMoney(p.amount)}</p>
+                  {canCancel && !p.cancelled_at && <CancelPaymentButton paymentId={p.id} label={`${KIND_LABEL[p.kind] ?? p.kind} of ${formatMoney(p.amount)}`} />}
+                </div>
               </div>
             ))}
           </div>
         )}
       </div>
-      <p className="text-[11px] text-muted-foreground">Every payment is also saved in Expenses (Salary, Salary advance or Staff bonus), so it shows in Profit &amp; Loss, the Cash Book or Bank, and the Tally export. A payment can't be deleted here; if one is wrong, tell the accountant.</p>
+      <p className="text-[11px] text-muted-foreground">Every payment is also saved in Expenses (Salary, Salary advance or Staff bonus), so it shows in Profit &amp; Loss, the Cash Book or Bank, and the Tally export. If a payment is wrong, the owner or an admin can cancel it and then record the right one.</p>
     </div>
   );
 }

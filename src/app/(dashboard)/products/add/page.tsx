@@ -8,7 +8,7 @@ import { createProduct } from "@/services/product.service";
 import { getOrCreateDefaultWarehouse } from "@/services/warehouse.service";
 import { recordStockMovement } from "@/services/stock-ledger.service";
 import { getMyActiveOrgId } from "@/lib/get-active-org-client";
-import { canAccess } from "@/lib/permissions";
+import { canManageCatalogue } from "@/lib/permissions";
 
 const DEFAULT_CATEGORIES = ["cycle", "accessory", "spare_part", "service_item"];
 
@@ -32,7 +32,7 @@ export default function AddProductPage() {
         .eq("user_id", user.id)
         .eq("organization_id", orgId)
         .maybeSingle();
-      setAllowed(canAccess(membership?.role ?? null, "Products"));
+      setAllowed(canManageCatalogue(membership?.role ?? null) || membership?.role === "staff"); // same rule as the database
       setChecking(false);
 
       const { data: categoryRows } = await supabase.rpc("get_product_categories", { p_organization_id: orgId });

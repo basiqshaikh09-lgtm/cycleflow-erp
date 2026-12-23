@@ -21,6 +21,12 @@ export const NAV_ACCESS: Record<string, Role[]> = {
   Settings: ["owner", "admin"],
 };
 
+// Product prices and details, cost prices, coupons, CSV import, warehouse names.
+// The database enforces the same rule (2026-12-24-employee-limits.sql).
+export function canManageCatalogue(role: string | null): boolean {
+  return role === "owner" || role === "admin" || role === "manager";
+}
+
 // Where a person lands after login (or when they open a page that is not for them).
 export function homePath(role: string | null): string {
   if (canAccess(role, "Dashboard")) return "/dashboard";

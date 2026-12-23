@@ -13,12 +13,14 @@ export default function ProductRowActions({
   productId,
   productName,
   canDelete,
+  canEdit,
   organizationId,
   onStockAdded,
 }: {
   productId: string;
   productName: string;
   canDelete: boolean;
+  canEdit: boolean;
   organizationId: string;
   onStockAdded?: (newStock: number) => void;
 }) {
@@ -34,9 +36,11 @@ export default function ProductRowActions({
   return (
     <div className="flex items-center gap-2.5">
       <QuickAddStock organizationId={organizationId} productId={productId} productName={productName} onAdded={onStockAdded} />
-      <Link prefetch={false} href={`/products/${productId}/edit`} className="text-muted-foreground hover:text-foreground" title="Edit">
-        <Pencil size={14} />
-      </Link>
+      {canEdit && (
+        <Link prefetch={false} href={`/products/${productId}/edit`} className="text-muted-foreground hover:text-foreground" title="Edit">
+          <Pencil size={14} />
+        </Link>
+      )}
       <Link prefetch={false} href={`/products/${productId}/label`} className="text-muted-foreground hover:text-foreground" title="Print label">
         <Tag size={14} />
       </Link>
