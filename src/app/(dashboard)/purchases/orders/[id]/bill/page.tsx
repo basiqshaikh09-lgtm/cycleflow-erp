@@ -29,7 +29,7 @@ export default async function AddPurchaseBillPage({
   if (po.status !== "sent" && po.status !== "partially_received") {
     return (
       <div className="max-w-xl space-y-2">
-        <Link href={`/purchases/orders/${id}`} className="text-xs text-brand">← Back to order</Link>
+        <Link prefetch={false} href={`/purchases/orders/${id}`} className="text-xs text-brand">← Back to order</Link>
         <div className="bg-card border border-border rounded-lg p-6">
           <p className="text-muted-foreground text-xs">
             A bill can only be added to an order that is marked Ordered or Partially received.

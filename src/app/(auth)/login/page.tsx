@@ -116,7 +116,7 @@ export default function AuthPage() {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-sm font-medium text-slate-700">Password</label>
-                <Link href="/forgot-password" className="text-xs text-slate-500 hover:text-slate-900">
+                <Link prefetch={false} href="/forgot-password" className="text-xs text-slate-500 hover:text-slate-900">
                   Forgot password?
                 </Link>
               </div>
@@ -151,7 +151,7 @@ export default function AuthPage() {
 
           <p className="text-center text-sm text-slate-500">
             Don&apos;t have an account?{" "}
-            <Link href="/signup" className="font-medium text-slate-900 hover:underline">
+            <Link prefetch={false} href="/signup" className="font-medium text-slate-900 hover:underline">
               Create one
             </Link>
           </p>

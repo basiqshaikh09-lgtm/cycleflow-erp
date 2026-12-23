@@ -68,13 +68,13 @@ export default async function ProductsPage({
         </div>
         <div className="flex flex-wrap gap-2">
           <ExportButton products={products ?? []} />
-          <Link href="/products/import" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">
+          <Link prefetch={false} href="/products/import" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">
             Import CSV
           </Link>
-          <Link href="/products/labels" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">
+          <Link prefetch={false} href="/products/labels" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">
             Barcode labels
           </Link>
-          <Link href="/products/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
+          <Link prefetch={false} href="/products/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
             + Add Product
           </Link>
         </div>
@@ -104,9 +104,9 @@ export default async function ProductsPage({
 
       {totalPages > 1 && (
         <div className="flex justify-center gap-2">
-          {page > 1 && <Link href={pageLink(page - 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
+          {page > 1 && <Link prefetch={false} href={pageLink(page - 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
           <span className="px-3 py-1.5 text-xs text-muted-foreground">Page {page} of {totalPages}</span>
-          {page < totalPages && <Link href={pageLink(page + 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
+          {page < totalPages && <Link prefetch={false} href={pageLink(page + 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
         </div>
       )}
     </div>

@@ -85,7 +85,7 @@ export default function ForgotPasswordPage() {
             </form>
           )}
 
-          <Link href="/login" className="block text-center text-sm text-slate-500 hover:text-slate-900 mt-4">
+          <Link prefetch={false} href="/login" className="block text-center text-sm text-slate-500 hover:text-slate-900 mt-4">
             Back to login
           </Link>
         </div>

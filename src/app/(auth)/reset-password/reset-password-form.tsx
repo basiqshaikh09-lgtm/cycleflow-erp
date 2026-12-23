@@ -104,7 +104,7 @@ export default function ResetPasswordForm() {
       <Shell>
         <div className="text-center space-y-3">
           <p className="text-slate-600 text-sm">This reset link is invalid or has expired.</p>
-          <Link href="/forgot-password" className="text-slate-900 font-medium text-sm hover:underline">
+          <Link prefetch={false} href="/forgot-password" className="text-slate-900 font-medium text-sm hover:underline">
             Request a new link
           </Link>
         </div>

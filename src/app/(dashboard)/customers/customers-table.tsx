@@ -109,18 +109,18 @@ export default function CustomersTable({
           <thead className="bg-muted text-left">
             <tr>
               <th className="px-3 py-2 text-foreground font-medium">
-                <Link href={sortLink("name")}>Name{sortIndicator("name")}</Link>
+                <Link prefetch={false} href={sortLink("name")}>Name{sortIndicator("name")}</Link>
               </th>
               {visibleColumns.phone && <th className="px-3 py-2 text-foreground font-medium">Phone</th>}
               {visibleColumns.tier && <th className="px-3 py-2 text-foreground font-medium">Tier</th>}
               {visibleColumns.points && (
                 <th className="px-3 py-2 text-foreground font-medium">
-                  <Link href={sortLink("loyalty_points")}>Points{sortIndicator("loyalty_points")}</Link>
+                  <Link prefetch={false} href={sortLink("loyalty_points")}>Points{sortIndicator("loyalty_points")}</Link>
                 </th>
               )}
               {visibleColumns.pending && (
                 <th className="px-3 py-2 text-foreground font-medium">
-                  <Link href={sortLink("pending_amount")}>Pending{sortIndicator("pending_amount")}</Link>
+                  <Link prefetch={false} href={sortLink("pending_amount")}>Pending{sortIndicator("pending_amount")}</Link>
                 </th>
               )}
               <th className="px-3 py-2"></th>

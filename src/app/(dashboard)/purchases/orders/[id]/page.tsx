@@ -44,7 +44,7 @@ export default async function PurchaseOrderDetailPage({
   return (
     <div className="max-w-2xl space-y-3">
       <div>
-        <Link href="/purchases/orders" className="text-xs text-brand">← Back to Orders</Link>
+        <Link prefetch={false} href="/purchases/orders" className="text-xs text-brand">← Back to Orders</Link>
         <div className="flex items-center justify-between gap-2 mt-1">
           <h1 className="text-xl font-bold text-foreground">{po.po_number}</h1>
           <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${PO_STATUS_STYLES[po.status] ?? ""}`}>
@@ -99,7 +99,7 @@ export default async function PurchaseOrderDetailPage({
         ) : (
           <div className="divide-y divide-border">
             {bills.map((b: any) => (
-              <Link key={b.id} href={`/purchases/${b.id}`} className="flex items-center justify-between gap-2 p-3 text-xs hover:bg-muted/50">
+              <Link prefetch={false} key={b.id} href={`/purchases/${b.id}`} className="flex items-center justify-between gap-2 p-3 text-xs hover:bg-muted/50">
                 <span className="text-foreground">
                   {b.supplier_invoice_number ? `Bill ${b.supplier_invoice_number}` : b.invoice_number}
                   <span className="text-muted-foreground"> • {new Date(b.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</span>

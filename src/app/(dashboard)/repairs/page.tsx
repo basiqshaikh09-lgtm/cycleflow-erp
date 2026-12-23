@@ -37,7 +37,7 @@ export default async function RepairsPage({
           <h1 className="text-xl font-bold text-foreground">Repairs</h1>
           <p className="text-muted-foreground text-xs">{count ?? 0} total repair tickets</p>
         </div>
-        <Link href="/repairs/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
+        <Link prefetch={false} href="/repairs/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
           + New Repair Ticket
         </Link>
       </div>
@@ -46,9 +46,9 @@ export default async function RepairsPage({
 
       {totalPages > 1 && (
         <div className="flex justify-center gap-2">
-          {page > 1 && <Link href={`/repairs?page=${page - 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
+          {page > 1 && <Link prefetch={false} href={`/repairs?page=${page - 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
           <span className="px-3 py-1.5 text-xs text-muted-foreground">Page {page} of {totalPages}</span>
-          {page < totalPages && <Link href={`/repairs?page=${page + 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
+          {page < totalPages && <Link prefetch={false} href={`/repairs?page=${page + 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
         </div>
       )}
     </div>

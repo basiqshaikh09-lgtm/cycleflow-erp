@@ -20,7 +20,7 @@ function Section({ title, hits }: { title: string; hits: Hit[] }) {
               {h.title} {h.sub && <span className="text-muted-foreground">{h.sub}</span>}
             </a>
           ) : (
-            <Link key={h.key} href={h.href} className="block px-3 py-2 hover:bg-muted text-xs text-foreground">
+            <Link prefetch={false} key={h.key} href={h.href} className="block px-3 py-2 hover:bg-muted text-xs text-foreground">
               {h.title} {h.sub && <span className="text-muted-foreground">{h.sub}</span>}
             </Link>
           )

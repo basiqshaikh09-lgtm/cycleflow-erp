@@ -28,7 +28,7 @@ export default function CustomerRowActions({
 
   return (
     <div className="flex items-center gap-2.5">
-      <Link href={`/customers/${customerId}/edit`} className="text-muted-foreground hover:text-foreground" title="Edit">
+      <Link prefetch={false} href={`/customers/${customerId}/edit`} className="text-muted-foreground hover:text-foreground" title="Edit">
         <Pencil size={14} />
       </Link>
       {canDelete && (

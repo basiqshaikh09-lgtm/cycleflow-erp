@@ -93,7 +93,7 @@ export default function AddExpensePage() {
   return (
     <div className="max-w-xl space-y-4">
       <div>
-        <Link href="/expenses" className="text-xs text-brand">← Back to Expenses</Link>
+        <Link prefetch={false} href="/expenses" className="text-xs text-brand">← Back to Expenses</Link>
         <h1 className="text-xl font-bold text-foreground mt-1">Add Expense</h1>
         <p className="text-muted-foreground text-xs">Saved together with its accounting entry (Expenses / Cash), dated on the expense date.</p>
       </div>

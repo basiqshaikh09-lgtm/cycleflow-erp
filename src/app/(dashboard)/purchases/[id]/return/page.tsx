@@ -53,7 +53,7 @@ export default async function PurchaseReturnPage({
   return (
     <div className="max-w-2xl space-y-3">
       <div>
-        <Link href={`/purchases/${bill.id}`} className="text-xs text-brand">← Back to the bill</Link>
+        <Link prefetch={false} href={`/purchases/${bill.id}`} className="text-xs text-brand">← Back to the bill</Link>
         <h1 className="text-xl font-bold text-foreground mt-1">Return Goods to Supplier</h1>
         <p className="text-muted-foreground text-xs">
           {bill.invoice_number}

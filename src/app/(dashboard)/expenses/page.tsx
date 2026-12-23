@@ -43,7 +43,7 @@ export default async function ExpensesPage({
           <h1 className="text-xl font-bold text-foreground">Expenses</h1>
           <p className="text-muted-foreground text-xs">Total recorded: ₹{total.toFixed(0)}</p>
         </div>
-        <Link href="/expenses/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
+        <Link prefetch={false} href="/expenses/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
           + Add Expense
         </Link>
       </div>
@@ -81,9 +81,9 @@ export default async function ExpensesPage({
 
       {totalPages > 1 && (
         <div className="flex justify-center gap-2">
-          {page > 1 && <Link href={`/expenses?page=${page - 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
+          {page > 1 && <Link prefetch={false} href={`/expenses?page=${page - 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
           <span className="px-3 py-1.5 text-xs text-muted-foreground">Page {page} of {totalPages}</span>
-          {page < totalPages && <Link href={`/expenses?page=${page + 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
+          {page < totalPages && <Link prefetch={false} href={`/expenses?page=${page + 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
         </div>
       )}
     </div>

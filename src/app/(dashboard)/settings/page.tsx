@@ -124,14 +124,14 @@ export default function SettingsPage() {
         ) : (
           <p className="text-xs text-amber-600">You've never downloaded a backup.</p>
         )}
-        <Link href="/settings/backup" className="inline-block bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium mt-1">
+        <Link prefetch={false} href="/settings/backup" className="inline-block bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium mt-1">
           Go to Backup Page
         </Link>
       </div>
 
       <div className="bg-card border border-border rounded-lg p-5 space-y-2">
         <h2 className="font-semibold text-sm text-foreground">Coupon Codes</h2>
-        <Link href="/settings/coupons" className="inline-block bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium mt-1">
+        <Link prefetch={false} href="/settings/coupons" className="inline-block bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium mt-1">
           Manage Coupons
         </Link>
       </div>

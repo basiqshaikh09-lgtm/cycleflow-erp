@@ -66,10 +66,10 @@ export default async function SalesPage({
               Export Excel
             </a>
           )}
-          <Link href="/sales/dues" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">Dues</Link>
-          <Link href="/sales/quotations" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">Quotations</Link>
-          <Link href="/sales/returns" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">Returns</Link>
-          <Link href="/sales/pos" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">+ New Sale</Link>
+          <Link prefetch={false} href="/sales/dues" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">Dues</Link>
+          <Link prefetch={false} href="/sales/quotations" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">Quotations</Link>
+          <Link prefetch={false} href="/sales/returns" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">Returns</Link>
+          <Link prefetch={false} href="/sales/pos" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">+ New Sale</Link>
         </div>
       </div>
 
@@ -89,9 +89,9 @@ export default async function SalesPage({
 
       {totalPages > 1 && (
         <div className="flex justify-center gap-2">
-          {page > 1 && <Link href={pageLink(page - 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
+          {page > 1 && <Link prefetch={false} href={pageLink(page - 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
           <span className="px-3 py-1.5 text-xs text-muted-foreground">Page {page} of {totalPages}</span>
-          {page < totalPages && <Link href={pageLink(page + 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
+          {page < totalPages && <Link prefetch={false} href={pageLink(page + 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
         </div>
       )}
     </div>

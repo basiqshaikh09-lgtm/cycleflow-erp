@@ -51,7 +51,7 @@ export default async function QuotationDetailPage({
     <div className="max-w-2xl space-y-3 print:max-w-none">
       <div className="flex items-start justify-between gap-2 print:hidden">
         <div>
-          <Link href="/sales/quotations" className="text-xs text-brand">← Back to Quotations</Link>
+          <Link prefetch={false} href="/sales/quotations" className="text-xs text-brand">← Back to Quotations</Link>
           <h1 className="text-xl font-bold text-foreground mt-1">{quote.invoice_number}</h1>
           <p className="text-muted-foreground text-xs">
             {quote.customers?.name ?? "No customer"} • {showDate(quote.created_at)}

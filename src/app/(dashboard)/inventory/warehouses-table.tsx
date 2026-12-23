@@ -41,7 +41,7 @@ export default function WarehousesTable({
             {warehouses.map((w) => (
               <tr key={w.id} className="border-t border-border hover:bg-muted/50">
                 <td className="px-3 py-1.5 font-medium whitespace-nowrap">
-                  <Link href={`/inventory/warehouses/${w.id}`} className="text-brand">{w.name}</Link>
+                  <Link prefetch={false} href={`/inventory/warehouses/${w.id}`} className="text-brand">{w.name}</Link>
                 </td>
                 <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{w.address ?? "—"}</td>
                 <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{w.is_default ? "Yes" : "No"}</td>
@@ -58,7 +58,7 @@ export default function WarehousesTable({
         {warehouses.map((w) => (
           <div key={w.id} className="p-3 space-y-1.5">
             <div className="flex items-center justify-between">
-              <Link href={`/inventory/warehouses/${w.id}`} className="font-medium text-sm text-brand">{w.name}</Link>
+              <Link prefetch={false} href={`/inventory/warehouses/${w.id}`} className="font-medium text-sm text-brand">{w.name}</Link>
               {w.is_default && <span className="text-[10px] text-muted-foreground">Default</span>}
             </div>
             <p className="text-xs text-muted-foreground">{w.address ?? "No address set"}</p>

@@ -54,7 +54,7 @@ export default async function ReturnPage({
   return (
     <div className="max-w-2xl space-y-3">
       <div>
-        <Link href="/sales" className="text-xs text-brand">← Back to Sales</Link>
+        <Link prefetch={false} href="/sales" className="text-xs text-brand">← Back to Sales</Link>
         <h1 className="text-xl font-bold text-foreground mt-1">Return Items</h1>
         <p className="text-muted-foreground text-xs">
           {invoice.invoice_number} • {invoice.customers?.name ?? "Walk-in"}

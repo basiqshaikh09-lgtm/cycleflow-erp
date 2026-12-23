@@ -201,11 +201,27 @@ export default function POSPage() {
     invalidatePOSCache();
   }
 
-  const filteredProducts = searchTerm.trim() === "" ? [] : products.filter((p) =>
-    p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    p.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (p.barcode && p.barcode.toLowerCase() === searchTerm.toLowerCase())
-  );
+  // Search the catalogue already in the browser (instant for scanning, no server work).
+  // Only the best 50 are drawn, so a one-letter search can't freeze the screen on a big catalogue.
+  const SEARCH_LIMIT = 50;
+  const term = searchTerm.trim().toLowerCase();
+  let matchCount = 0;
+  const filteredProducts: Product[] = [];
+  if (term) {
+    const exact: Product[] = [];
+    const starts: Product[] = [];
+    const contains: Product[] = [];
+    for (const p of products) {
+      const name = p.name.toLowerCase();
+      const sku = (p.sku ?? "").toLowerCase();
+      const code = (p.barcode ?? "").toLowerCase();
+      if (code === term || sku === term) exact.push(p);
+      else if (name.startsWith(term) || sku.startsWith(term)) starts.push(p);
+      else if (name.includes(term) || sku.includes(term)) contains.push(p);
+    }
+    matchCount = exact.length + starts.length + contains.length;
+    filteredProducts.push(...[...exact, ...starts, ...contains].slice(0, SEARCH_LIMIT));
+  }
 
   function handleSearchKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key !== "Enter") return;
@@ -363,6 +379,9 @@ export default function POSPage() {
             />
             {filteredProducts.length > 0 && (
               <div className="mt-2 border border-border rounded-md divide-y divide-border max-h-56 overflow-y-auto">
+                {matchCount > filteredProducts.length && (
+                  <p className="p-2 text-[11px] text-muted-foreground">Showing {filteredProducts.length} of {matchCount} matches. Type more letters, or scan the barcode.</p>
+                )}
                 {filteredProducts.map((p) => (
                   <button key={p.id} onClick={() => addProductToCart(p)} className="w-full text-left p-2 hover:bg-muted flex flex-col sm:flex-row sm:justify-between gap-0.5 text-xs">
                     <span className="text-foreground">{p.name} <span className="text-muted-foreground">({p.sku})</span></span>

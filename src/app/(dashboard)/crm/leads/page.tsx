@@ -14,7 +14,7 @@ export default async function LeadsPage() {
           <h1 className="text-xl font-bold text-foreground">Leads</h1>
           <p className="text-muted-foreground text-xs">Track potential customers through your sales pipeline</p>
         </div>
-        <Link href="/crm/leads/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
+        <Link prefetch={false} href="/crm/leads/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
           + Add Lead
         </Link>
       </div>

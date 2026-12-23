@@ -34,10 +34,10 @@ export default function ProductRowActions({
   return (
     <div className="flex items-center gap-2.5">
       <QuickAddStock organizationId={organizationId} productId={productId} productName={productName} onAdded={onStockAdded} />
-      <Link href={`/products/${productId}/edit`} className="text-muted-foreground hover:text-foreground" title="Edit">
+      <Link prefetch={false} href={`/products/${productId}/edit`} className="text-muted-foreground hover:text-foreground" title="Edit">
         <Pencil size={14} />
       </Link>
-      <Link href={`/products/${productId}/label`} className="text-muted-foreground hover:text-foreground" title="Print label">
+      <Link prefetch={false} href={`/products/${productId}/label`} className="text-muted-foreground hover:text-foreground" title="Print label">
         <Tag size={14} />
       </Link>
       {canDelete && (

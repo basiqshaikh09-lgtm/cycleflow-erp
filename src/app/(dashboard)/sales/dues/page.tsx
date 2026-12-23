@@ -17,7 +17,7 @@ export default async function SalesDuesPage() {
   return (
     <div className="space-y-3">
       <div>
-        <Link href="/sales" className="text-xs text-brand">← Back to Sales</Link>
+        <Link prefetch={false} href="/sales" className="text-xs text-brand">← Back to Sales</Link>
         <h1 className="text-xl font-bold text-foreground mt-1">Outstanding Dues</h1>
         <p className="text-muted-foreground text-xs">{invoices?.length ?? 0} invoice(s) with a balance — ₹{totalDue.toFixed(0)} total</p>
       </div>
@@ -35,7 +35,7 @@ export default async function SalesDuesPage() {
                 </div>
                 <div className="text-right flex items-center gap-3">
                   <span className="text-red-600 font-medium text-sm">₹{inv.amount_due}</span>
-                  <Link href={`/sales/${inv.id}/payment`} className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium">
+                  <Link prefetch={false} href={`/sales/${inv.id}/payment`} className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium">
                     Record Payment
                   </Link>
                 </div>

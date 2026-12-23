@@ -175,7 +175,7 @@ export default function SignupPage() {
 
           <p className="text-center text-sm text-slate-500">
             Already have an account?{" "}
-            <Link href="/login" className="font-medium text-slate-900 hover:underline">
+            <Link prefetch={false} href="/login" className="font-medium text-slate-900 hover:underline">
               Sign in
             </Link>
           </p>

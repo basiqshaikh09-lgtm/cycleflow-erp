@@ -61,7 +61,7 @@ export default async function PurchaseDetailPage({
     <div className="max-w-2xl space-y-3">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <Link href="/purchases" className="text-xs text-brand">← Back to Purchases</Link>
+          <Link prefetch={false} href="/purchases" className="text-xs text-brand">← Back to Purchases</Link>
           <h1 className="text-xl font-bold text-foreground mt-1">{invoice.invoice_number}</h1>
           <p className="text-muted-foreground text-xs">
             {invoice.suppliers?.name ?? "No supplier"}
@@ -73,7 +73,7 @@ export default async function PurchaseDetailPage({
             View / Print Bill
           </a>
           {canReturn && (
-            <Link href={`/purchases/${invoice.id}/return`} className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-foreground">
+            <Link prefetch={false} href={`/purchases/${invoice.id}/return`} className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-foreground">
               Return goods
             </Link>
           )}

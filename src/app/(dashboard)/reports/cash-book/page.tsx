@@ -51,7 +51,7 @@ export default async function CashBookPage({
   return (
     <div className="max-w-2xl space-y-3">
       <div>
-        <Link href="/reports" className="text-xs text-brand">← Back to Reports</Link>
+        <Link prefetch={false} href="/reports" className="text-xs text-brand">← Back to Reports</Link>
         <h1 className="text-xl font-bold text-foreground mt-1">Cash Book</h1>
         <p className="text-muted-foreground text-xs">Every cash transaction in the period, with the running balance</p>
       </div>

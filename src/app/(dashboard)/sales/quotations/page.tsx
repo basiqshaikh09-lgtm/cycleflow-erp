@@ -35,11 +35,11 @@ export default async function QuotationsPage() {
     <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <Link href="/sales" className="text-xs text-brand">← Back to Sales</Link>
+          <Link prefetch={false} href="/sales" className="text-xs text-brand">← Back to Sales</Link>
           <h1 className="text-xl font-bold text-foreground mt-1">Quotations</h1>
           <p className="text-muted-foreground text-xs">Estimates for customers. Open one to convert it into a bill.</p>
         </div>
-        <Link href="/sales/quotations/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
+        <Link prefetch={false} href="/sales/quotations/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
           + New Quotation
         </Link>
       </div>
@@ -72,7 +72,7 @@ export default async function QuotationsPage() {
                       <td className="px-3 py-1.5 whitespace-nowrap text-right text-foreground">{formatMoney(q.total)}</td>
                       <td className="px-3 py-1.5 whitespace-nowrap">{status(q)}</td>
                       <td className="px-3 py-1.5 whitespace-nowrap">
-                        <Link href={`/sales/quotations/${q.id}`} className="text-brand text-xs font-medium">View</Link>
+                        <Link prefetch={false} href={`/sales/quotations/${q.id}`} className="text-brand text-xs font-medium">View</Link>
                       </td>
                     </tr>
                   ))}
@@ -82,7 +82,7 @@ export default async function QuotationsPage() {
 
             <div className="sm:hidden divide-y divide-border">
               {quotations.map((q: any) => (
-                <Link key={q.id} href={`/sales/quotations/${q.id}`} className="block p-3 space-y-1">
+                <Link prefetch={false} key={q.id} href={`/sales/quotations/${q.id}`} className="block p-3 space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-sm text-foreground">{q.invoice_number}</span>
                     <span className="text-xs text-muted-foreground">{showDate(q.created_at)}</span>

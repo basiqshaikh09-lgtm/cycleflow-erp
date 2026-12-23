@@ -63,7 +63,7 @@ export default async function BarcodeLabelsPage({
             <p className="text-muted-foreground text-xs">Permanent EAN-13 barcodes. They never expire. Print on sticker paper and stick on the item.</p>
           </div>
           <div className="flex gap-2">
-            <Link href="/products" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-foreground">Back to products</Link>
+            <Link prefetch={false} href="/products" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-foreground">Back to products</Link>
             {labels.length > 0 && <PrintButton />}
           </div>
         </div>

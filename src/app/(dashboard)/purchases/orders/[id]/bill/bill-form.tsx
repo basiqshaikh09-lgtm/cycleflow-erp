@@ -244,7 +244,7 @@ export default function BillForm({
   return (
     <div className="max-w-2xl space-y-3">
       <div>
-        <Link href={`/purchases/orders/${purchaseOrderId}`} className="text-xs text-brand">← Back to order</Link>
+        <Link prefetch={false} href={`/purchases/orders/${purchaseOrderId}`} className="text-xs text-brand">← Back to order</Link>
         <h1 className="text-xl font-bold text-foreground mt-1">Add Purchase Bill</h1>
         <p className="text-muted-foreground text-xs">{poNumber} • {supplierName}. Enter what the supplier's bill shows. Nothing is saved until you confirm.</p>
       </div>

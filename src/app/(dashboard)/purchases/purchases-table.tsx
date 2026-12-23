@@ -40,7 +40,7 @@ export default function PurchasesTable({ invoices }: { invoices: Invoice[] }) {
             {invoices.map((inv) => (
               <tr key={inv.id} className="border-t border-border hover:bg-muted/50">
                 <td className="px-3 py-1.5 font-medium whitespace-nowrap">
-                  <Link href={`/purchases/${inv.id}`} className="text-brand">{inv.invoice_number}</Link>
+                  <Link prefetch={false} href={`/purchases/${inv.id}`} className="text-brand">{inv.invoice_number}</Link>
                 </td>
                 <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{inv.suppliers?.name ?? "—"}</td>
                 <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{new Date(inv.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</td>
@@ -51,7 +51,7 @@ export default function PurchasesTable({ invoices }: { invoices: Invoice[] }) {
                 </td>
                 <td className="px-3 py-1.5">
                   {inv.amount_due > 0 && (
-                    <Link href={`/purchases/${inv.id}/payment`} className="text-brand text-xs font-medium">Pay</Link>
+                    <Link prefetch={false} href={`/purchases/${inv.id}/payment`} className="text-brand text-xs font-medium">Pay</Link>
                   )}
                 </td>
               </tr>
@@ -64,7 +64,7 @@ export default function PurchasesTable({ invoices }: { invoices: Invoice[] }) {
         {invoices.map((inv) => (
           <div key={inv.id} className="p-3 space-y-1.5">
             <div className="flex items-center justify-between">
-              <Link href={`/purchases/${inv.id}`} className="font-medium text-sm text-brand">{inv.invoice_number}</Link>
+              <Link prefetch={false} href={`/purchases/${inv.id}`} className="font-medium text-sm text-brand">{inv.invoice_number}</Link>
               <span className="text-xs text-muted-foreground">{new Date(inv.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
             </div>
             <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -78,7 +78,7 @@ export default function PurchasesTable({ invoices }: { invoices: Invoice[] }) {
                 <span className="text-xs text-muted-foreground">Fully paid</span>
               )}
               {inv.amount_due > 0 && (
-                <Link href={`/purchases/${inv.id}/payment`} className="text-brand text-xs font-medium">Pay</Link>
+                <Link prefetch={false} href={`/purchases/${inv.id}/payment`} className="text-brand text-xs font-medium">Pay</Link>
               )}
             </div>
           </div>

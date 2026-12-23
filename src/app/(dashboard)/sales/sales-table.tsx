@@ -50,9 +50,9 @@ export default function SalesTable({ invoices }: { invoices: Invoice[] }) {
                 <td className="px-3 py-1.5 flex gap-2 whitespace-nowrap">
                   <a href={`/receipt/${inv.id}`} className="text-brand text-xs font-medium">View</a>
                   {inv.amount_due > 0 && (
-                    <Link href={`/sales/${inv.id}/payment`} className="text-brand text-xs font-medium">Pay</Link>
+                    <Link prefetch={false} href={`/sales/${inv.id}/payment`} className="text-brand text-xs font-medium">Pay</Link>
                   )}
-                  <Link href={`/sales/${inv.id}/return`} className="text-brand text-xs font-medium">Return</Link>
+                  <Link prefetch={false} href={`/sales/${inv.id}/return`} className="text-brand text-xs font-medium">Return</Link>
                 </td>
               </tr>
             ))}
@@ -80,9 +80,9 @@ export default function SalesTable({ invoices }: { invoices: Invoice[] }) {
               <div className="flex gap-3">
                 <a href={`/receipt/${inv.id}`} className="text-brand text-xs font-medium">View</a>
                 {inv.amount_due > 0 && (
-                  <Link href={`/sales/${inv.id}/payment`} className="text-brand text-xs font-medium">Pay</Link>
+                  <Link prefetch={false} href={`/sales/${inv.id}/payment`} className="text-brand text-xs font-medium">Pay</Link>
                 )}
-                <Link href={`/sales/${inv.id}/return`} className="text-brand text-xs font-medium">Return</Link>
+                <Link prefetch={false} href={`/sales/${inv.id}/return`} className="text-brand text-xs font-medium">Return</Link>
               </div>
             </div>
           </div>

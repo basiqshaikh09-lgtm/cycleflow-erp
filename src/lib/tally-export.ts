@@ -117,7 +117,9 @@ export function tallyDate(isoDate: string): string | null {
 
 export function payLedger(method: string | null | undefined): string {
   const m = cleanText(method).toLowerCase();
-  return m === "" || m === "cash" ? LEDGER.cash : LEDGER.bank;
+  // same rule as the books (_money_account in the database): cash, or a "credit" bill's
+  // part-payment at the counter, is Cash; UPI, card, bank transfer and the rest are Bank
+  return m === "" || m === "cash" || m === "credit" ? LEDGER.cash : LEDGER.bank;
 }
 
 function rateLabel(rate: number): string {

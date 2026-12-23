@@ -58,6 +58,7 @@ describe("small helpers", () => {
   it("sends cash to Cash and everything else to the bank", () => {
     expect(payLedger("cash")).toBe("Cash");
     expect(payLedger(null)).toBe("Cash");
+    expect(payLedger("credit")).toBe("Cash");
     expect(payLedger("UPI")).toBe("Bank Account");
     expect(payLedger("card")).toBe("Bank Account");
   });

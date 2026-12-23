@@ -55,11 +55,11 @@ export default async function PurchaseOrdersPage({
     <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <Link href="/purchases" className="text-xs text-brand">← Back to Purchases</Link>
+          <Link prefetch={false} href="/purchases" className="text-xs text-brand">← Back to Purchases</Link>
           <h1 className="text-xl font-bold text-foreground mt-1">Purchase Orders</h1>
           <p className="text-muted-foreground text-xs">Orders placed with suppliers. Stock is added only when the supplier's bill is confirmed.</p>
         </div>
-        <Link href="/purchases/orders/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
+        <Link prefetch={false} href="/purchases/orders/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
           + New Order
         </Link>
       </div>
@@ -95,7 +95,7 @@ export default async function PurchaseOrdersPage({
               const received = items.reduce((s: number, i: any) => s + (i.received_quantity ?? 0), 0);
               const value = items.reduce((s: number, i: any) => s + i.quantity * Number(i.unit_cost), 0);
               return (
-                <Link key={o.id} href={`/purchases/orders/${o.id}`} className="block p-3 hover:bg-muted/50">
+                <Link prefetch={false} key={o.id} href={`/purchases/orders/${o.id}`} className="block p-3 hover:bg-muted/50">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium text-sm text-foreground">{o.po_number}</span>
                     <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium ${PO_STATUS_STYLES[o.status] ?? ""}`}>
@@ -115,9 +115,9 @@ export default async function PurchaseOrdersPage({
 
       {totalPages > 1 && (
         <div className="flex justify-center gap-2">
-          {page > 1 && <Link href={pageLink(page - 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
+          {page > 1 && <Link prefetch={false} href={pageLink(page - 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
           <span className="px-3 py-1.5 text-xs text-muted-foreground">Page {page} of {totalPages}</span>
-          {page < totalPages && <Link href={pageLink(page + 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
+          {page < totalPages && <Link prefetch={false} href={pageLink(page + 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
         </div>
       )}
     </div>

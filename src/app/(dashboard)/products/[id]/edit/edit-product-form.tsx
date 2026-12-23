@@ -57,7 +57,7 @@ export default function EditProductForm({ product, categories }: { product: any;
       <div>
         <h1 className="text-xl font-bold text-foreground">Edit Product</h1>
         <p className="text-muted-foreground text-xs">
-          The selling price is the final customer price, GST included. Stock is managed via <Link href="/inventory/adjust" className="text-brand underline">Adjust Stock</Link>, transfers, or the "+" quick-add button on the Products list.
+          The selling price is the final customer price, GST included. Stock is managed via <Link prefetch={false} href="/inventory/adjust" className="text-brand underline">Adjust Stock</Link>, transfers, or the "+" quick-add button on the Products list.
         </p>
       </div>
 

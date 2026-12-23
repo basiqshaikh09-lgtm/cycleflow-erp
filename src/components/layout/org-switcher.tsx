@@ -72,7 +72,7 @@ export default function OrgSwitcher({
               </button>
             ))}
             <div className="border-t border-border mt-1 pt-1">
-              <Link
+              <Link prefetch={false}
                 href="/onboarding?new=true"
                 className="w-full flex items-center gap-2 px-3 py-2 text-xs text-brand hover:bg-muted"
               >

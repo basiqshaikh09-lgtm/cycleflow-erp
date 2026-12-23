@@ -26,10 +26,10 @@ export default async function InventoryPage() {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Link href="/inventory/stock-ledger" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium">View Stock History</Link>
-        <Link href="/inventory/adjust" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-foreground">Adjust Stock</Link>
-        <Link href="/inventory/transfer" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-foreground">Transfer Stock</Link>
-        <Link href="/inventory/warehouses/add" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-foreground">+ Add Warehouse</Link>
+        <Link prefetch={false} href="/inventory/stock-ledger" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium">View Stock History</Link>
+        <Link prefetch={false} href="/inventory/adjust" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-foreground">Adjust Stock</Link>
+        <Link prefetch={false} href="/inventory/transfer" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-foreground">Transfer Stock</Link>
+        <Link prefetch={false} href="/inventory/warehouses/add" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-foreground">+ Add Warehouse</Link>
       </div>
 
       <div>

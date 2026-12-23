@@ -61,9 +61,9 @@ export default async function PurchasesPage({
           <p className="text-muted-foreground text-xs">{count ?? 0} purchase bills</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/purchases/returns" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">Returns</Link>
-          <Link href="/purchases/orders" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">Purchase Orders</Link>
-          <Link href="/purchases/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">+ Direct Purchase</Link>
+          <Link prefetch={false} href="/purchases/returns" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">Returns</Link>
+          <Link prefetch={false} href="/purchases/orders" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">Purchase Orders</Link>
+          <Link prefetch={false} href="/purchases/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">+ Direct Purchase</Link>
         </div>
       </div>
 
@@ -87,9 +87,9 @@ export default async function PurchasesPage({
 
       {totalPages > 1 && (
         <div className="flex justify-center gap-2">
-          {page > 1 && <Link href={pageLink(page - 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
+          {page > 1 && <Link prefetch={false} href={pageLink(page - 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
           <span className="px-3 py-1.5 text-xs text-muted-foreground">Page {page} of {totalPages}</span>
-          {page < totalPages && <Link href={pageLink(page + 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
+          {page < totalPages && <Link prefetch={false} href={pageLink(page + 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
         </div>
       )}
     </div>

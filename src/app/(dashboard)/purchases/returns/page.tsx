@@ -24,7 +24,7 @@ export default async function PurchaseReturnsPage() {
   return (
     <div className="space-y-3">
       <div>
-        <Link href="/purchases" className="text-xs text-brand">← Back to Purchases</Link>
+        <Link prefetch={false} href="/purchases" className="text-xs text-brand">← Back to Purchases</Link>
         <h1 className="text-xl font-bold text-foreground mt-1">Returns to Suppliers</h1>
         <p className="text-muted-foreground text-xs">Debit notes. To return goods, open the purchase bill and press &quot;Return goods&quot;.</p>
       </div>
@@ -52,7 +52,7 @@ export default async function PurchaseReturnsPage() {
                     <td className="px-3 py-1.5 font-medium whitespace-nowrap text-foreground">{n.debit_note_number}</td>
                     <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{new Date(n.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</td>
                     <td className="px-3 py-1.5 whitespace-nowrap">
-                      <Link href={`/purchases/${n.purchase_invoice_id}`} className="text-brand">{n.purchase_invoices?.invoice_number ?? "—"}</Link>
+                      <Link prefetch={false} href={`/purchases/${n.purchase_invoice_id}`} className="text-brand">{n.purchase_invoices?.invoice_number ?? "—"}</Link>
                     </td>
                     <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{n.suppliers?.name ?? "—"}</td>
                     <td className="px-3 py-1.5 text-muted-foreground">{n.reason ?? "—"}</td>

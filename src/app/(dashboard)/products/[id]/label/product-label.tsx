@@ -55,7 +55,7 @@ export default function ProductLabel({
         ) : (
           <p className="text-xs text-slate-500 print:hidden">
             This product has no barcode yet. Open{" "}
-            <Link href="/products/labels" className="underline">Barcode labels</Link>{" "}
+            <Link prefetch={false} href="/products/labels" className="underline">Barcode labels</Link>{" "}
             and press &quot;Create missing barcodes&quot;.
           </p>
         )}

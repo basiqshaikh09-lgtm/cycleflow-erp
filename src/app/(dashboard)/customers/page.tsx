@@ -43,10 +43,10 @@ export default async function CustomersPage({
           <p className="text-muted-foreground text-xs">{count ?? 0} total customers</p>
         </div>
         <div className="flex gap-2">
-          <Link href="/crm/loyalty" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">
+          <Link prefetch={false} href="/crm/loyalty" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">
             Loyalty Tiers
           </Link>
-          <Link href="/customers/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
+          <Link prefetch={false} href="/customers/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
             + Add Customer
           </Link>
         </div>
@@ -61,9 +61,9 @@ export default async function CustomersPage({
 
       {totalPages > 1 && (
         <div className="flex justify-center gap-2">
-          {page > 1 && <Link href={`/customers?page=${page - 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
+          {page > 1 && <Link prefetch={false} href={`/customers?page=${page - 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
           <span className="px-3 py-1.5 text-xs text-muted-foreground">Page {page} of {totalPages}</span>
-          {page < totalPages && <Link href={`/customers?page=${page + 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
+          {page < totalPages && <Link prefetch={false} href={`/customers?page=${page + 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
         </div>
       )}
     </div>

@@ -49,14 +49,14 @@ export default async function ReportsPage() {
           <p className="text-muted-foreground text-xs">Sales performance over the last 30 days</p>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          <Link href="/reports/profit-loss" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">P&amp;L</Link>
-          <Link href="/reports/trial-balance" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Trial Balance</Link>
-          <Link href="/reports/balance-sheet" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Balance Sheet</Link>
-          <Link href="/reports/cash-book" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Cash Book</Link>
-          <Link href="/reports/health-score" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Health Score</Link>
-          <Link href="/reports/gst" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">GST</Link>
-          <Link href="/reports/tally-export" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Tally Export</Link>
-          <Link href="/reports/accounting-issues" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Sync Issues</Link>
+          <Link prefetch={false} href="/reports/profit-loss" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">P&amp;L</Link>
+          <Link prefetch={false} href="/reports/trial-balance" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Trial Balance</Link>
+          <Link prefetch={false} href="/reports/balance-sheet" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Balance Sheet</Link>
+          <Link prefetch={false} href="/reports/cash-book" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Cash Book</Link>
+          <Link prefetch={false} href="/reports/health-score" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Health Score</Link>
+          <Link prefetch={false} href="/reports/gst" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">GST</Link>
+          <Link prefetch={false} href="/reports/tally-export" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Tally Export</Link>
+          <Link prefetch={false} href="/reports/accounting-issues" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Sync Issues</Link>
         </div>
       </div>
 

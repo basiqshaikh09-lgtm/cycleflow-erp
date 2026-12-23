@@ -55,7 +55,7 @@ export default async function BackupPage() {
   return (
     <div className="max-w-xl space-y-4">
       <div>
-        <Link href="/settings" className="text-xs text-brand">← Back to Settings</Link>
+        <Link prefetch={false} href="/settings" className="text-xs text-brand">← Back to Settings</Link>
         <h1 className="text-xl font-bold text-foreground mt-1">Backup</h1>
         <p className="text-muted-foreground text-xs">A safety copy of everything in your shop.</p>
       </div>

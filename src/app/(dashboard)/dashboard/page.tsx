@@ -67,7 +67,7 @@ export default async function DashboardPage() {
         <div className="bg-card border border-border rounded-lg overflow-hidden">
           <div className="flex items-center justify-between px-3 py-2 border-b border-border">
             <h2 className="font-semibold text-xs text-foreground">Recent Orders</h2>
-            <Link href="/sales" className="text-xs text-brand">View all</Link>
+            <Link prefetch={false} href="/sales" className="text-xs text-brand">View all</Link>
           </div>
           {!recentInvoices || recentInvoices.length === 0 ? (
             <p className="p-4 text-muted-foreground text-xs">No sales yet.</p>
@@ -86,7 +86,7 @@ export default async function DashboardPage() {
         <div className="bg-card border border-border rounded-lg overflow-hidden">
           <div className="flex items-center justify-between px-3 py-2 border-b border-border">
             <h2 className="font-semibold text-xs text-foreground">Pending Repairs</h2>
-            <Link href="/repairs" className="text-xs text-brand">View all</Link>
+            <Link prefetch={false} href="/repairs" className="text-xs text-brand">View all</Link>
           </div>
           {!activeRepairs || activeRepairs.length === 0 ? (
             <p className="p-4 text-muted-foreground text-xs">No active repairs.</p>

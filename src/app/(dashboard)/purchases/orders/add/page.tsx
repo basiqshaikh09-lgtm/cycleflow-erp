@@ -110,7 +110,7 @@ export default function NewPurchaseOrderPage() {
   return (
     <div className="max-w-2xl space-y-3">
       <div>
-        <Link href="/purchases/orders" className="text-xs text-brand">← Back to Orders</Link>
+        <Link prefetch={false} href="/purchases/orders" className="text-xs text-brand">← Back to Orders</Link>
         <h1 className="text-xl font-bold text-foreground mt-1">New Purchase Order</h1>
         <p className="text-muted-foreground text-xs">What you are ordering from the supplier. Stock is added only when you confirm their bill.</p>
       </div>

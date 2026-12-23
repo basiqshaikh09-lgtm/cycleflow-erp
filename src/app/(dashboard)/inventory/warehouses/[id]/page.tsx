@@ -31,7 +31,7 @@ export default async function WarehouseDetailPage({
   return (
     <div className="max-w-2xl space-y-3">
       <div>
-        <Link href="/inventory" className="text-xs text-brand">← Back to Inventory</Link>
+        <Link prefetch={false} href="/inventory" className="text-xs text-brand">← Back to Inventory</Link>
         <h1 className="text-xl font-bold text-foreground mt-1">{warehouse.name}</h1>
         <p className="text-muted-foreground text-xs">{warehouse.address ?? "No address set"} — {totalUnits} units total</p>
       </div>

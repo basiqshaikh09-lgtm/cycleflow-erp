@@ -3,7 +3,6 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password"];
 const ALWAYS_ACCESSIBLE = ["/reset-password", "/terms", "/privacy", "/receipt", "/api/keepalive"];
-const NO_ORG_REQUIRED = ["/admin"];
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -36,12 +35,12 @@ export async function middleware(request: NextRequest) {
     return supabaseResponse;
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims() checks the login token locally with the project's signing keys
+  // (no round trip to Supabase on every request) and refreshes the session cookie when needed.
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const user = claimsData?.claims?.sub ? { id: claimsData.claims.sub as string } : null;
 
   const isPublicPath = PUBLIC_PATHS.some((p) => path.startsWith(p));
-  const isNoOrgRequired = NO_ORG_REQUIRED.some((p) => path.startsWith(p));
 
   if (!user && !isPublicPath) {
     const url = request.nextUrl.clone();
@@ -55,19 +54,8 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (user && path !== "/onboarding" && !isPublicPath && !isNoOrgRequired) {
-    const { data: memberships } = await supabase
-      .from("org_members")
-      .select("organization_id")
-      .eq("user_id", user.id)
-      .limit(1);
-
-    if (!memberships || memberships.length === 0) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/onboarding";
-      return NextResponse.redirect(url);
-    }
-  }
+  // A signed-in person with no shop yet is sent to /onboarding by getCurrentOrg() on every
+  // page that needs a shop, so no extra database lookup is needed here on every request.
 
   return supabaseResponse;
 }

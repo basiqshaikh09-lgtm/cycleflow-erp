@@ -116,7 +116,7 @@ export default function NewPurchasePage() {
   return (
     <div className="max-w-2xl space-y-3">
       <div>
-        <Link href="/purchases" className="text-xs text-brand">← Back to Purchases</Link>
+        <Link prefetch={false} href="/purchases" className="text-xs text-brand">← Back to Purchases</Link>
         <h1 className="text-xl font-bold text-foreground mt-1">New Purchase (direct bill)</h1>
         <p className="text-muted-foreground text-xs">For a bill with no purchase order. Stock is added when you save. To receive against an order, open the order and use Add Purchase Bill.</p>
       </div>

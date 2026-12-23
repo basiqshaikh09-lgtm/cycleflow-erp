@@ -55,7 +55,7 @@ export default function Sidebar({
             const Icon = item.icon;
             const active = pathname === item.href;
             return (
-              <Link
+              <Link prefetch={false}
                 key={item.title}
                 href={item.href}
                 className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition ${

@@ -57,7 +57,7 @@ export default function RepairsTable({ repairs }: { repairs: Repair[] }) {
                 </td>
                 <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">₹{r.estimated_cost ?? "—"}</td>
                 <td className="px-3 py-1.5">
-                  <Link href={`/repairs/${r.id}`} className="text-brand text-xs font-medium">View</Link>
+                  <Link prefetch={false} href={`/repairs/${r.id}`} className="text-brand text-xs font-medium">View</Link>
                 </td>
               </tr>
             ))}
@@ -67,7 +67,7 @@ export default function RepairsTable({ repairs }: { repairs: Repair[] }) {
 
       <div className="sm:hidden divide-y divide-border">
         {repairs.map((r) => (
-          <Link key={r.id} href={`/repairs/${r.id}`} className="block p-3 space-y-1.5 active:bg-muted/50">
+          <Link prefetch={false} key={r.id} href={`/repairs/${r.id}`} className="block p-3 space-y-1.5 active:bg-muted/50">
             <div className="flex items-center justify-between">
               <span className="font-medium text-sm text-foreground">{r.customers?.name}</span>
               <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium capitalize ${STATUS_COLORS[r.status] ?? "bg-slate-100 text-slate-700"}`}>

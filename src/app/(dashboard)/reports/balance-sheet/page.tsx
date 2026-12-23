@@ -42,7 +42,7 @@ export default async function BalanceSheetPage() {
   return (
     <div className="max-w-xl space-y-3">
       <div>
-        <Link href="/reports" className="text-xs text-brand">← Back to Reports</Link>
+        <Link prefetch={false} href="/reports" className="text-xs text-brand">← Back to Reports</Link>
         <h1 className="text-xl font-bold text-foreground mt-1">Balance Sheet</h1>
         <p className="text-muted-foreground text-xs">Snapshot as of today</p>
       </div>

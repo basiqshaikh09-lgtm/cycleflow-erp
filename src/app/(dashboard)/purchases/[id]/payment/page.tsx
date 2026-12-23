@@ -70,7 +70,7 @@ export default function PurchasePaymentPage() {
   return (
     <div className="max-w-md space-y-3">
       <div>
-        <Link href="/purchases" className="text-xs text-brand">← Back to Purchases</Link>
+        <Link prefetch={false} href="/purchases" className="text-xs text-brand">← Back to Purchases</Link>
         <h1 className="text-xl font-bold text-foreground mt-1">Record Payment</h1>
         <p className="text-muted-foreground text-xs">{invoice.invoice_number} — {invoice.suppliers?.name ?? "—"}</p>
       </div>

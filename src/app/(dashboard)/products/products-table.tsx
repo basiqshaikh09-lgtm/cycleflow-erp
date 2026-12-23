@@ -134,23 +134,23 @@ export default function ProductsTable({
           <thead className="bg-muted text-left">
             <tr>
               <th className="p-4 whitespace-nowrap text-foreground">
-                <Link href={sortLink("name")}>Name{sortIndicator("name")}</Link>
+                <Link prefetch={false} href={sortLink("name")}>Name{sortIndicator("name")}</Link>
               </th>
               {visibleColumns.sku && (
                 <th className="p-4 whitespace-nowrap text-foreground">
-                  <Link href={sortLink("sku")}>SKU{sortIndicator("sku")}</Link>
+                  <Link prefetch={false} href={sortLink("sku")}>SKU{sortIndicator("sku")}</Link>
                 </th>
               )}
               {visibleColumns.category && <th className="p-4 whitespace-nowrap text-foreground">Category</th>}
               {visibleColumns.purchase_price && <th className="p-4 whitespace-nowrap text-foreground">Purchase Price</th>}
               {visibleColumns.selling_price && (
                 <th className="p-4 whitespace-nowrap text-foreground">
-                  <Link href={sortLink("selling_price")}>Selling Price{sortIndicator("selling_price")}</Link>
+                  <Link prefetch={false} href={sortLink("selling_price")}>Selling Price{sortIndicator("selling_price")}</Link>
                 </th>
               )}
               {visibleColumns.stock && (
                 <th className="p-4 whitespace-nowrap text-foreground">
-                  <Link href={sortLink("stock")}>Stock{sortIndicator("stock")}</Link>
+                  <Link prefetch={false} href={sortLink("stock")}>Stock{sortIndicator("stock")}</Link>
                 </th>
               )}
               <th className="p-4"></th>

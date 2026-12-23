@@ -28,6 +28,10 @@ export default async function ReceiptPage({
     .select("*, products(name, sku, hsn)")
     .eq("invoice_id", id);
 
+  // quotations and sales orders are stored with bills; they must never look like a tax invoice
+  const isInvoice = invoice.type === "invoice";
+  const docTitle = isInvoice ? "Tax Invoice" : invoice.type === "sales_order" ? "Sales Order" : "Quotation";
+  const docNoLabel = isInvoice ? "Invoice No" : invoice.type === "sales_order" ? "Order No" : "Quotation No";
   const lines = items ?? [];
   const isInterState = invoice.is_inter_state === true;
   const inclusive = lines.some((l: any) => l.price_mode === "inclusive");
@@ -79,10 +83,14 @@ export default async function ReceiptPage({
               </div>
             </div>
             <div className="sm:text-right shrink-0">
-              <h1 className="text-base sm:text-lg font-bold uppercase tracking-wide mb-1">Tax Invoice</h1>
-              <p>Invoice No: <span className="font-semibold">{invoice.invoice_number}</span></p>
+              <h1 className="text-base sm:text-lg font-bold uppercase tracking-wide mb-1">{docTitle}</h1>
+              <p>{docNoLabel}: <span className="font-semibold">{invoice.invoice_number}</span></p>
               <p>Date: {new Date(invoice.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
-              <p>Payment Mode: <span className="capitalize">{invoice.payment_method}</span></p>
+              {isInvoice ? (
+                <p>Payment Mode: <span className="capitalize">{invoice.payment_method}</span></p>
+              ) : invoice.valid_until ? (
+                <p>Valid until: {new Date(invoice.valid_until).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
+              ) : null}
             </div>
           </div>
 
@@ -207,12 +215,16 @@ export default async function ReceiptPage({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm mb-6">
-            <div>
-              <p>Amount Paid: {formatMoney(invoice.amount_paid)}</p>
-              {Number(invoice.amount_due) > 0 && (
-                <p className="font-semibold">Balance Due: {formatMoney(invoice.amount_due)}</p>
-              )}
-            </div>
+            {isInvoice ? (
+              <div>
+                <p>Amount Paid: {formatMoney(invoice.amount_paid)}</p>
+                {Number(invoice.amount_due) > 0 && (
+                  <p className="font-semibold">Balance Due: {formatMoney(invoice.amount_due)}</p>
+                )}
+              </div>
+            ) : (
+              <p className="font-semibold">This is a {docTitle.toLowerCase()}, not a tax invoice. Prices include GST.</p>
+            )}
           </div>
 
           {invoice.organizations?.invoice_footer_text && (

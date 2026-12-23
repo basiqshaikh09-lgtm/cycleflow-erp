@@ -70,7 +70,7 @@ export default function NotificationsBell({ organizationId }: { organizationId: 
               <p className="p-4 text-sm text-muted-foreground">No alerts right now.</p>
             ) : (
               notifications.map((n) => (
-                <Link key={n.id} href={n.href} onClick={() => setOpen(false)} className="block px-4 py-2 text-sm hover:bg-muted border-b border-border last:border-b-0 text-foreground">
+                <Link prefetch={false} key={n.id} href={n.href} onClick={() => setOpen(false)} className="block px-4 py-2 text-sm hover:bg-muted border-b border-border last:border-b-0 text-foreground">
                   {n.message}
                 </Link>
               ))

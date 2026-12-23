@@ -48,7 +48,7 @@ export default function OrderActions({
       )}
 
       {(status === "sent" || status === "partially_received") && (
-        <Link href={`/purchases/orders/${poId}/bill`} className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium">
+        <Link prefetch={false} href={`/purchases/orders/${poId}/bill`} className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium">
           Add Purchase Bill
         </Link>
       )}

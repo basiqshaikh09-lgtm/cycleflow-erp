@@ -39,7 +39,7 @@ export default function WarehouseRowActions({
 
   return (
     <div className="flex items-center gap-2.5">
-      <Link href={`/inventory/warehouses/${warehouseId}/edit`} className="text-muted-foreground hover:text-foreground" title="Edit">
+      <Link prefetch={false} href={`/inventory/warehouses/${warehouseId}/edit`} className="text-muted-foreground hover:text-foreground" title="Edit">
         <Pencil size={14} />
       </Link>
       {canDelete && !isDefault && (

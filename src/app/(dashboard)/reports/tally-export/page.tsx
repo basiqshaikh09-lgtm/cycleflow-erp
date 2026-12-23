@@ -73,9 +73,9 @@ export default async function TallyExportPage({
         </div>
         <div className="flex flex-wrap gap-1.5">
           <button type="submit" className="bg-primary text-primary-foreground rounded-md px-3 py-1.5 text-xs font-medium">Show</button>
-          <Link href={`/reports/tally-export?from=${presets.thisMonth.from}&to=${presets.thisMonth.to}`} className={linkClass}>This month</Link>
-          <Link href={`/reports/tally-export?from=${presets.lastMonth.from}&to=${presets.lastMonth.to}`} className={linkClass}>Last month</Link>
-          <Link href={`/reports/tally-export?from=${presets.thisFinancialYear.from}&to=${presets.thisFinancialYear.to}`} className={linkClass}>This financial year</Link>
+          <Link prefetch={false} href={`/reports/tally-export?from=${presets.thisMonth.from}&to=${presets.thisMonth.to}`} className={linkClass}>This month</Link>
+          <Link prefetch={false} href={`/reports/tally-export?from=${presets.lastMonth.from}&to=${presets.lastMonth.to}`} className={linkClass}>Last month</Link>
+          <Link prefetch={false} href={`/reports/tally-export?from=${presets.thisFinancialYear.from}&to=${presets.thisFinancialYear.to}`} className={linkClass}>This financial year</Link>
         </div>
         {rangeWasBad && (
           <p className="text-xs text-red-600">Those dates were not valid (the period can be up to about a year). Showing this month instead.</p>
