@@ -1,8 +1,9 @@
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-export async function getCurrentOrg() {
+async function loadCurrentOrg() {
   const supabase = await createClient();
 
   const {
@@ -44,3 +45,6 @@ export async function getCurrentOrg() {
     allOrgs,
   };
 }
+// cache(): the dashboard layout, a section layout and the page share one lookup per request
+// instead of each asking Supabase again.
+export const getCurrentOrg = cache(loadCurrentOrg);
