@@ -1,9 +1,13 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getCurrentOrg } from "@/lib/get-current-org";
+import { canAccess, homePath } from "@/lib/permissions";
 import { formatMoney } from "@/lib/money";
 
 export default async function DashboardPage() {
-  const { supabase, org } = await getCurrentOrg();
+  const { supabase, org, role } = await getCurrentOrg();
+  // employees go straight to their work page (login, the home address and the shop switcher all come here)
+  if (!canAccess(role, "Dashboard")) redirect(homePath(role));
 
   const [statsResult, { data: recentInvoices }, { data: activeRepairs }] = await Promise.all([
     supabase.rpc("get_dashboard_stats", { p_organization_id: org.id }),

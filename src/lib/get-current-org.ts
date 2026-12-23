@@ -11,7 +11,9 @@ async function loadCurrentOrg() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/login");
+    // "expired" lets the middleware show the login page even though the old login token still
+    // looks valid (cancelled session); without it the two would bounce forever
+    redirect("/login?expired=1");
   }
 
   const { data: memberships } = await supabase

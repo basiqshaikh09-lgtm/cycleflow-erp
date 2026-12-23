@@ -11,7 +11,7 @@ interface Notification {
   href: string;
 }
 
-export default function NotificationsBell({ organizationId }: { organizationId: string }) {
+export default function NotificationsBell({ organizationId, showDues }: { organizationId: string; showDues: boolean }) {
   const supabase = createClient();
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -22,7 +22,9 @@ export default function NotificationsBell({ organizationId }: { organizationId: 
 
       const [{ data: lowStock }, { data: dueCustomers }, { data: readyRepairs }, { data: warrantyRepairs }] = await Promise.all([
         supabase.from("products").select("id, name, stock, min_stock").eq("organization_id", orgId),
-        supabase.from("customers").select("id, name, pending_amount").eq("organization_id", orgId).gt("pending_amount", 0),
+        showDues
+          ? supabase.from("customers").select("id, name, pending_amount").eq("organization_id", orgId).gt("pending_amount", 0)
+          : Promise.resolve({ data: [] as { id: string; name: string; pending_amount: number }[] }),
         supabase.from("repair_tickets").select("id, problem, customers(name)").eq("organization_id", orgId).eq("status", "ready_for_delivery"),
         supabase.from("repair_tickets").select("id, problem, warranty_days, created_at, customers(name)").eq("organization_id", orgId).gt("warranty_days", 0),
       ]);
@@ -49,7 +51,7 @@ export default function NotificationsBell({ organizationId }: { organizationId: 
       setNotifications(list.slice(0, 15));
     }
     load();
-  }, [organizationId]);
+  }, [organizationId, showDues]);
 
   return (
     <div className="relative">

@@ -2,10 +2,10 @@ export type Role = "owner" | "admin" | "manager" | "staff" | "mechanic" | "accou
 
 // Maps each sidebar item to the roles allowed to see/use it.
 // Owner and Admin always have full access regardless of this list.
-// Staff and mechanics (employees) do not see Customers, Suppliers or Purchases (founder, 23 Dec 2026).
+// Staff and mechanics (employees) do not see Dashboard, Customers, Suppliers or Purchases (founder, 24 Dec 2026).
 // They can still pick or quickly add a customer at the POS while billing.
 export const NAV_ACCESS: Record<string, Role[]> = {
-  Dashboard: ["owner", "admin", "manager", "staff", "mechanic", "accountant"],
+  Dashboard: ["owner", "admin", "manager", "accountant"],
   Products: ["owner", "admin", "manager", "staff", "mechanic"],
   Inventory: ["owner", "admin", "manager", "staff"],
   Sales: ["owner", "admin", "manager", "staff"],
@@ -20,6 +20,12 @@ export const NAV_ACCESS: Record<string, Role[]> = {
   Reports: ["owner", "admin", "manager", "accountant"],
   Settings: ["owner", "admin"],
 };
+
+// Where a person lands after login (or when they open a page that is not for them).
+export function homePath(role: string | null): string {
+  if (canAccess(role, "Dashboard")) return "/dashboard";
+  return role === "mechanic" ? "/repairs" : "/sales/pos";
+}
 
 export function canAccess(role: string | null, title: string): boolean {
   if (!role) return false;

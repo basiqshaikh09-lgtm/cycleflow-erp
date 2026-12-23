@@ -1,7 +1,11 @@
 import { getCurrentOrg } from "@/lib/get-current-org";
+import { canAccess } from "@/lib/permissions";
 
 export default async function ActivityLogPage() {
-  const { supabase, org } = await getCurrentOrg();
+  const { supabase, org, role } = await getCurrentOrg();
+  if (!canAccess(role, "Activity Log")) {
+    return <div className="bg-card border border-border rounded-lg p-6"><p className="text-muted-foreground text-xs">You don't have access to the Activity Log.</p></div>;
+  }
 
   const { data: members } = await supabase.from("org_members").select("user_id, full_name, email").eq("organization_id", org.id);
   const nameByUserId: Record<string, string> = {};

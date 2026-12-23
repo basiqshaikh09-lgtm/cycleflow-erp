@@ -1,0 +1,40 @@
+import { PGlite } from "@electric-sql/pglite";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SQL = path.join(HERE, "../../sql/");
+const db = new PGlite();
+let pass = 0, fail = 0;
+const ok = (c, l, x = "") => { c ? pass++ : fail++; console.log(`  ${c ? "PASS" : "FAIL"} ${l} ${c ? "" : x}`); };
+const q = async (s, p) => (await db.query(s, p)).rows;
+const asUser = (u) => db.exec(`reset role; select set_config('request.jwt.claim.sub','${u}',false); set role authenticated;`);
+const asAdmin = () => db.exec(`reset role; select set_config('request.jwt.claim.sub','',false);`);
+await db.exec(fs.readFileSync(path.join(HERE, "live-schema-2026-12-21.sql"), "utf8"));
+for (const f of ["2026-12-17-cost-of-goods.sql", "2026-12-17-state-names.sql", "2026-12-17-purchase-returns.sql", "2026-12-21-report-totals.sql", "2026-12-22-close-direct-writes.sql", "2026-12-22-tally-old-bills.sql", "2026-12-22-expenses-one-step.sql", "2026-12-23-cash-and-bank.sql", "2026-12-24-salaries-attendance.sql"]) await db.exec(fs.readFileSync(SQL + f, "utf8"));
+const id = (n) => `00000000-0000-0000-0000-0000000000${n}`;
+const ORG = "10000000-0000-0000-0000-000000000001", ORG2 = "10000000-0000-0000-0000-000000000002";
+const who = { owner: "a1", admin: "a2", manager: "a3", accountant: "a4", staff: "a5", mechanic: "a6" };
+await db.exec(`insert into auth.users(id) values ${[...Object.values(who), "b1"].map((n) => `('${id(n)}')`).join(",")};
+ insert into organizations(id,name,state,owner_id,timezone) values('${ORG}','A','Karnataka','${id("a1")}','Asia/Kolkata'),('${ORG2}','B','Karnataka','${id("b1")}','Asia/Kolkata');
+ insert into org_members(organization_id,user_id,role) values ${Object.entries(who).map(([r, n]) => `('${ORG}','${id(n)}','${r}')`).join(",")},('${ORG2}','${id("b1")}','owner');`);
+await asUser(id("a1"));
+const emp = (await q(`insert into employees(organization_id,name) values($1,'Ravi') returning id`, [ORG]))[0].id;
+await q(`select record_employee_payment($1,$2,'salary',9000,(now() at time zone 'Asia/Kolkata')::date,'cash')`, [ORG, emp]);
+await asUser(id("a5"));
+ok((await q(`select * from expenses`)).length === 1, "before: staff could read the salary expense (the gap)");
+await asAdmin();
+for (const n of [1, 2]) { const r = await db.exec(fs.readFileSync(SQL + "2026-12-24-expenses-private.sql", "utf8")); if (n === 2) ok(r.at(-1).rows.length === 1, "file runs twice, one policy left", JSON.stringify(r.at(-1).rows)); }
+for (const [role, n] of Object.entries(who)) {
+  await asUser(id(n));
+  const see = (await q(`select * from expenses`)).length;
+  const want = ["staff", "mechanic"].includes(role) ? 0 : 1;
+  ok(see === want, `${role} ${want ? "can still read" : "cannot read"} expenses`, String(see));
+}
+await asUser(id("b1"));
+ok((await q(`select * from expenses`)).length === 0, "another shop's owner sees nothing");
+await asUser(id("a4"));
+ok(!!(await q(`select create_expense($1,'Tea',50,(now() at time zone 'Asia/Kolkata')::date) id`, [ORG]))[0].id, "adding an expense still works");
+await asUser(id("a5"));
+ok(!!(await q(`select get_dashboard_stats($1) r`, [ORG]))[0].r, "other functions still work for staff");
+console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

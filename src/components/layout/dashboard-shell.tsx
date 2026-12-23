@@ -6,6 +6,7 @@ import Navbar from "./navbar";
 import AskCycleFlowWidget from "@/components/ask-cycleflow-widget";
 import FeedbackWidget from "@/components/feedback-widget";
 import OfflineBanner from "@/components/offline-banner";
+import { canAccess } from "@/lib/permissions";
 
 interface OrgOption {
   id: string;
@@ -43,12 +44,13 @@ export default function DashboardShell({
       </div>
       <div className="flex-1 bg-background min-h-screen w-full">
         <div className="contents print:hidden">
-          <Navbar onMenuClick={() => setMobileOpen(true)} orgName={orgName} orgId={orgId} />
+          <Navbar onMenuClick={() => setMobileOpen(true)} orgName={orgName} orgId={orgId} role={role} />
         </div>
         <main className="p-4 md:p-8 min-h-[calc(100vh-4rem)] print:p-0 print:min-h-0">{children}</main>
       </div>
       <div className="contents print:hidden">
-        <AskCycleFlowWidget organizationId={orgId} />
+        {/* it answers with sales totals and top customers, so only people who can see the dashboard get it */}
+        {canAccess(role, "Dashboard") && <AskCycleFlowWidget organizationId={orgId} />}
         <FeedbackWidget organizationId={orgId} />
       </div>
     </div>

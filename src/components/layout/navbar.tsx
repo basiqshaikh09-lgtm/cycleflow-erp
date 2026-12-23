@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import NotificationsBell from "./notifications-bell";
 import ThemeToggle from "@/components/theme-toggle";
+import { canAccess } from "@/lib/permissions";
 
 const SEARCH_HINT = "Search bills, products, customers, phone, barcode…";
 
@@ -14,10 +15,12 @@ export default function Navbar({
   onMenuClick,
   orgName,
   orgId,
+  role,
 }: {
   onMenuClick: () => void;
   orgName: string | null;
   orgId: string;
+  role: string | null;
 }) {
   const router = useRouter();
   const supabase = createClient();
@@ -74,7 +77,7 @@ export default function Navbar({
           {mobileSearchOpen ? <X size={18} /> : <Search size={18} />}
         </button>
         <ThemeToggle />
-        <NotificationsBell organizationId={orgId} />
+        <NotificationsBell organizationId={orgId} showDues={canAccess(role, "Customers")} />
 
         <div className="relative">
           <button onClick={() => setMenuOpen((v) => !v)} aria-label="Account menu" className="flex items-center gap-2 text-muted-foreground hover:text-foreground">

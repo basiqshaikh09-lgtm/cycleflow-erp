@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getCurrentOrg } from "@/lib/get-current-org";
+import { canAccess } from "@/lib/permissions";
 import PrintButton from "./print-button";
 
 export default async function PurchaseBillPrintPage({
@@ -8,7 +9,8 @@ export default async function PurchaseBillPrintPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { supabase, org } = await getCurrentOrg();
+  const { supabase, org, role } = await getCurrentOrg();
+  if (!canAccess(role, "Purchases")) notFound();
 
   const { data: invoice } = await supabase
     .from("purchase_invoices")
