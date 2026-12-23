@@ -36,11 +36,16 @@ export default async function EmployeesPage({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold text-foreground">Employees</h1>
-          <p className="text-muted-foreground text-xs">{count ?? 0} total employees</p>
+          <p className="text-muted-foreground text-xs">{count ?? 0} total employees · tap a name for pay and attendance</p>
         </div>
-        <Link prefetch={false} href="/employees/add" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
-          + Add Employee
-        </Link>
+        <div className="flex gap-2">
+          <Link prefetch={false} href="/employees/attendance" className="flex-1 sm:flex-none border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">
+            Mark attendance
+          </Link>
+          <Link prefetch={false} href="/employees/add" className="flex-1 sm:flex-none bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">
+            + Add Employee
+          </Link>
+        </div>
       </div>
 
       <div className="rounded-lg border border-border bg-card">
@@ -61,12 +66,17 @@ export default async function EmployeesPage({
               <tbody>
                 {employees.map((e) => (
                   <tr key={e.id} className="border-t border-border hover:bg-muted/50">
-                    <td className="px-3 py-1.5 font-medium whitespace-nowrap text-foreground">{e.name}</td>
+                    <td className="px-3 py-1.5 font-medium whitespace-nowrap">
+                      <Link prefetch={false} href={`/employees/${e.id}`} className="text-brand hover:underline">{e.name}</Link>
+                    </td>
                     <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{e.department ?? "—"}</td>
                     <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{e.designation ?? "—"}</td>
                     <td className="px-3 py-1.5 capitalize whitespace-nowrap text-foreground">{e.status}</td>
                     <td className="px-3 py-1.5">
+                      <div className="flex items-center gap-2.5">
+                      <Link prefetch={false} href={`/employees/${e.id}`} className="border border-border rounded-md px-2 py-1 text-[11px] text-foreground whitespace-nowrap">Pay &amp; attendance</Link>
                       <EmployeeRowActions employeeId={e.id} employeeName={e.name} canDelete={isAdmin} />
+                      </div>
                     </td>
                   </tr>
                 ))}

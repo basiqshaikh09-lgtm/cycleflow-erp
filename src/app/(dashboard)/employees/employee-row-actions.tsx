@@ -21,7 +21,11 @@ export default function EmployeeRowActions({
 
   async function handleDelete() {
     const { error } = await deleteEmployee(employeeId);
-    if (error) { toast.error(getFriendlyErrorMessage(error)); return; }
+    if (error) {
+      // an employee with salary payments stays in the books; mark them Terminated instead
+      toast.error(error.code === "23503" ? `${employeeName} has salary records, so they can't be removed. Use Edit and set the status to Terminated.` : getFriendlyErrorMessage(error));
+      return;
+    }
     toast.success(`${employeeName} removed.`);
     router.refresh();
   }
