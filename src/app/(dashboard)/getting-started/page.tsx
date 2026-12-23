@@ -2,12 +2,13 @@ import Link from "next/link";
 
 const STEPS = [
   { title: "1. Add your products", body: "Include SKU, prices, and opening stock — this becomes your live inventory.", href: "/products/add", cta: "Add a Product", hard: false },
-  { title: "2. Add a customer (optional)", body: "Or just use \"Walk-in Customer\" at checkout for one-off sales.", href: "/customers/add", cta: "Add a Customer", hard: false },
-  { title: "3. Make your first sale", body: "Search or scan a product, pick a customer, choose payment method, complete the sale.", href: "/sales/pos", cta: "Open POS", hard: false },
-  { title: "4. Check your Dashboard", body: "Your first sale should show up in Today's Sales and Recent Orders.", href: "/dashboard", cta: "View Dashboard", hard: true },
-  { title: "5. Try a repair ticket", body: "If you handle bicycle servicing, track a job from intake to delivery.", href: "/repairs/add", cta: "New Repair Ticket", hard: false },
-  { title: "6. Explore Reports", body: "Profit & Loss, GST Summary, and more — all calculated live from your data.", href: "/reports", cta: "View Reports", hard: false },
-  { title: "7. Something broken or confusing?", body: "Use the message icon in the bottom-left corner of any page to send feedback directly — it comes straight to us.", href: null, cta: null, hard: false },
+  { title: "2. Already running a shop? Enter opening balances", body: "Starting cash, bank balance, stock value, and who already owes whom. Skip this for a brand-new shop.", href: "/settings/opening-balances", cta: "Opening Balances", hard: false },
+  { title: "3. Add a customer (optional)", body: "Or just use \"Walk-in Customer\" at checkout for one-off sales.", href: "/customers/add", cta: "Add a Customer", hard: false },
+  { title: "4. Make your first sale", body: "Search or scan a product, pick a customer, choose payment method, complete the sale.", href: "/sales/pos", cta: "Open POS", hard: false },
+  { title: "5. Check your Dashboard", body: "Your first sale should show up in Today's Sales and Recent Orders.", href: "/dashboard", cta: "View Dashboard", hard: true },
+  { title: "6. Try a repair ticket", body: "If you handle bicycle servicing, track a job from intake to delivery.", href: "/repairs/add", cta: "New Repair Ticket", hard: false },
+  { title: "7. Explore Reports", body: "Profit & Loss, GST Summary, and more — all calculated live from your data.", href: "/reports", cta: "View Reports", hard: false },
+  { title: "8. Something broken or confusing?", body: "Use the message icon in the bottom-left corner of any page to send feedback directly — it comes straight to us.", href: null, cta: null, hard: false },
 ];
 
 export default function GettingStartedPage() {

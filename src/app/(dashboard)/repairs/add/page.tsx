@@ -116,7 +116,7 @@ export default function NewRepairPage() {
 
         <div className="grid grid-cols-3 gap-2">
           <input name="estimated_cost" type="number" step="0.01" placeholder="Est. Cost" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-          <input name="labor_cost" type="number" step="0.01" placeholder="Labor Cost" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+          <input name="labor_cost" type="number" step="0.01" placeholder="Labour (incl. GST)" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
           <input name="warranty_days" type="number" placeholder="Warranty (days)" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         </div>
 

@@ -1,6 +1,10 @@
 import { notFound } from "next/navigation";
 import { createElement } from "react";
 import { getCurrentOrg } from "@/lib/get-current-org";
+import { fetchAll } from "@/lib/fetch-all";
+import { formatMoney } from "@/lib/money";
+import { repairTotals } from "@/lib/repair-totals";
+import { canAccess } from "@/lib/permissions";
 import RepairActions from "./repair-actions";
 
 export default async function RepairDetailPage({
@@ -9,7 +13,10 @@ export default async function RepairDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { supabase, org } = await getCurrentOrg();
+  const { supabase, org, role } = await getCurrentOrg();
+  if (!canAccess(role, "Repairs")) {
+    return <div className="bg-card border border-border rounded-lg p-6"><p className="text-muted-foreground text-xs">You don't have access to Repairs.</p></div>;
+  }
 
   const { data: ticket } = await supabase
     .from("repair_tickets")
@@ -22,10 +29,11 @@ export default async function RepairDetailPage({
 
   const { data: parts } = await supabase.from("repair_parts").select("*, products(name, sku)").eq("repair_id", id);
   const { data: logs } = await supabase.from("repair_status_logs").select("*").eq("repair_id", id).order("created_at", { ascending: false });
-  const { data: products } = await supabase.from("products").select("id, name, sku, purchase_price, stock").eq("organization_id", org.id).order("name");
+  const products = await fetchAll<{ id: string; name: string; sku: string; selling_price: number; stock: number }>((from, to) =>
+    supabase.from("products").select("id, name, sku, selling_price, stock").eq("organization_id", org.id).order("name").order("id").range(from, to)
+  );
 
-  const subtotal = (ticket.actual_cost ?? 0) + (ticket.labor_cost ?? 0);
-  const totalCost = subtotal + Number(ticket.tax_amount ?? 0);
+  const t = repairTotals(ticket);
 
   const invoiceLink = createElement(
     "a",
@@ -48,10 +56,11 @@ export default async function RepairDetailPage({
           <div><span className="text-muted-foreground block">Cycle Details</span><span className="text-foreground">{ticket.cycle_details ?? "—"}</span></div>
           <div><span className="text-muted-foreground block">Mechanic</span><span className="text-foreground">{ticket.employees?.name ?? "Unassigned"}</span></div>
           <div><span className="text-muted-foreground block">Estimated Cost</span><span className="text-foreground">₹{ticket.estimated_cost ?? "—"}</span></div>
-          <div><span className="text-muted-foreground block">Labor Cost</span><span className="text-foreground">₹{ticket.labor_cost}</span></div>
-          <div><span className="text-muted-foreground block">Parts Cost</span><span className="text-foreground">₹{ticket.actual_cost}</span></div>
-          <div><span className="text-muted-foreground block">GST ({ticket.tax_percent ?? 18}%)</span><span className="text-foreground">₹{Number(ticket.tax_amount ?? 0).toFixed(0)}</span></div>
-          <div><span className="text-muted-foreground block">Total Cost</span><span className="font-semibold text-foreground">₹{totalCost.toFixed(0)}</span></div>
+          <div><span className="text-muted-foreground block">Labour{t.inclusive ? " (incl. GST)" : ""}</span><span className="text-foreground">{formatMoney(t.labour)}</span></div>
+          <div><span className="text-muted-foreground block">Parts{t.inclusive ? " (incl. GST)" : ""}</span><span className="text-foreground">{formatMoney(t.parts)}</span></div>
+          <div><span className="text-muted-foreground block">Discount</span><span className="text-foreground">{t.discount > 0 ? `-${formatMoney(t.discount)}` : "—"}</span></div>
+          <div><span className="text-muted-foreground block">{t.inclusive ? "GST inside the total" : "GST added"} ({ticket.tax_percent ?? 18}%)</span><span className="text-foreground">{formatMoney(t.tax)}</span></div>
+          <div><span className="text-muted-foreground block">Customer pays</span><span className="font-semibold text-foreground">{formatMoney(t.total)}</span></div>
           {ticket.warranty_days > 0 && (
             <div><span className="text-muted-foreground block">Warranty</span><span className="text-foreground">{ticket.warranty_days} days</span></div>
           )}
@@ -64,7 +73,11 @@ export default async function RepairDetailPage({
         organizationId={org.id}
         currentStatus={ticket.status}
         currentTaxPercent={ticket.tax_percent ?? 18}
-        products={products ?? []}
+        products={products}
+        inclusive={t.inclusive}
+        currentDiscount={t.discount}
+        gross={t.gross}
+        canDiscount={canAccess(role, "Sales")}
       />
 
       <div className="bg-card border border-border rounded-lg overflow-hidden">
@@ -77,7 +90,8 @@ export default async function RepairDetailPage({
               <tr>
                 <th className="px-3 py-2 text-foreground font-medium">Product</th>
                 <th className="px-3 py-2 text-foreground font-medium">Qty</th>
-                <th className="px-3 py-2 text-foreground font-medium">Cost</th>
+                <th className="px-3 py-2 text-foreground font-medium">Price each</th>
+                <th className="px-3 py-2 text-foreground font-medium">Amount</th>
               </tr>
             </thead>
             <tbody>
@@ -86,6 +100,7 @@ export default async function RepairDetailPage({
                   <td className="px-3 py-1.5 text-foreground">{p.products?.name} <span className="text-muted-foreground">({p.products?.sku})</span></td>
                   <td className="px-3 py-1.5 text-foreground">{p.quantity}</td>
                   <td className="px-3 py-1.5 text-foreground">₹{p.cost}</td>
+                  <td className="px-3 py-1.5 text-foreground">{formatMoney(Number(p.cost) * p.quantity)}</td>
                 </tr>
               ))}
             </tbody>

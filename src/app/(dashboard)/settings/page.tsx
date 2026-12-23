@@ -130,6 +130,14 @@ export default function SettingsPage() {
       </div>
 
       <div className="bg-card border border-border rounded-lg p-5 space-y-2">
+        <h2 className="font-semibold text-sm text-foreground">Opening Balances</h2>
+        <p className="text-xs text-muted-foreground">Shop was already running? Enter your starting cash, bank, stock value and old dues.</p>
+        <Link prefetch={false} href="/settings/opening-balances" className="inline-block bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium mt-1">
+          Set Opening Balances
+        </Link>
+      </div>
+
+      <div className="bg-card border border-border rounded-lg p-5 space-y-2">
         <h2 className="font-semibold text-sm text-foreground">Coupon Codes</h2>
         <Link prefetch={false} href="/settings/coupons" className="inline-block bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium mt-1">
           Manage Coupons

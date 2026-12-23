@@ -31,7 +31,7 @@ export default async function ReceiptPage({
 
   // quotations and sales orders are stored with bills; they must never look like a tax invoice
   const isInvoice = invoice.type === "invoice";
-  const docTitle = isInvoice ? "Tax Invoice" : invoice.type === "sales_order" ? "Sales Order" : "Quotation";
+  const docTitle = isInvoice ? "Tax Invoice" : invoice.type === "sales_order" ? "Sales Order" : invoice.type === "opening" ? "Opening Balance" : "Quotation";
   const docNoLabel = isInvoice ? "Invoice No" : invoice.type === "sales_order" ? "Order No" : "Quotation No";
   const lines = items ?? [];
   const isInterState = invoice.is_inter_state === true;

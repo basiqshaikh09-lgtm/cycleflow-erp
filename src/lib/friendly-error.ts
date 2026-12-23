@@ -28,6 +28,18 @@ export function getFriendlyErrorMessage(error: any): string {
   if (message.includes("bank_ticked")) {
     return "This payment is ticked in Bank Reconciliation. Untick it there first.";
   }
+  if (message.includes("opening_exists")) {
+    return "An opening balance is already entered for them. Remove it first to change the amount.";
+  }
+  if (message.includes("opening_paid")) {
+    return "A payment is already recorded on this opening balance, so it can't be removed.";
+  }
+  if (message.includes("opening_writeoff")) {
+    return "An old opening balance can't be written off as a discount. Ask your accountant.";
+  }
+  if (message.includes("opening_date")) {
+    return "Choose a date that is not in the future.";
+  }
   if (message.includes("reason_needed")) {
     return "Write a short reason.";
   }

@@ -39,6 +39,7 @@ const TABLES: TableSpec[] = [
   { sheet: "Warehouses", table: "warehouses" },
   { sheet: "Warehouse Stock", table: "warehouse_stock" },
   { sheet: "Stock History", table: "stock_ledger" },
+  { sheet: "Opening Balances", table: "opening_balances", orderBy: "organization_id" },
   { sheet: "Chart of Accounts", table: "chart_of_accounts" },
   { sheet: "Journal Entries", table: "journal_entries" },
   { sheet: "Journal Lines", table: "journal_entry_lines", parent: "journal_entries" },

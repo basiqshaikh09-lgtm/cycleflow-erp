@@ -143,7 +143,7 @@ export default function SalePaymentPage() {
             </button>
           </form>
 
-          <ConfirmDialog
+          {invoice.type !== "opening" && <ConfirmDialog
             trigger={
               <button className="w-full border border-dashed border-border rounded-md p-2 text-xs text-muted-foreground hover:text-foreground">
                 Write off remaining ₹{invoice.amount_due} as discount instead
@@ -153,7 +153,7 @@ export default function SalePaymentPage() {
                        description={`This marks the ₹${invoice.amount_due} still owed as a discount instead of collecting it, closes the invoice, and correctly adjusts your Sales Revenue and Trial Balance.`}
             confirmLabel="Write Off"
             onConfirm={handleWriteOff}
-          />
+          />}
         </>
       )}
 

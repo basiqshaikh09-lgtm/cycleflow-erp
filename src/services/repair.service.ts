@@ -66,6 +66,11 @@ export async function addRepairPart(
   if (error) throw error;
 }
 
+export async function setRepairDiscount(supabase: SupabaseClient, repairId: string, discount: number) {
+  const { error } = await supabase.rpc("set_repair_discount", { p_repair_id: repairId, p_discount: discount });
+  if (error) throw error;
+}
+
 export async function updateRepairStatus(
   supabase: SupabaseClient,
   input: { repairId: string; status: string; note?: string }

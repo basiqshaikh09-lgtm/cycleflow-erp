@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { formatMoney } from "@/lib/money";
+import { repairTotals } from "@/lib/repair-totals";
 
 export default async function RepairInvoicePage({
   params,
@@ -26,9 +28,7 @@ export default async function RepairInvoicePage({
     ? new Date(new Date(ticket.created_at).getTime() + ticket.warranty_days * 86400000)
     : null;
 
-  const subtotal = Number(ticket.actual_cost ?? 0) + Number(ticket.labor_cost ?? 0);
-  const taxAmount = Number(ticket.tax_amount ?? 0);
-  const total = subtotal + taxAmount;
+  const t = repairTotals(ticket);
 
   return (
     <div className="min-h-screen bg-slate-100 py-8 print:bg-white print:py-0 flex justify-center text-slate-900">
@@ -62,17 +62,19 @@ export default async function RepairInvoicePage({
             {parts.map((p: any) => (
               <div key={p.id} className="flex justify-between">
                 <span>{p.products?.name} x{p.quantity}</span>
-                <span>₹{p.cost}</span>
+                <span>{formatMoney(Number(p.cost) * p.quantity)}</span>
               </div>
             ))}
           </div>
         )}
 
         <div className="border-t border-black my-2 pt-2 space-y-1">
-          <div className="flex justify-between"><span>Parts Cost</span><span>₹{ticket.actual_cost}</span></div>
-          <div className="flex justify-between"><span>Labor Cost</span><span>₹{ticket.labor_cost}</span></div>
-          <div className="flex justify-between"><span>GST ({ticket.tax_percent ?? 18}%)</span><span>₹{taxAmount.toFixed(0)}</span></div>
-          <div className="flex justify-between font-bold text-base border-t border-black pt-1"><span>Total</span><span>₹{total.toFixed(0)}</span></div>
+          <div className="flex justify-between"><span>Parts</span><span>{formatMoney(t.parts)}</span></div>
+          <div className="flex justify-between"><span>Labour</span><span>{formatMoney(t.labour)}</span></div>
+          {t.discount > 0 && <div className="flex justify-between"><span>Discount</span><span>-{formatMoney(t.discount)}</span></div>}
+          {!t.inclusive && <div className="flex justify-between"><span>GST ({ticket.tax_percent ?? 18}%)</span><span>{formatMoney(t.tax)}</span></div>}
+          <div className="flex justify-between font-bold text-base border-t border-black pt-1"><span>Total</span><span>{formatMoney(t.total)}</span></div>
+          {t.inclusive && <p className="text-xs text-slate-600">Includes GST ({ticket.tax_percent ?? 18}%): {formatMoney(t.tax)}</p>}
         </div>
 
         {warrantyUntil && (

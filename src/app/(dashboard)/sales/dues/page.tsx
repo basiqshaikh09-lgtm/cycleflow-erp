@@ -8,7 +8,7 @@ export default async function SalesDuesPage() {
     .from("sales_invoices")
     .select("*, customers(name, phone)")
     .eq("organization_id", org.id)
-    .eq("type", "invoice")
+    .in("type", ["invoice", "opening"])
     .gt("amount_due", 0)
     .order("created_at", { ascending: false });
 
@@ -30,7 +30,7 @@ export default async function SalesDuesPage() {
             {invoices.map((inv: any) => (
               <div key={inv.id} className="p-3 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-sm font-medium text-foreground">{inv.invoice_number}</p>
+                  <p className="text-sm font-medium text-foreground">{inv.invoice_number}{inv.type === "opening" ? <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">old balance</span> : null}</p>
                   <p className="text-xs text-muted-foreground">{inv.customers?.name ?? "Walk-in"} {inv.customers?.phone ? `• ${inv.customers.phone}` : ""}</p>
                 </div>
                 <div className="text-right flex items-center gap-3">
