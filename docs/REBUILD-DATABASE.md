@@ -25,6 +25,7 @@ Never do this on the live project.
    18. `2026-12-24-restore-backup.sql`
    19. `2026-12-24-bill-photos.sql`
    20. `2026-12-25-history-and-month-lock.sql`
+   21. `2026-12-26-upi-qr.sql`
 
    Do not run `2026-12-09-*`, `2026-12-14-barcodes`, `2026-12-21-fix-old-entries` or
    `2026-12-23-move-old-bank-payments`: they are already part of file 1, or only for old data.

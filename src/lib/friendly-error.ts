@@ -7,6 +7,12 @@ export function getFriendlyErrorMessage(error: any): string {
   if (message.includes("insufficient_stock")) {
     return "Not enough stock available for this — someone may have just sold the last of it.";
   }
+  if (message.includes("upi_owner_only")) {
+    return "Only the owner can change the UPI ID.";
+  }
+  if (message.includes("organizations_upi_id_check")) {
+    return "Check the UPI ID. It looks like shopname@okaxis.";
+  }
   if (message.includes("org_limit_reached")) {
     return "You've reached the maximum number of shops for one account. Contact support if you genuinely need more.";
   }

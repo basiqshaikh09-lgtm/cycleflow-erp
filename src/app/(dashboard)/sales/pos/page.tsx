@@ -14,6 +14,8 @@ import { computeInclusiveTotals, formatMoney, roundMoney } from "@/lib/money";
 import { fetchAll } from "@/lib/fetch-all";
 import { createCustomer } from "@/services/customer.service";
 import { rememberBillNumber, showNumber, whatsappNumber } from "@/lib/whatsapp";
+import UpiQr from "@/components/upi-qr";
+import { showExact, upiLink } from "@/lib/upi";
 
 interface Product {
   id: string;
@@ -89,6 +91,7 @@ export default function POSPage() {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [orgId, setOrgId] = useState<string | null>(null);
+  const [shop, setShop] = useState<{ name: string; upi_id: string | null } | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [carts, setCarts] = useState<Cart[]>([createEmptyCart(1)]);
@@ -103,6 +106,7 @@ export default function POSPage() {
       const id = await getMyActiveOrgId(supabase);
       if (!id) return;
       setOrgId(id);
+      supabase.from("organizations").select("name, upi_id").eq("id", id).maybeSingle().then(({ data }) => setShop(data));
 
       const cached = getPOSCache(id);
       if (cached) {
@@ -266,6 +270,11 @@ export default function POSPage() {
   );
   const paidNow = roundMoney(activeCart.amountPaid) + (activeCart.splitEnabled ? roundMoney(activeCart.splitAmount) : 0);
   const due = totals.total - paidNow;
+
+  // the part of this bill that is paid by UPI: exactly what will be saved as the UPI payment
+  const upiAmount = (activeCart.paymentMethod === "upi" ? roundMoney(activeCart.amountPaid) : 0)
+    + (activeCart.splitEnabled && activeCart.splitMethod === "upi" ? roundMoney(activeCart.splitAmount) : 0);
+  const usesUpi = activeCart.paymentMethod === "upi" || (activeCart.splitEnabled && activeCart.splitMethod === "upi");
 
   function makeRemainingDiscount() {
     if (paidNow <= 0 || due <= 0) return;
@@ -554,6 +563,25 @@ export default function POSPage() {
                   <option value="card">Card</option>
                 </select>
                 <input type="number" min="0" value={activeCart.splitAmount} onChange={(e) => updateActiveCart({ splitAmount: Number(e.target.value) })} placeholder="Amount" className={field} />
+              </div>
+            )}
+
+            {usesUpi && shop && activeCart.items.length > 0 && (
+              <div className="border border-border rounded-md p-3 text-center space-y-1">
+                {!shop.upi_id ? (
+                  <p className="text-[11px] text-muted-foreground">To show a payment QR here, the owner can save the shop&apos;s UPI ID in Settings.</p>
+                ) : upiAmount <= 0 ? (
+                  <p className="text-[11px] text-muted-foreground">Enter the amount paid by UPI to show the QR.</p>
+                ) : paidNow > totals.total ? (
+                  <p className="text-[11px] text-red-600">The amount paid is more than the bill total.</p>
+                ) : (
+                  <>
+                    <div className="flex justify-center"><UpiQr link={upiLink({ upiId: shop.upi_id, shopName: shop.name, amount: upiAmount, note: `Bill from ${shop.name}` })} label={`UPI QR for ${showExact(upiAmount)}`} /></div>
+                    <p className="text-base font-bold text-foreground">{showExact(upiAmount)}</p>
+                    <p className="text-[11px] text-muted-foreground break-all">{shop.upi_id}</p>
+                    <p className="text-[11px] text-foreground">Check that the money arrived before you press Complete Sale.</p>
+                  </>
+                )}
               </div>
             )}
 

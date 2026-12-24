@@ -3,7 +3,7 @@ export interface AuditChange { field: string; from: string | number | null; to: 
 
 const FIELD: Record<string, string> = {
   name: "name", sku: "SKU", barcode: "barcode", hsn: "HSN", gst_rate: "GST rate", purchase_price: "purchase price", selling_price: "selling price",
-  mrp: "MRP", dealer_price: "dealer price", gst: "GST number", gst_number: "GST number", credit_limit: "credit limit", pricing_tier: "price type",
+  mrp: "MRP", dealer_price: "dealer price", gst: "GST number", gst_number: "GST number", upi_id: "UPI ID", credit_limit: "credit limit", pricing_tier: "price type",
   bank_account_number: "bank account", bank_ifsc: "IFSC", pay_type: "pay type", pay_rate: "pay", invoice_prefix: "bill prefix",
   auto_backup_enabled: "nightly backup", discount_type: "type", discount_value: "discount", tax_percent: "GST rate", written_off: "written off",
   as_on: "date", bank: "bank balance", cash: "cash", stock_value: "stock value", quantity: "quantity", type: "reason", amount: "amount",

@@ -1,5 +1,5 @@
 import { setup, FILES } from "./_helpers.mjs";
-const t = await setup(FILES.filter((f) => !/repair-discount|opening-balances|history-and-month-lock/.test(f))); const { q, one, ok, asUser, asAdmin, allowed, refused } = t;
+const t = await setup(FILES.filter((f) => !/repair-discount|opening-balances|history-and-month-lock|upi-qr/.test(f))); const { q, one, ok, asUser, asAdmin, allowed, refused } = t;
 const O = "00000000-0000-0000-0000-0000000000a1", ST = "00000000-0000-0000-0000-0000000000a2", ME = "00000000-0000-0000-0000-0000000000a3", OT = "00000000-0000-0000-0000-0000000000b1";
 const ORG = "10000000-0000-0000-0000-000000000001", ORG2 = "10000000-0000-0000-0000-000000000002", P = "20000000-0000-0000-0000-000000000001", P2 = "20000000-0000-0000-0000-000000000002";
 await t.db.exec(`insert into auth.users(id) values('${O}'),('${ST}'),('${ME}'),('${OT}');

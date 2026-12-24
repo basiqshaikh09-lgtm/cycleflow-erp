@@ -2,6 +2,9 @@ import type React from "react";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { withSavedDetails, withSavedProduct } from "@/lib/bill-details";
+import UpiQr from "@/components/upi-qr";
+import { getUpiDue } from "@/lib/upi-due";
+import { showExact } from "@/lib/upi";
 import PrintButton from "./print-button";
 import WhatsAppShareButton from "./whatsapp-share-button";
 import { numberToWordsINR } from "@/lib/number-to-words";
@@ -37,6 +40,7 @@ export default async function ReceiptPage({
   const docNoLabel = isInvoice ? "Invoice No" : invoice.type === "sales_order" ? "Order No" : "Quotation No";
   const lines = (items ?? []).map(withSavedProduct);
   const isInterState = invoice.is_inter_state === true;
+  const upi = await getUpiDue(supabase, found);
   const inclusive = lines.some((l: any) => l.price_mode === "inclusive");
   const totalTax = roundMoney(Number(invoice.tax));
   const totalSplit = splitGst(totalTax);
@@ -244,6 +248,18 @@ export default async function ReceiptPage({
               <p className="font-semibold">This is a {docTitle.toLowerCase()}, not a tax invoice. Prices include GST.</p>
             )}
           </div>
+
+          {upi && (
+            <div className="border border-black p-3 mb-3 flex flex-col sm:flex-row print:flex-row items-center gap-3 text-center sm:text-left print:text-left">
+              <UpiQr link={upi.link} size={130} label={`UPI QR for ${showExact(upi.amount)}`} />
+              <div className="min-w-0">
+                <p className="font-semibold">Pay the balance of {showExact(upi.amount)} by UPI</p>
+                <p className="text-xs break-all">{upi.upiId}</p>
+                <p className="text-xs text-slate-600">The shop updates this bill after it checks the payment. Don&apos;t pay twice.</p>
+                <a href={upi.link} className="sm:hidden print:hidden inline-block mt-2 bg-green-600 text-white rounded-lg px-4 py-2 text-sm font-medium">Pay {showExact(upi.amount)}</a>
+              </div>
+            </div>
+          )}
 
           {invoice.organizations?.invoice_footer_text && (
             <div className="border-t border-black pt-2 mb-4 text-[10px] sm:text-xs">

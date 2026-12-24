@@ -6,12 +6,15 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 import BrandingUpload from "./branding-upload";
+import UpiCard from "./upi-card";
 import StateSelect from "@/components/state-select";
 
 export default function SettingsPage() {
   const supabase = createClient();
   const [orgId, setOrgId] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
+  const [upiId, setUpiId] = useState<string | null | undefined>(undefined); // undefined: the database update is not run yet
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [lastBackup, setLastBackup] = useState<string | null>(null);
@@ -40,6 +43,7 @@ export default function SettingsPage() {
         .maybeSingle();
 
       setIsAdmin(membership?.role === "owner" || membership?.role === "admin");
+      setIsOwner(membership?.role === "owner");
 
       const { data: org } = await supabase
         .from("organizations")
@@ -50,6 +54,7 @@ export default function SettingsPage() {
       if (org) {
         setLastBackup(org.last_backup_at ?? null);
         setLogoUrl(org.logo_url ?? null);
+        setUpiId(org.upi_id);
         setForm({
           name: org.name ?? "", owner_name: org.owner_name ?? "", email: org.email ?? "",
           phone: org.phone ?? "", gst_number: org.gst_number ?? "", address: org.address ?? "",
@@ -114,6 +119,8 @@ export default function SettingsPage() {
           <BrandingUpload orgId={orgId} currentLogoUrl={logoUrl} onUpdated={setLogoUrl} />
         </div>
       )}
+
+      {orgId && upiId !== undefined && <UpiCard orgId={orgId} shopName={form.name} current={upiId} isOwner={isOwner} />}
 
       <div className="bg-card border border-border rounded-lg p-5 space-y-2">
         <h2 className="font-semibold text-sm text-foreground">Data Backup</h2>

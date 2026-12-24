@@ -1,5 +1,5 @@
 import { setup, FILES, TODAY } from "./_helpers.mjs";
-const F = "2026-12-25-history-and-month-lock.sql"; const t = await setup(FILES.filter((f) => f !== F)); const { q, one, ok, asUser, asAdmin, allowed, refused } = t;
+const F = "2026-12-25-history-and-month-lock.sql"; const t = await setup(FILES.filter((f) => f !== F && f !== "2026-12-26-upi-qr.sql")); const { q, one, ok, asUser, asAdmin, allowed, refused } = t;
 const id = (n) => `00000000-0000-0000-0000-0000000000${n}`, O = id("a1"), AD = id("a2"), MG = id("a3"), ST = id("a5"), OT = id("b1");
 await t.db.exec(`insert into auth.users(id) values('${O}'),('${AD}'),('${MG}'),('${ST}'),('${OT}')`); await asUser(OT); const ORG2 = (await one(`select create_organization_with_owner('B','O','n','9','','R','B','Karnataka','5','INR','Asia/Kolkata') id`)).id;
 await asUser(O); const ORG = (await one(`select create_organization_with_owner('Godwin','O','n','98','29ABCDE1234F1Z5','Road','Bhatkal','Karnataka','5','INR','Asia/Kolkata') id`)).id;

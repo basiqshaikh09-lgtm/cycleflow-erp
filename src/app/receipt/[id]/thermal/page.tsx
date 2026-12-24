@@ -1,6 +1,9 @@
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { withSavedDetails, withSavedProduct } from "@/lib/bill-details";
+import UpiQr from "@/components/upi-qr";
+import { getUpiDue } from "@/lib/upi-due";
+import { showExact } from "@/lib/upi";
 import ThermalPrintButton from "./thermal-print-button";
 import { formatMoney, formatNumber, roundMoney } from "@/lib/money";
 
@@ -27,6 +30,7 @@ export default async function ThermalReceiptPage({
     .eq("invoice_id", id);
 
   const items = (rows ?? []).map(withSavedProduct);
+  const upi = await getUpiDue(supabase, found);
   const inclusive = items.some((i: any) => i.price_mode === "inclusive");
 
   return (
@@ -66,6 +70,13 @@ export default async function ThermalReceiptPage({
           <div className="flex justify-between text-[10px]"><span>GST included</span><span>{formatNumber(invoice.tax)}</span></div>
         )}
         <div className="border-t border-dashed border-black my-1" />
+        {upi && (
+          <div className="text-center my-2">
+            <div className="flex justify-center"><UpiQr link={upi.link} size={150} label={`UPI QR for ${showExact(upi.amount)}`} /></div>
+            <p className="font-bold">Balance due {showExact(upi.amount)}</p>
+            <p className="text-[10px] break-all">{upi.upiId}</p>
+          </div>
+        )}
         {invoice.organizations?.invoice_footer_text && (
           <p className="text-center mt-1 text-[10px]">{invoice.organizations.invoice_footer_text}</p>
         )}
