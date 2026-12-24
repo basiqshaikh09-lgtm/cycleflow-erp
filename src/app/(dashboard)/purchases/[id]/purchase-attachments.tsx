@@ -15,6 +15,11 @@ interface Attachment {
   created_at: string;
 }
 
+const MAX_MB = 10;
+const ALLOWED: Record<string, string> = {
+  "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "application/pdf": "pdf",
+};
+
 export default function PurchaseAttachments({
   organizationId,
   purchaseInvoiceId,
@@ -34,9 +39,14 @@ export default function PurchaseAttachments({
     if (!files || files.length === 0) return;
 
     setUploading(true);
+    let added = 0;
     try {
       for (const file of Array.from(files)) {
-        const path = `${organizationId}/${purchaseInvoiceId}/${Date.now()}-${file.name}`;
+        const ext = ALLOWED[file.type];
+        if (!ext) { toast.error(`${file.name}: choose a photo (JPG, PNG, WEBP, HEIC) or a PDF.`); continue; }
+        if (file.size > MAX_MB * 1024 * 1024) { toast.error(`${file.name} is over ${MAX_MB} MB.`); continue; }
+        // the real name can hold characters storage refuses, so only the list keeps it
+        const path = `${organizationId}/${purchaseInvoiceId}/${crypto.randomUUID()}.${ext}`;
 
         const { error: uploadError } = await supabase.storage.from("purchase-bills").upload(path, file);
         if (uploadError) throw uploadError;
@@ -54,8 +64,9 @@ export default function PurchaseAttachments({
 
         if (insertError) throw insertError;
         setAttachments((prev) => [newRow, ...prev]);
+        added += 1;
       }
-      toast.success("Bill attached.");
+      if (added > 0) toast.success("Bill attached.");
       router.refresh();
     } catch (err: any) {
       toast.error(getFriendlyErrorMessage(err));

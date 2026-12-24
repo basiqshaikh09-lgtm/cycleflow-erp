@@ -4,6 +4,7 @@ import { formatFileSize } from "@/lib/backup-format";
 import DownloadBackupButton from "./download-backup-button";
 import AutoBackupToggle from "./auto-backup-toggle";
 import ThisComputerToggle from "./this-computer-toggle";
+import RestoreForm from "./restore-form";
 
 function formatWhen(value: string | null) {
   if (!value) return null;
@@ -46,6 +47,8 @@ export default async function BackupPage() {
     .eq("kind", "auto")
     .order("created_at", { ascending: false })
     .limit(14);
+
+  const { data: canRestore } = role === "owner" ? await supabase.rpc("can_restore_backup", { p_organization_id: org.id }) : { data: false };
 
   const lastDownload = orgRow?.last_backup_at ?? null;
   const days = daysSince(lastDownload);
@@ -136,9 +139,19 @@ export default async function BackupPage() {
         </p>
       </div>
 
+      {role === "owner" && (
+        <div className="bg-card border border-border rounded-lg p-5 space-y-3">
+          <div>
+            <h2 className="font-semibold text-sm text-foreground">Restore from a backup file</h2>
+            <p className="text-muted-foreground text-xs mt-0.5">Loads everything from a backup into a new, empty shop. Bill numbers continue from where they were.</p>
+          </div>
+          <RestoreForm orgId={org.id} orgName={org.name} empty={canRestore === true} />
+        </div>
+      )}
+
       <div className="bg-card border border-border rounded-lg p-4 text-xs text-muted-foreground space-y-1">
         <p>Automatic backups are stored with your CycleFlow account. Download one to your own device now and then for extra safety.</p>
-        <p>To restore your data, send a backup file to CycleFlow support.</p>
+        <p>Not in a backup: logins and team members, your logo, and photos of supplier bills.</p>
       </div>
     </div>
   );

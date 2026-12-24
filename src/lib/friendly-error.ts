@@ -40,6 +40,18 @@ export function getFriendlyErrorMessage(error: any): string {
   if (message.includes("opening_date")) {
     return "Choose a date that is not in the future.";
   }
+  if (message.includes("restore_not_empty")) {
+    return "This shop already has records. Create a new shop and restore into that one.";
+  }
+  if (message.includes("restore_bad_file")) {
+    return "This is not a complete CycleFlow backup (the Shop sheet is missing).";
+  }
+  if (message.includes("restore_too_big")) {
+    return "This backup is too big to restore here. Please contact support.";
+  }
+  if (message.includes("restore_failed")) {
+    return `Nothing was loaded. ${message.replace(/^.*restore_failed: /, "Problem in ")}`.slice(0, 300);
+  }
   if (message.includes("reason_needed")) {
     return "Write a short reason.";
   }

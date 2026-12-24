@@ -1,53 +1,7 @@
 import ExcelJS from "exceljs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { collectColumns, normalizeCell } from "./backup-format";
-
-interface TableSpec {
-  sheet: string;
-  table: string;
-  parent?: string; // for tables that belong to a parent record (no organization_id of their own)
-  byId?: boolean; // the organization's own row
-  orderBy?: string; // unique column to page by (default "id")
-}
-
-const TABLES: TableSpec[] = [
-  { sheet: "Shop", table: "organizations", byId: true },
-  { sheet: "Products", table: "products" },
-  { sheet: "Customers", table: "customers" },
-  { sheet: "Suppliers", table: "suppliers" },
-  { sheet: "Employees", table: "employees" },
-  { sheet: "Employee Pay", table: "employee_pay", orderBy: "employee_id" },
-  { sheet: "Attendance", table: "employee_attendance" },
-  { sheet: "Employee Payments", table: "employee_payments" },
-  { sheet: "Sales", table: "sales_invoices" },
-  { sheet: "Sale Items", table: "sales_invoice_items", parent: "sales_invoices" },
-  { sheet: "Sale Payments", table: "sales_payments" },
-  { sheet: "Returns", table: "credit_notes" },
-  { sheet: "Return Items", table: "credit_note_items", parent: "credit_notes" },
-  { sheet: "Purchases", table: "purchase_invoices" },
-  { sheet: "Purchase Items", table: "purchase_invoice_items", parent: "purchase_invoices" },
-  { sheet: "Purchase Payments", table: "purchase_payments" },
-  { sheet: "Purchase Returns", table: "debit_notes" },
-  { sheet: "Purchase Return Items", table: "debit_note_items", parent: "debit_notes" },
-  { sheet: "Purchase Orders", table: "purchase_orders" },
-  { sheet: "Order Items", table: "purchase_order_items", parent: "purchase_orders" },
-  { sheet: "Repairs", table: "repair_tickets" },
-  { sheet: "Repair Parts", table: "repair_parts", parent: "repair_tickets" },
-  { sheet: "Repair History", table: "repair_status_logs", parent: "repair_tickets" },
-  { sheet: "Expenses", table: "expenses" },
-  { sheet: "Expense Categories", table: "expense_categories" },
-  { sheet: "Warehouses", table: "warehouses" },
-  { sheet: "Warehouse Stock", table: "warehouse_stock" },
-  { sheet: "Stock History", table: "stock_ledger" },
-  { sheet: "Opening Balances", table: "opening_balances", orderBy: "organization_id" },
-  { sheet: "Chart of Accounts", table: "chart_of_accounts" },
-  { sheet: "Journal Entries", table: "journal_entries" },
-  { sheet: "Journal Lines", table: "journal_entry_lines", parent: "journal_entries" },
-  { sheet: "Coupons", table: "coupons" },
-  { sheet: "Leads", table: "leads" },
-  { sheet: "Customer Notes", table: "customer_communications" },
-  { sheet: "Price Changes", table: "price_change_log" },
-];
+import { BACKUP_TABLES, type TableSpec } from "./backup-tables";
 
 export const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -95,7 +49,7 @@ export async function buildBackup(supabase: SupabaseClient, orgId: string, orgNa
   const counts: { sheet: string; rows: number }[] = [];
   const skipped: { sheet: string; reason: string }[] = [];
 
-  for (const spec of TABLES) {
+  for (const spec of BACKUP_TABLES) {
     try {
       const rows = await fetchAll(supabase, spec, orgId);
       const sheet = workbook.addWorksheet(spec.sheet);
@@ -129,7 +83,8 @@ export async function buildBackup(supabase: SupabaseClient, orgId: string, orgNa
   readMe.addRow(["Created", createdAt]);
   readMe.addRow([]);
   readMe.addRow(["This file is a safety copy of your shop's data. Keep it somewhere safe."]);
-  readMe.addRow(["To restore your data, send this file to CycleFlow support."]);
+  readMe.addRow(["To restore: create a new shop in CycleFlow, then Settings, Backup, Restore from a backup file."]);
+  readMe.addRow(["Not included: logins and team members, the logo, photos of supplier bills."]);
   readMe.addRow([]);
   readMe.addRow(["Sheet", "Records"]).font = { bold: true };
   for (const c of counts) readMe.addRow([c.sheet, c.rows]);
