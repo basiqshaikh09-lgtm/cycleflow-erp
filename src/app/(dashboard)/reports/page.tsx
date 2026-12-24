@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
+import { fetchAll } from "@/lib/fetch-all";
 import { canAccess } from "@/lib/permissions";
 import ReportsCharts from "./reports-charts";
 
@@ -13,29 +14,39 @@ export default async function ReportsPage() {
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-  const { data: invoices } = await supabase
-    .from("sales_invoices")
-    .select("total, created_at")
-    .eq("organization_id", org.id)
-    .gte("created_at", thirtyDaysAgo.toISOString())
-    .order("created_at");
+  // only real bills: quotations, sales orders and opening balances are not sales
+  const invoices = await fetchAll<{ id: string; total: number; created_at: string }>((from, to) =>
+    supabase
+      .from("sales_invoices")
+      .select("id, total, created_at")
+      .eq("organization_id", org.id)
+      .eq("type", "invoice")
+      .gte("created_at", thirtyDaysAgo.toISOString())
+      .order("created_at")
+      .order("id")
+      .range(from, to)
+  );
 
-  const { data: invoiceItems } = await supabase
-    .from("sales_invoice_items")
-    .select("quantity, total, products(name), sales_invoices!inner(organization_id, type, created_at)")
-    .eq("sales_invoices.organization_id", org.id)
-    .eq("sales_invoices.type", "invoice")
-    .gte("sales_invoices.created_at", thirtyDaysAgo.toISOString());
+  const invoiceItems = await fetchAll<any>((from, to) =>
+    supabase
+      .from("sales_invoice_items")
+      .select("id, quantity, total, products(name), sales_invoices!inner(organization_id, type, created_at)")
+      .eq("sales_invoices.organization_id", org.id)
+      .eq("sales_invoices.type", "invoice")
+      .gte("sales_invoices.created_at", thirtyDaysAgo.toISOString())
+      .order("id")
+      .range(from, to)
+  );
 
   const salesByDay: Record<string, number> = {};
-  for (const inv of invoices ?? []) {
-    const day = new Date(inv.created_at).toLocaleDateString("en-IN", { month: "short", day: "numeric" });
+  for (const inv of invoices) {
+    const day = new Date(inv.created_at).toLocaleDateString("en-IN", { month: "short", day: "numeric", timeZone: "Asia/Kolkata" });
     salesByDay[day] = (salesByDay[day] ?? 0) + Number(inv.total);
   }
   const salesTrend = Object.entries(salesByDay).map(([date, total]) => ({ date, total }));
 
   const productTotals: Record<string, number> = {};
-  for (const item of invoiceItems ?? []) {
+  for (const item of invoiceItems) {
     const name = (item.products as any)?.name ?? "Unknown";
     productTotals[name] = (productTotals[name] ?? 0) + item.quantity;
   }

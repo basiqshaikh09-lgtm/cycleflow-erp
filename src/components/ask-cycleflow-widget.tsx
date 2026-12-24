@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Sparkles, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { fetchAll } from "@/lib/fetch-all";
 
 interface Message {
   role: "user" | "assistant";
@@ -25,12 +26,16 @@ export default function AskCycleFlowWidget({ organizationId }: { organizationId:
     const periodAStart = new Date(now);
     periodAStart.setDate(periodAStart.getDate() - 60);
 
-    const { data: invoices } = await supabase
-      .from("sales_invoices")
-      .select("total, created_at")
-      .eq("organization_id", orgId)
-      .eq("type", "invoice")
-      .gte("created_at", periodAStart.toISOString());
+    const invoices = await fetchAll<{ id: string; total: number; created_at: string }>((from, to) =>
+      supabase
+        .from("sales_invoices")
+        .select("id, total, created_at")
+        .eq("organization_id", orgId)
+        .eq("type", "invoice")
+        .gte("created_at", periodAStart.toISOString())
+        .order("id")
+        .range(from, to)
+    );
 
     const revenueA = (invoices ?? [])
       .filter((i) => new Date(i.created_at) < periodBStart)
@@ -49,12 +54,16 @@ export default function AskCycleFlowWidget({ organizationId }: { organizationId:
       return `Finding: Sales haven't meaningfully fallen.\n\nEvidence: Last 30 days: \u20b9${revenueB.toFixed(2)} vs. the 30 days before that: \u20b9${revenueA.toFixed(2)} (${pctChange >= 0 ? "+" : ""}${pctChange.toFixed(1)}%).\n\nNo action needed based on this comparison.`;
     }
 
-    const { data: items } = await supabase
-      .from("sales_invoice_items")
-      .select("product_id, quantity, products(name, stock, min_stock), sales_invoices!inner(organization_id, type, created_at)")
-      .eq("sales_invoices.organization_id", orgId)
-      .eq("sales_invoices.type", "invoice")
-      .gte("sales_invoices.created_at", periodAStart.toISOString());
+    const items = await fetchAll<any>((from, to) =>
+      supabase
+        .from("sales_invoice_items")
+        .select("id, product_id, quantity, products(name, stock, min_stock), sales_invoices!inner(organization_id, type, created_at)")
+        .eq("sales_invoices.organization_id", orgId)
+        .eq("sales_invoices.type", "invoice")
+        .gte("sales_invoices.created_at", periodAStart.toISOString())
+        .order("id")
+        .range(from, to)
+    );
 
     const qtyA: Record<string, { name: string; qty: number; stock: number; min_stock: number }> = {};
     const qtyB: Record<string, number> = {};
@@ -169,20 +178,21 @@ export default function AskCycleFlowWidget({ organizationId }: { organizationId:
     if (q.includes("today") && q.includes("sale")) {
       const start = new Date();
       start.setHours(0, 0, 0, 0);
-      const { data } = await supabase.from("sales_invoices").select("total").eq("organization_id", orgId).eq("type", "invoice").gte("created_at", start.toISOString());
+      const data = await fetchAll<{ id: string; total: number }>((from, to) => supabase.from("sales_invoices").select("id, total").eq("organization_id", orgId).eq("type", "invoice").gte("created_at", start.toISOString()).order("id").range(from, to));
       const total = (data ?? []).reduce((s, i) => s + Number(i.total), 0);
       return `Today's sales: \u20b9${total.toFixed(2)} across ${data?.length ?? 0} invoice(s).`;
     }
 
     if (q.includes("low stock") || q.includes("out of stock")) {
-      const { data } = await supabase.from("products").select("name, stock, min_stock").eq("organization_id", orgId);
-      const low = (data ?? []).filter((p) => p.stock <= p.min_stock);
+      const { data } = await supabase.rpc("get_low_stock", { p_organization_id: orgId, p_limit: 8 });
+      const low = (data ?? []) as { name: string; stock: number; total: number }[];
+      const lowCount = Number(low[0]?.total ?? 0);
       if (low.length === 0) return "No products are currently low on stock.";
-      return `${low.length} product(s) are low on stock: ${low.slice(0, 8).map((p) => `${p.name} (${p.stock} left)`).join(", ")}${low.length > 8 ? "..." : ""}`;
+      return `${lowCount} product(s) are low on stock: ${low.slice(0, 8).map((p) => `${p.name} (${p.stock} left)`).join(", ")}${lowCount > 8 ? "..." : ""}`;
     }
 
     if (q.includes("top customer")) {
-      const { data } = await supabase.from("sales_invoices").select("customer_id, total, customers(name)").eq("organization_id", orgId).eq("type", "invoice");
+      const data = await fetchAll<any>((from, to) => supabase.from("sales_invoices").select("id, customer_id, total, customers(name)").eq("organization_id", orgId).eq("type", "invoice").order("id").range(from, to));
       const totals: Record<string, { name: string; total: number }> = {};
       for (const inv of data ?? []) {
         if (!inv.customer_id) continue;
@@ -205,7 +215,7 @@ export default function AskCycleFlowWidget({ organizationId }: { organizationId:
       const start = new Date();
       start.setDate(1);
       start.setHours(0, 0, 0, 0);
-      const { data } = await supabase.from("sales_invoices").select("total").eq("organization_id", orgId).eq("type", "invoice").gte("created_at", start.toISOString());
+      const data = await fetchAll<{ id: string; total: number }>((from, to) => supabase.from("sales_invoices").select("id, total").eq("organization_id", orgId).eq("type", "invoice").gte("created_at", start.toISOString()).order("id").range(from, to));
       const total = (data ?? []).reduce((s, i) => s + Number(i.total), 0);
       return `Revenue so far this month: \u20b9${total.toFixed(2)}.`;
     }
@@ -213,14 +223,19 @@ export default function AskCycleFlowWidget({ organizationId }: { organizationId:
     if (q.includes("dead stock") || q.includes("slow moving")) {
       const ninetyDaysAgo = new Date();
       ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
-      const { data: recentSaleItems } = await supabase
-        .from("sales_invoice_items")
-        .select("product_id, sales_invoices!inner(organization_id, created_at)")
-        .eq("sales_invoices.organization_id", orgId)
-        .gte("sales_invoices.created_at", ninetyDaysAgo.toISOString());
+      const recentSaleItems = await fetchAll<any>((from, to) =>
+        supabase
+          .from("sales_invoice_items")
+          .select("id, product_id, sales_invoices!inner(organization_id, type, created_at)")
+          .eq("sales_invoices.organization_id", orgId)
+          .eq("sales_invoices.type", "invoice")
+          .gte("sales_invoices.created_at", ninetyDaysAgo.toISOString())
+          .order("id")
+          .range(from, to)
+      );
 
       const soldProductIds = new Set((recentSaleItems ?? []).map((i: any) => i.product_id));
-      const { data: allProducts } = await supabase.from("products").select("id, name, stock, purchase_price").eq("organization_id", orgId).gt("stock", 0);
+      const allProducts = await fetchAll<any>((from, to) => supabase.from("products").select("id, name, stock, purchase_price").eq("organization_id", orgId).gt("stock", 0).order("id").range(from, to));
       const dead = (allProducts ?? []).filter((p: any) => !soldProductIds.has(p.id));
 
       if (dead.length === 0) return "No dead stock detected \u2014 everything has sold at least once in the last 90 days.";
@@ -242,7 +257,7 @@ export default function AskCycleFlowWidget({ organizationId }: { organizationId:
     setInput("");
     setLoading(true);
 
-    const responseText = await answer(question, organizationId);
+    const responseText = await answer(question, organizationId).catch(() => "Sorry, I couldn't read that just now. Please try again.");
     setMessages((prev) => [...prev, { role: "assistant", text: responseText }]);
     setLoading(false);
   }

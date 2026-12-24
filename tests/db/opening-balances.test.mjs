@@ -6,7 +6,7 @@ await t.db.exec(`insert into auth.users(id) values('${O}'),('${M}'),('${ST}'),('
 await asUser(OT); const ORG2 = (await one(`select create_organization_with_owner('B','O','n','9','','R','B','Karnataka','5','INR','Asia/Kolkata') id`)).id;
 const foreign = (await one(`insert into customers(organization_id,name) values($1,'Theirs') returning id`, [ORG2])).id;
 await asUser(O); const ORG = (await one(`select create_organization_with_owner('A','O','n','9','','R','B','Karnataka','5','INR','Asia/Kolkata') id`)).id;
-await q(`insert into org_members(organization_id,user_id,role) values($1,$2,'manager'),($1,$3,'staff')`, [ORG, M, ST]);
+await asAdmin(); await q(`insert into org_members(organization_id,user_id,role) values($1,$2,'manager'),($1,$3,'staff')`, [ORG, M, ST]); await asUser(O); // the server adds members
 const bal = (c) => t.bal(ORG, c); const get = async () => (await one(`select get_opening_balances($1) r`, [ORG])).r;
 const equal = async () => Number((await one(`select coalesce(sum(l.debit)-sum(l.credit),0) d from journal_entry_lines l join journal_entries e on e.id=l.journal_entry_id where e.organization_id=$1`, [ORG])).d) === 0;
 const P = (await one(`insert into products(organization_id,name,sku,purchase_price,selling_price,gst_rate) values($1,'Cycle','C',4000,5900,18) returning id`, [ORG])).id;

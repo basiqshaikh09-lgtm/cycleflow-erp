@@ -1,12 +1,15 @@
 import { getCurrentOrg } from "@/lib/get-current-org";
+import { fetchAll } from "@/lib/fetch-all";
 
 export default async function CategoriesPage() {
   const { supabase, org } = await getCurrentOrg();
 
-  const { data: products } = await supabase.from("products").select("category").eq("organization_id", org.id);
+  const products = await fetchAll<{ id: string; category: string }>((from, to) =>
+    supabase.from("products").select("id, category").eq("organization_id", org.id).order("id").range(from, to)
+  );
 
   const categoryCounts: Record<string, number> = {};
-  for (const p of products ?? []) categoryCounts[p.category] = (categoryCounts[p.category] ?? 0) + 1;
+  for (const p of products) categoryCounts[p.category] = (categoryCounts[p.category] ?? 0) + 1;
   const categories = Object.entries(categoryCounts).sort((a, b) => b[1] - a[1]);
 
   return (

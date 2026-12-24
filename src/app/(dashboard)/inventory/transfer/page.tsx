@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { fetchAll } from "@/lib/fetch-all";
 import { recordStockMovement } from "@/services/stock-ledger.service";
 import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 
@@ -24,8 +25,11 @@ export default function StockTransferPage() {
       if (!id) return;
       setOrgId(id);
 
-      const { data: productData } = await supabase.from("products").select("id, name, sku").eq("organization_id", id).order("name");
-      setProducts(productData ?? []);
+      try {
+        setProducts(await fetchAll<Product>((from, to) => supabase.from("products").select("id, name, sku").eq("organization_id", id).order("name").order("id").range(from, to)));
+      } catch {
+        toast.error("Could not load the full list. Please refresh the page.");
+      }
 
       const { data: warehouseData } = await supabase.from("warehouses").select("id, name").eq("organization_id", id).order("name");
       setWarehouses(warehouseData ?? []);

@@ -1,12 +1,15 @@
 import { getCurrentOrg } from "@/lib/get-current-org";
+import { fetchAll } from "@/lib/fetch-all";
 
 export default async function BrandsPage() {
   const { supabase, org } = await getCurrentOrg();
 
-  const { data: products } = await supabase.from("products").select("brand").eq("organization_id", org.id).not("brand", "is", null);
+  const products = await fetchAll<{ id: string; brand: string | null }>((from, to) =>
+    supabase.from("products").select("id, brand").eq("organization_id", org.id).not("brand", "is", null).order("id").range(from, to)
+  );
 
   const brandCounts: Record<string, number> = {};
-  for (const p of products ?? []) {
+  for (const p of products) {
     if (!p.brand) continue;
     brandCounts[p.brand] = (brandCounts[p.brand] ?? 0) + 1;
   }

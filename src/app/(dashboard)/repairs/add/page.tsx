@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { fetchAll } from "@/lib/fetch-all";
 import { createRepairTicket } from "@/services/repair.service";
 import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 import QuickAddCustomer from "@/components/quick-add-customer";
@@ -28,8 +29,11 @@ export default function NewRepairPage() {
       if (!id) return;
       setOrgId(id);
 
-      const { data: customerData } = await supabase.from("customers").select("id, name").eq("organization_id", id).order("name");
-      setCustomers(customerData ?? []);
+      try {
+        setCustomers(await fetchAll<Customer>((from, to) => supabase.from("customers").select("id, name").eq("organization_id", id).order("name").order("id").range(from, to)));
+      } catch {
+        toast.error("Could not load the full list. Please refresh the page.");
+      }
 
       const { data: employeeData } = await supabase.from("employees").select("id, name").eq("organization_id", id).order("name");
       setEmployees(employeeData ?? []);

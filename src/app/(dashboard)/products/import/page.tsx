@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Papa from "papaparse";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { fetchAll } from "@/lib/fetch-all";
 import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 import { getOrCreateDefaultWarehouse } from "@/services/warehouse.service";
 import { recordStockMovement } from "@/services/stock-ledger.service";
@@ -143,8 +144,16 @@ export default function ImportProductsPage() {
       return;
     }
 
-    const { data: existingProducts } = await supabase.from("products").select("sku").eq("organization_id", orgId);
-    const existing = new Set((existingProducts ?? []).map((p) => p.sku.toLowerCase().trim()));
+    let existing: Set<string>;
+    try {
+      const existingProducts = await fetchAll<{ id: string; sku: string | null }>((from, to) => supabase.from("products").select("id, sku").eq("organization_id", orgId).order("id").range(from, to));
+      existing = new Set(existingProducts.map((p) => (p.sku ?? "").toLowerCase().trim()));
+    } catch {
+      toast.error("Could not check your existing products. Please try again.");
+      setProgress("");
+      setLoading(false);
+      return;
+    }
     setExistingSkus(existing);
 
     const markup = Number(markupPercent) || 0;

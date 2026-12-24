@@ -1,6 +1,8 @@
 import { getCurrentOrg } from "@/lib/get-current-org";
 import { canAccess } from "@/lib/permissions";
 
+const SALE_TYPE: Record<string, string> = { invoice: "Sale", quotation: "Quotation", sales_order: "Sales order", opening: "Opening balance" };
+
 export default async function ActivityLogPage() {
   const { supabase, org, role } = await getCurrentOrg();
   if (!canAccess(role, "Activity Log")) {
@@ -12,7 +14,7 @@ export default async function ActivityLogPage() {
   for (const m of members ?? []) nameByUserId[m.user_id] = m.full_name ?? m.email ?? "Unknown";
 
   const [{ data: sales }, { data: purchases }, { data: expenses }, { data: repairs }] = await Promise.all([
-    supabase.from("sales_invoices").select("id, invoice_number, total, created_at, created_by").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(20),
+    supabase.from("sales_invoices").select("id, type, invoice_number, total, created_at, created_by").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(20),
     supabase.from("purchase_invoices").select("id, invoice_number, total, created_at, created_by").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(20),
     supabase.from("expenses").select("id, amount, description, created_at, created_by").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(20),
     supabase.from("repair_tickets").select("id, problem, created_at, created_by").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(20),
@@ -20,7 +22,7 @@ export default async function ActivityLogPage() {
 
   type Entry = { type: string; description: string; user: string; date: string };
   const entries: Entry[] = [
-    ...(sales ?? []).map((s) => ({ type: "Sale", description: `${s.invoice_number} — ₹${s.total}`, user: s.created_by ? nameByUserId[s.created_by] ?? "Unknown" : "—", date: s.created_at })),
+    ...(sales ?? []).map((s) => ({ type: SALE_TYPE[s.type] ?? "Sale", description: `${s.invoice_number} — ₹${s.total}`, user: s.created_by ? nameByUserId[s.created_by] ?? "Unknown" : "—", date: s.created_at })),
     ...(purchases ?? []).map((p) => ({ type: "Purchase", description: `${p.invoice_number} — ₹${p.total}`, user: p.created_by ? nameByUserId[p.created_by] ?? "Unknown" : "—", date: p.created_at })),
     ...(expenses ?? []).map((e) => ({ type: "Expense", description: `${e.description ?? "Expense"} — ₹${e.amount}`, user: e.created_by ? nameByUserId[e.created_by] ?? "Unknown" : "—", date: e.created_at })),
     ...(repairs ?? []).map((r) => ({ type: "Repair", description: r.problem, user: r.created_by ? nameByUserId[r.created_by] ?? "Unknown" : "—", date: r.created_at })),

@@ -1,0 +1,38 @@
+import { setup, TODAY } from "./_helpers.mjs";
+const t = await setup(); const { q, one, ok, asUser, asAdmin, allowed, refused } = t;
+const O = "00000000-0000-0000-0000-0000000000a1", A = "00000000-0000-0000-0000-0000000000a2", ST = "00000000-0000-0000-0000-0000000000a3", OT = "00000000-0000-0000-0000-0000000000b1";
+const last = (await t.run("2026-12-24-safety-and-stock-loss.sql")).at(-1).rows[0];
+ok(Number(last.team_rules_left) === 0 && Number(last.guard_ready) === 1 && Number(last.low_stock_ready) === 1, "file runs twice; final check 0, 1, 1", JSON.stringify(last));
+await t.db.exec(`insert into auth.users(id) values('${O}'),('${A}'),('${ST}'),('${OT}')`); await asUser(O);
+const ORG = (await allowed(`select create_organization_with_owner('A','O','n','9','','R','B','Karnataka','5','INR','Asia/Kolkata') id`, [], "a new shop can still be created"))[0].id;
+await refused(`insert into org_members(organization_id,user_id,role) values($1,$2,'admin')`, [ORG, A], "team members are only added through the app's server", "row-level security");
+await asAdmin(); await q(`insert into org_members(organization_id,user_id,role) values($1,$2,'admin'),($1,$3,'staff')`, [ORG, A, ST]); // what the server does
+await asUser(A);
+ok((await q(`update org_members set role='owner' where user_id=$1 returning id`, [A])).length === 0, "an admin cannot make themselves owner");
+ok((await q(`delete from org_members where user_id=$1 returning id`, [O])).length === 0, "an admin cannot remove the owner");
+await refused(`update organizations set owner_id=$2 where id=$1`, [ORG, A], "an admin cannot take over the shop record", "not_authorized");
+await refused(`insert into org_members(organization_id,user_id,role) values($1,$2,'owner')`, [ORG, OT], "an admin cannot add another owner", "row-level security");
+ok((await q(`update organizations set phone='123', auto_backup_enabled=true where id=$1 returning id`, [ORG])).length === 1, "an admin can still save Settings");
+ok((await q(`select * from org_members where organization_id=$1`, [ORG])).length === 3, "the team list can still be read");
+// stock
+await asUser(O); const bal = (c) => t.bal(ORG, c); const pl = async () => (await one(`select get_profit_loss($1) r`, [ORG])).r;
+const P = (await one(`insert into products(organization_id,name,sku,purchase_price,selling_price,gst_rate,min_stock) values($1,'Tyre','T',100,236,18,3) returning id`, [ORG])).id;
+await q(`select complete_purchase($1,null,$2::jsonb,0,'cash',0)`, [ORG, JSON.stringify([{ product_id: P, quantity: 10, unit_cost: 100 }])]);
+const W = (await one(`select id from warehouses`)).id, adj = (d, ty) => q(`select adjust_stock($1,$2,$3,$4,$5)`, [ORG, P, W, d, ty]);
+await adj(-2, "damaged"); await adj(-1, "lost");
+ok(await bal("1200") === 700 && await bal("5200") === 300, "2 damaged + 1 lost: Inventory 700, Stock Loss 300");
+let r = await pl(); ok(Number(r.expenses_total) === 300 && r.expenses[0].name.startsWith("Stock loss"), "Profit & Loss shows the 300 loss", JSON.stringify(r));
+await adj(1, "found"); ok(await bal("5200") === 200 && await bal("1200") === 800, "1 found again: the loss goes down to 200");
+await adj(5, "correction"); await adj(2, "restock"); r = await pl();
+ok(await bal("1200") === 1500 && await bal("3000") === -700 && Number(r.expenses_total) === 200, "stock added by hand goes to equity, profit unchanged");
+ok(Number((await one(`select stock from products where id=$1`, [P])).stock) * 100 === await bal("1200"), "stock in hand and the books agree: 15 x 100");
+const before = await bal("1200"); await adj(3, "opening"); await adj(-1, "transfer_out"); await adj(1, "transfer_in");
+ok(await bal("1200") === before, "opening stock and transfers are not booked here (Opening Balances does that)");
+ok(Number((await one(`select get_opening_balances($1) r`, [ORG])).r.suggested_stock) === 300, "Opening Balances suggests only the 3 opening tyres, nothing twice");
+const e = (await one(`select get_profit_loss($1,${TODAY}-10,${TODAY}-1) r`, [ORG])).r; ok(Number(e.expenses_total) === 0, "a loss counts in its own period only");
+await q(`select complete_sale($1,null,$2::jsonb,0,'cash',236,null)`, [ORG, JSON.stringify([{ product_id: P, quantity: 1, unit_price: 236 }])]); ok(await bal("5000") === 100 && await bal("5200") === 200, "a normal sale is not touched");
+const Z = (await one(`insert into products(organization_id,name,sku,min_stock) values($1,'No cost','Z',5) returning id`, [ORG])).id; await allowed(`select adjust_stock($1,$2,$3,2,'correction')`, [ORG, Z, W], "a product without a cost can still be adjusted");
+const low = await q(`select * from get_low_stock($1)`, [ORG]); ok(low.length === 1 && low[0].name === "No cost" && Number(low[0].total) === 1, "low stock list is right", JSON.stringify(low));
+await asUser(ST); ok((await q(`select * from get_low_stock($1)`, [ORG])).length === 1, "staff can see low stock"); await asUser(OT); await refused(`select * from get_low_stock($1)`, [ORG], "another shop cannot", "not_authorized");
+await asAdmin(); ok((await q(`select journal_entry_id from journal_entry_lines group by 1 having abs(sum(debit)-sum(credit))>0.001`)).length === 0, "every accounting entry balances");
+t.done();

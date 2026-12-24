@@ -21,9 +21,9 @@ export default function NotificationsBell({ organizationId, showDues }: { organi
       const orgId = organizationId;
 
       const [{ data: lowStock }, { data: dueCustomers }, { data: readyRepairs }, { data: warrantyRepairs }] = await Promise.all([
-        supabase.from("products").select("id, name, stock, min_stock").eq("organization_id", orgId),
+        supabase.rpc("get_low_stock", { p_organization_id: orgId, p_limit: 8 }),
         showDues
-          ? supabase.from("customers").select("id, name, pending_amount").eq("organization_id", orgId).gt("pending_amount", 0)
+          ? supabase.from("customers").select("id, name, pending_amount").eq("organization_id", orgId).gt("pending_amount", 0).order("pending_amount", { ascending: false }).limit(8)
           : Promise.resolve({ data: [] as { id: string; name: string; pending_amount: number }[] }),
         supabase.from("repair_tickets").select("id, problem, customers(name)").eq("organization_id", orgId).eq("status", "ready_for_delivery"),
         supabase.from("repair_tickets").select("id, problem, warranty_days, created_at, customers(name)").eq("organization_id", orgId).gt("warranty_days", 0),
@@ -31,7 +31,7 @@ export default function NotificationsBell({ organizationId, showDues }: { organi
 
       const list: Notification[] = [];
 
-      for (const p of (lowStock ?? []).filter((p) => p.stock <= p.min_stock)) {
+      for (const p of (lowStock ?? []) as { id: string; name: string; stock: number }[]) {
         list.push({ id: `stock-${p.id}`, message: `Low stock: ${p.name} (${p.stock} left)`, href: "/products" });
       }
       for (const c of dueCustomers ?? []) {
