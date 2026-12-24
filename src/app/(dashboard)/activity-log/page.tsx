@@ -1,12 +1,38 @@
 import { getCurrentOrg } from "@/lib/get-current-org";
+import Link from "next/link";
 import { canAccess } from "@/lib/permissions";
+import ChangesList from "./changes-list";
 
 const SALE_TYPE: Record<string, string> = { invoice: "Sale", quotation: "Quotation", sales_order: "Sales order", opening: "Opening balance" };
 
-export default async function ActivityLogPage() {
+export default async function ActivityLogPage({ searchParams }: { searchParams: Promise<{ tab?: string; page?: string; what?: string }> }) {
   const { supabase, org, role } = await getCurrentOrg();
   if (!canAccess(role, "Activity Log")) {
     return <div className="bg-card border border-border rounded-lg p-6"><p className="text-muted-foreground text-xs">You don't have access to the Activity Log.</p></div>;
+  }
+
+  const params = await searchParams;
+  const entriesTab = params.tab === "entries";
+  const tab = (on: boolean) => `border rounded-md px-3 py-1.5 text-xs font-medium ${on ? "bg-brand text-brand-foreground border-brand" : "border-border text-foreground"}`;
+  const header = (
+    <div className="space-y-2">
+      <div>
+        <h1 className="text-xl font-bold text-foreground">Activity Log</h1>
+        <p className="text-muted-foreground text-xs">{entriesTab ? "The latest bills, purchases, expenses and repairs, and who made them." : "Who changed what, and when. Nobody can edit or delete this list."}</p>
+      </div>
+      <div className="flex gap-1.5">
+        <Link prefetch={false} href="/activity-log" className={tab(!entriesTab)}>Changes</Link>
+        <Link prefetch={false} href="/activity-log?tab=entries" className={tab(entriesTab)}>New entries</Link>
+      </div>
+    </div>
+  );
+  if (!entriesTab) {
+    return (
+      <div className="space-y-3">
+        {header}
+        <ChangesList supabase={supabase} orgId={org.id} page={Math.max(1, Math.floor(Number(params.page)) || 1)} what={params.what ?? ""} />
+      </div>
+    );
   }
 
   const { data: members } = await supabase.from("org_members").select("user_id, full_name, email").eq("organization_id", org.id);
@@ -30,10 +56,7 @@ export default async function ActivityLogPage() {
 
   return (
     <div className="space-y-3">
-      <div>
-        <h1 className="text-xl font-bold text-foreground">Activity Log</h1>
-        <p className="text-muted-foreground text-xs">Recent actions across sales, purchases, expenses, and repairs</p>
-      </div>
+      {header}
 
       <div className="rounded-lg border border-border bg-card">
         {entries.length === 0 ? (

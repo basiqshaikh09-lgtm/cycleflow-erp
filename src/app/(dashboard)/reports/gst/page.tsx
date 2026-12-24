@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
 import { canAccess } from "@/lib/permissions";
 import { todayIST } from "@/lib/dates";
@@ -55,6 +56,9 @@ export default async function GSTReportPage({
 
   const { data, error } = await supabase.rpc("get_gst_report", { p_organization_id: org.id, p_from: from, p_to: to });
   if (error) console.error("GST report failed:", error.message);
+  const { data: lock } = await supabase.from("period_locks").select("locked_through").eq("organization_id", org.id).maybeSingle();
+  const isLocked = !!lock && lock.locked_through >= to;
+  const isFinished = to < todayIST();
   const r = (data ?? null) as GstReport | null;
 
   const zero: Bucket = { count: 0, taxable: 0, tax: 0 };
@@ -88,6 +92,11 @@ export default async function GSTReportPage({
         <p className="text-muted-foreground text-xs">
           Reference summary for {MONTHS[month - 1]} {year}. Sales returns (credit notes) are subtracted. Use it alongside your CA for actual GSTR filing.
         </p>
+        {isLocked ? (
+          <p className="text-xs text-green-600 mt-1">Locked: these figures can no longer change.</p>
+        ) : isFinished ? (
+          <p className="text-xs text-amber-600 mt-1">Not locked. After you file this month, <Link prefetch={false} href="/reports/month-lock" className="underline">lock it</Link> so nothing changes.</p>
+        ) : null}
       </div>
 
       <form className="flex flex-wrap gap-2">

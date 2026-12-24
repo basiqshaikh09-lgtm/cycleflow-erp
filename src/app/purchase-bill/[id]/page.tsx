@@ -20,6 +20,8 @@ export default async function PurchaseBillPrintPage({
     .single();
 
   if (!invoice) notFound();
+  // the supplier's details as they were when this bill was entered
+  if (invoice.bill_from) invoice.suppliers = { ...(invoice.suppliers ?? {}), ...invoice.bill_from };
 
   const { data: items } = await supabase
     .from("purchase_invoice_items")

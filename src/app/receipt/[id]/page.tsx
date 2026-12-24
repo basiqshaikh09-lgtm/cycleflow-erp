@@ -1,6 +1,7 @@
 import type React from "react";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { withSavedDetails, withSavedProduct } from "@/lib/bill-details";
 import PrintButton from "./print-button";
 import WhatsAppShareButton from "./whatsapp-share-button";
 import { numberToWordsINR } from "@/lib/number-to-words";
@@ -14,15 +15,16 @@ export default async function ReceiptPage({
   const { id } = await params;
   const supabase = createAdminClient();
 
-  const { data: invoice } = await supabase
+  const { data: found } = await supabase
     .from("sales_invoices")
     .select("*, customers(name, phone, email, address, gst, state), organizations(name, address, phone, gst_number, state, logo_url, invoice_footer_text)")
     .eq("id", id)
     .single();
 
-  if (!invoice) {
+  if (!found) {
     notFound();
   }
+  const invoice = withSavedDetails(found);
 
   const { data: items } = await supabase
     .from("sales_invoice_items")
@@ -33,7 +35,7 @@ export default async function ReceiptPage({
   const isInvoice = invoice.type === "invoice";
   const docTitle = isInvoice ? "Tax Invoice" : invoice.type === "sales_order" ? "Sales Order" : invoice.type === "opening" ? "Opening Balance" : "Quotation";
   const docNoLabel = isInvoice ? "Invoice No" : invoice.type === "sales_order" ? "Order No" : "Quotation No";
-  const lines = items ?? [];
+  const lines = (items ?? []).map(withSavedProduct);
   const isInterState = invoice.is_inter_state === true;
   const inclusive = lines.some((l: any) => l.price_mode === "inclusive");
   const totalTax = roundMoney(Number(invoice.tax));
@@ -69,7 +71,7 @@ export default async function ReceiptPage({
           <PrintButton />
           <WhatsAppShareButton
             invoiceId={invoice.id}
-            customerPhone={invoice.customers?.phone}
+            customerPhone={found.customers?.phone ?? invoice.customers?.phone}
             invoiceNumber={invoice.invoice_number}
             total={Number(invoice.total)}
           />

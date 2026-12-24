@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { CorrectOldBills, correctOldBills } from "@/components/correct-old-bills";
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 
 export default function EditProductForm({ product, categories }: { product: any; categories: string[] }) {
   const router = useRouter();
@@ -33,7 +35,7 @@ export default function EditProductForm({ product, categories }: { product: any;
         dealer_price: form.get("dealer_price") ? Number(form.get("dealer_price")) : null,
         mrp: form.get("mrp") ? Number(form.get("mrp")) : null,
         min_stock: Number(form.get("min_stock")) || 0,
-        gst_rate: Number(form.get("gst_rate")) || 18,
+        gst_rate: Number(form.get("gst_rate") ?? 18), // 0% is a real rate: never replace it with 18
         price_type: "inclusive",
       })
       .eq("id", product.id);
@@ -45,7 +47,13 @@ export default function EditProductForm({ product, categories }: { product: any;
       return;
     }
 
-    toast.success("Product updated.");
+    let extra = "";
+    try {
+      extra = await correctOldBills(supabase, form, "product", product.id);
+    } catch (err) {
+      toast.error(`Product saved, but old bills were not corrected: ${getFriendlyErrorMessage(err)}`);
+    }
+    toast.success(`Product updated.${extra}`);
     router.push("/products");
     router.refresh();
   }
@@ -100,6 +108,8 @@ export default function EditProductForm({ product, categories }: { product: any;
         <label className="text-[10px] text-muted-foreground block">Minimum stock
           <input name="min_stock" type="number" defaultValue={product.min_stock} className={input} />
         </label>
+
+        <CorrectOldBills what="the name, SKU and HSN code" />
 
         <button type="submit" disabled={loading} className="w-full bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">
           {loading ? "Saving..." : "Save Changes"}

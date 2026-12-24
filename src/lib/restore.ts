@@ -43,6 +43,7 @@ export async function parseBackup(file: ArrayBuffer): Promise<ParsedBackup> {
 
   const tables: ParsedBackup["tables"] = [];
   for (const spec of BACKUP_TABLES) {
+    if (spec.noRestore) continue;
     const ws = wb.getWorksheet(spec.sheet);
     if (!ws) continue;
     const headers: (string | null)[] = [];

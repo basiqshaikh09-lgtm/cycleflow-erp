@@ -10,7 +10,7 @@ const num = (v: unknown) => Number(v ?? 0);
 
 type Pl = {
   invoice_count: number;
-  sales: number;
+  sales: number; // after returns
   returns: number;
   cogs: number;
   expenses: { name: string; amount: number }[];
@@ -49,9 +49,10 @@ export default async function ProfitLossPage({
   if (error) console.error("Profit & loss failed:", error.message);
   const pl = (data ?? null) as Pl | null;
 
-  const grossSales = num(pl?.sales);
+  // the database already gives sales AFTER returns; add them back only to show both lines
   const returns = num(pl?.returns);
-  const netSales = grossSales - returns;
+  const netSales = num(pl?.sales);
+  const grossSales = netSales + returns;
   const cogs = num(pl?.cogs);
   const grossProfit = netSales - cogs;
   const expenses = pl?.expenses ?? [];

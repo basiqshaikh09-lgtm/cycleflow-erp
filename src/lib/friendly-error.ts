@@ -52,6 +52,13 @@ export function getFriendlyErrorMessage(error: any): string {
   if (message.includes("restore_failed")) {
     return `Nothing was loaded. ${message.replace(/^.*restore_failed: /, "Problem in ")}`.slice(0, 300);
   }
+  if (message.includes("month_locked")) {
+    const until = /up to (.+)$/.exec(message)?.[1];
+    return `That month is locked${until ? ` (locked up to ${until})` : ""}, so nothing dated in it can change. Use a later date, or ask the owner to unlock it in Reports, Month Lock.`;
+  }
+  if (message.includes("lock_month")) {
+    return "Only a finished month can be locked.";
+  }
   if (message.includes("reason_needed")) {
     return "Write a short reason.";
   }

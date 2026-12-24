@@ -164,7 +164,9 @@ export default function ImportProductsPage() {
       const sku = mapping.sku ? (row[mapping.sku] ?? "").trim() : "";
       const purchase_price = mapping.purchase_price ? Number(row[mapping.purchase_price]) || 0 : 0;
 
-      let gst_rate = mapping.gst_rate ? Number(row[mapping.gst_rate]) : 18;
+      // an empty GST cell means "not given" (18%), not 0%
+      const gstCell = mapping.gst_rate ? (row[mapping.gst_rate] ?? "").toString().replace("%", "").trim() : "";
+      let gst_rate = gstCell === "" ? 18 : Number(gstCell);
       if (isNaN(gst_rate) || !VALID_GST_RATES.includes(gst_rate)) gst_rate = 18;
 
       // Selling prices include GST. A missing price is cost + markup, then GST on top.

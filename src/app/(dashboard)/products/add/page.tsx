@@ -73,7 +73,7 @@ export default function AddProductPage() {
       mrp: form.get("mrp") ? Number(form.get("mrp")) : undefined,
       stock: 0,
       min_stock: Number(form.get("min_stock")) || 0,
-      gst_rate: Number(form.get("gst_rate")) || 18,
+      gst_rate: Number(form.get("gst_rate") ?? 18), // 0% is a real rate: never replace it with 18
       price_type: "inclusive",
     });
 

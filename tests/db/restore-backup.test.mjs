@@ -2,7 +2,7 @@ import { setup } from "./_helpers.mjs";
 import { busyShop, shopPicture } from "./_busy-shop.mjs";
 const t = await setup(); const { q, one, ok, asUser, asAdmin, allowed, refused } = t;
 const A = "00000000-0000-0000-0000-0000000000a1", B = "00000000-0000-0000-0000-0000000000b1", M = "00000000-0000-0000-0000-0000000000a2";
-const last = (await t.run("2026-12-24-restore-backup.sql")).at(-1).rows[0]; ok(Number(last.restore_ready) === 4, "file runs twice; final check shows 4");
+const last = (await t.run("2026-12-24-restore-backup.sql")).at(-1).rows[0]; await t.run("2026-12-25-history-and-month-lock.sql"); ok(Number(last.restore_ready) === 4, "file runs twice; final check shows 4");
 await t.db.exec(`insert into auth.users(id) values('${A}'),('${B}'),('${M}')`);
 const OLD = await busyShop(t, A, "Old Shop"), before = await shopPicture(t, A, OLD);
 const tables = (await (async () => { await asAdmin(); return one(`select _restore_tables() a`); })()).a;
@@ -38,7 +38,7 @@ const E2 = await mk(B, "E2"); let msg = ""; try { await load(E2, { ...file, sale
 ok(msg.includes("restore_failed: sheet sales_invoice_items") && (await q(`select 1 from products where organization_id=$1`, [E2])).length === 0, "one bad row: nothing at all is loaded, and it says which sheet", msg);
 // 5. an old backup, before today's columns and tables
 const strip = (rows, ...k) => rows.map((x) => { const y = { ...x }; k.forEach((c) => delete y[c]); return y; });
-const oldFile = { ...file, repair_tickets: strip(file.repair_tickets, "price_mode", "discount"), sales_invoice_items: strip(file.sales_invoice_items, "unit_cost"), purchase_invoices: strip(file.purchase_invoices, "is_opening"), invoice_counters: [], barcode_counters: [], employee_pay: [], opening_balances: [] };
-const o = await load(E2, oldFile); await asAdmin(); const rt = await one(`select price_mode m, discount::int d from repair_tickets where organization_id=$1`, [E2]), cn = await one(`select next_value::int n from invoice_counters where organization_id=$1 and counter_type='sales_invoice'`, [E2]); ok(o.counts.products === 2 && rt.m === "exclusive" && rt.d === 0 && cn.n === 3, "an older backup loads too; numbering is worked out from the bills", JSON.stringify([rt, cn]));
+const oldFile = { ...file, repair_tickets: strip(file.repair_tickets, "price_mode", "discount"), sales_invoice_items: strip(file.sales_invoice_items, "unit_cost", "product_name", "product_sku", "hsn"), purchase_invoices: strip(file.purchase_invoices, "is_opening", "bill_from"), sales_invoices: strip(file.sales_invoices, "bill_to", "bill_from"), period_locks: [], invoice_counters: [], barcode_counters: [], employee_pay: [], opening_balances: [] };
+const o = await load(E2, oldFile); await asAdmin(); const rt = await one(`select price_mode m, discount::int d from repair_tickets where organization_id=$1`, [E2]), cn = await one(`select next_value::int n from invoice_counters where organization_id=$1 and counter_type='sales_invoice'`, [E2]); const bd = await one(`select count(*)::int n from sales_invoices where organization_id=$1 and bill_from->>'name'='Old Shop'`, [E2]); ok(bd.n === file.sales_invoices.length, "bills from an older backup get their names filled in", JSON.stringify(bd)); ok(o.counts.products === 2 && rt.m === "exclusive" && rt.d === 0 && cn.n === 3, "an older backup loads too; numbering is worked out from the bills", JSON.stringify([rt, cn]));
 await asAdmin(); ok(Number((await one(`select count(*) n from restore_jobs where organization_id in ($1,$2)`, [NEW, E2])).n) === 0, "finished restores leave nothing behind");
 t.done();

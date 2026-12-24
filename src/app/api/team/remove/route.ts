@@ -36,7 +36,7 @@ export async function POST(request: Request) {
 
   const { data: callerMembership } = await supabase
     .from("org_members")
-    .select("role")
+    .select("role, full_name")
     .eq("user_id", user.id)
     .eq("organization_id", organizationId)
     .maybeSingle();
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
 
   const { data: targetMember, error: targetError } = await admin
     .from("org_members")
-    .select("role")
+    .select("role, full_name, email")
     .eq("id", memberId)
     .eq("organization_id", organizationId)
     .single();
@@ -75,6 +75,13 @@ export async function POST(request: Request) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
+
+  const { error: logError } = await admin.from("audit_log").insert({
+    organization_id: organizationId, user_id: user.id, user_name: callerMembership.full_name || user.email || null,
+    action: "deleted", entity: "team member", entity_name: targetMember.full_name || targetMember.email || null,
+    changes: [{ field: "role", from: targetMember.role, to: null }],
+  });
+  if (logError) console.error("Could not write the history line:", logError.message);
 
   return NextResponse.json({ success: true });
 }

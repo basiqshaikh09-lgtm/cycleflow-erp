@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { CorrectOldBills, correctOldBills } from "@/components/correct-old-bills";
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 import StateSelect from "@/components/state-select";
 
 export default function EditSupplierForm({ supplier }: { supplier: any }) {
@@ -41,7 +43,13 @@ export default function EditSupplierForm({ supplier }: { supplier: any }) {
       return;
     }
 
-    toast.success("Supplier updated.");
+    let extra = "";
+    try {
+      extra = await correctOldBills(supabase, form, "supplier", supplier.id);
+    } catch (err) {
+      toast.error(`Supplier saved, but old bills were not corrected: ${getFriendlyErrorMessage(err)}`);
+    }
+    toast.success(`Supplier updated.${extra}`);
     router.push("/suppliers");
     router.refresh();
   }
@@ -67,6 +75,8 @@ export default function EditSupplierForm({ supplier }: { supplier: any }) {
           <input name="bank_account_number" defaultValue={supplier.bank_account_number ?? ""} placeholder="Account Number" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         </div>
         <input name="bank_ifsc" defaultValue={supplier.bank_ifsc ?? ""} placeholder="IFSC Code" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+
+        <CorrectOldBills what="the name, address, state and GST number" />
 
         <button type="submit" disabled={loading} className="w-full bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">
           {loading ? "Saving..." : "Save Changes"}

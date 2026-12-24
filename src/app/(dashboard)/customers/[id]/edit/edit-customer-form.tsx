@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { CorrectOldBills, correctOldBills } from "@/components/correct-old-bills";
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 import StateSelect from "@/components/state-select";
 
 export default function EditCustomerForm({ customer }: { customer: any }) {
@@ -39,7 +41,13 @@ export default function EditCustomerForm({ customer }: { customer: any }) {
       return;
     }
 
-    toast.success("Customer updated.");
+    let extra = "";
+    try {
+      extra = await correctOldBills(supabase, form, "customer", customer.id);
+    } catch (err) {
+      toast.error(`Customer saved, but old bills were not corrected: ${getFriendlyErrorMessage(err)}`);
+    }
+    toast.success(`Customer updated.${extra}`);
     router.push("/customers");
     router.refresh();
   }
@@ -63,6 +71,8 @@ export default function EditCustomerForm({ customer }: { customer: any }) {
         </select>
 
         <textarea name="notes" defaultValue={customer.notes ?? ""} placeholder="Notes" className="w-full border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+
+        <CorrectOldBills what="the name, address, state and GST number" />
 
         <button type="submit" disabled={loading} className="w-full bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">
           {loading ? "Saving..." : "Save Changes"}

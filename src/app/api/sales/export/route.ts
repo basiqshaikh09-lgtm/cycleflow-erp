@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { withSavedDetails } from "@/lib/bill-details";
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentOrg } from "@/lib/get-current-org";
 import { safeFileName } from "@/lib/backup-format";
@@ -83,7 +84,8 @@ export async function GET(request: NextRequest) {
     });
     const firstDataRow = headerRow.number + 1;
 
-    for (const inv of rows) {
+    for (const row of rows) {
+      const inv = withSavedDetails(row);
       const tax = roundMoney(Number(inv.tax ?? 0));
       const taxable = inv.taxable_value != null
         ? roundMoney(Number(inv.taxable_value))

@@ -5,6 +5,7 @@ export interface TableSpec {
   parent?: string; // for tables that belong to a parent record (no organization_id of their own)
   byId?: boolean; // the organization's own row
   orderBy?: string; // unique column to page by (default "id")
+  noRestore?: boolean; // kept in the file for reading, never loaded back
 }
 
 export const BACKUP_TABLES: TableSpec[] = [
@@ -44,6 +45,8 @@ export const BACKUP_TABLES: TableSpec[] = [
   { sheet: "Leads", table: "leads" },
   { sheet: "Customer Notes", table: "customer_communications" },
   { sheet: "Price Changes", table: "price_change_log" },
+  { sheet: "Month Lock", table: "period_locks", orderBy: "organization_id" },
+  { sheet: "Activity History", table: "audit_log", noRestore: true },
   { sheet: "Bill Counters", table: "invoice_counters", orderBy: "counter_type" },
   { sheet: "Barcode Counter", table: "barcode_counters", orderBy: "organization_id" },
 ];

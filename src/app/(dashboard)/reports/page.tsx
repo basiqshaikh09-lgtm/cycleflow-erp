@@ -68,6 +68,7 @@ export default async function ReportsPage() {
           <Link prefetch={false} href="/reports/health-score" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Health Score</Link>
           <Link prefetch={false} href="/reports/gst" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">GST</Link>
           <Link prefetch={false} href="/reports/tally-export" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Tally Export</Link>
+          <Link prefetch={false} href="/reports/month-lock" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Month Lock</Link>
           <Link prefetch={false} href="/reports/accounting-issues" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Sync Issues</Link>
         </div>
       </div>
