@@ -12,6 +12,8 @@ import { getPOSCache, setPOSCache, invalidatePOSCache } from "@/lib/pos-cache";
 import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 import { computeInclusiveTotals, formatMoney, roundMoney } from "@/lib/money";
 import { fetchAll } from "@/lib/fetch-all";
+import { createCustomer } from "@/services/customer.service";
+import { rememberBillNumber, showNumber, whatsappNumber } from "@/lib/whatsapp";
 
 interface Product {
   id: string;
@@ -27,6 +29,7 @@ interface Product {
 interface Customer {
   id: string;
   name: string;
+  phone?: string | null;
   pricing_tier: string;
 }
 
@@ -44,6 +47,9 @@ interface Cart {
   id: string;
   label: string;
   customerId: string;
+  phone: string; // WhatsApp number for the bill
+  newName: string; // name for a number that is not saved yet
+  pickedByPhone: boolean; // the customer was found from the number, not chosen from the list
   items: CartItem[];
   discountEnabled: boolean;
   discount: number;
@@ -61,6 +67,9 @@ function createEmptyCart(cartNumber: number): Cart {
     id: crypto.randomUUID(),
     label: `Cart ${cartNumber}`,
     customerId: "",
+    phone: "",
+    newName: "",
+    pickedByPhone: false,
     items: [],
     discountEnabled: false,
     discount: 0,
@@ -118,7 +127,7 @@ export default function POSPage() {
         customerData = await fetchAll<any>((from, to) =>
           supabase
             .from("customers")
-            .select("id, name, pricing_tier")
+            .select("id, name, phone, pricing_tier")
             .eq("organization_id", id)
             .order("name")
             .order("id")
@@ -195,10 +204,27 @@ export default function POSPage() {
   }
 
   function handleCustomerCreated(newCustomer: { id: string; name: string; phone?: string | null }) {
-    setCustomers((prev) => [...prev, { id: newCustomer.id, name: newCustomer.name, pricing_tier: "retail" }]);
-    updateActiveCart({ customerId: newCustomer.id });
+    setCustomers((prev) => [...prev, { id: newCustomer.id, name: newCustomer.name, phone: newCustomer.phone, pricing_tier: "retail" }]);
+    updateActiveCart({ customerId: newCustomer.id, pickedByPhone: false, phone: showNumber(whatsappNumber(newCustomer.phone)) || activeCart.phone });
     setShowQuickAdd(false);
     invalidatePOSCache();
+  }
+
+  const billNumber = whatsappNumber(activeCart.phone);
+  const pickedCustomer = customers.find((c) => c.id === activeCart.customerId);
+  const sameNumber = billNumber ? customers.filter((c) => whatsappNumber(c.phone) === billNumber) : [];
+
+  function handleCustomerChange(customerId: string) {
+    const customer = customers.find((c) => c.id === customerId);
+    updateActiveCart({ customerId, pickedByPhone: false, newName: "", phone: showNumber(whatsappNumber(customer?.phone)) });
+  }
+
+  // A saved customer's number picks that customer. If the number is then corrected, the customer is dropped again.
+  function handlePhoneChange(phone: string) {
+    const number = whatsappNumber(phone);
+    if (activeCart.customerId && !activeCart.pickedByPhone) { updateActiveCart({ phone }); return; }
+    const found = number ? customers.filter((c) => whatsappNumber(c.phone) === number) : [];
+    updateActiveCart({ phone, customerId: found.length === 1 ? found[0].id : "", pickedByPhone: found.length === 1 });
   }
 
   // Search the catalogue already in the browser (instant for scanning, no server work).
@@ -272,6 +298,7 @@ export default function POSPage() {
       toast.error("The amount paid is more than the bill total.");
       return;
     }
+    if (activeCart.phone.trim() && !billNumber) { toast.error("Check the WhatsApp number. It should be a 10-digit mobile number."); return; }
 
     if (activeCart.customerId && due > 0) {
       const { data: customer } = await supabase
@@ -291,9 +318,24 @@ export default function POSPage() {
 
     setLoading(true);
     try {
+      let customerId = activeCart.customerId;
+      if (!customerId && billNumber && sameNumber.length === 0) {
+        // save the new number as a customer; if that fails, the sale still goes through as a walk-in
+        const name = activeCart.newName.trim() || showNumber(billNumber);
+        const { data: saved, error: saveError } = await createCustomer({ organization_id: orgId, name, phone: billNumber.slice(2) });
+        if (saved) {
+          customerId = saved.id;
+          setCustomers((prev) => [...prev, { id: saved.id, name, phone: billNumber.slice(2), pricing_tier: "retail" }]);
+          updateActiveCart({ customerId: saved.id, pickedByPhone: true }); // a second try must not save the customer twice
+        } else console.error("Customer not saved:", saveError?.message);
+      } else if (pickedCustomer && billNumber && !pickedCustomer.phone?.trim()) {
+        // employees may not change customers; then the number is used for this bill only
+        await supabase.from("customers").update({ phone: billNumber.slice(2) }).eq("id", pickedCustomer.id);
+      }
+
       const invoice = await createSalesInvoice(supabase, {
         organizationId: orgId,
-        customerId: activeCart.customerId || undefined,
+        customerId: customerId || undefined,
         items: activeCart.items.map((i) => ({
           product_id: i.product_id,
           quantity: i.quantity,
@@ -315,6 +357,7 @@ export default function POSPage() {
       }
 
       invalidatePOSCache();
+      rememberBillNumber(invoice.id, billNumber);
 
       if (carts.length === 1) {
         const freshCart = createEmptyCart(1);
@@ -430,7 +473,7 @@ export default function POSPage() {
           <div className="bg-card border border-border rounded-lg p-3 space-y-2.5">
             <div>
               <label className="text-xs font-medium block mb-1 text-foreground">Customer</label>
-              <select value={activeCart.customerId} onChange={(e) => updateActiveCart({ customerId: e.target.value })} className={`${field} mb-1.5`}>
+              <select value={activeCart.customerId} onChange={(e) => handleCustomerChange(e.target.value)} className={`${field} mb-1.5`}>
                 <option value="">Walk-in Customer</option>
                 {customers.map((c) => (
                   <option key={c.id} value={c.id}>{c.name} {c.pricing_tier === "dealer" ? "(Dealer)" : ""}</option>
@@ -445,6 +488,23 @@ export default function POSPage() {
                   </button>
                 )
               )}
+            </div>
+
+            <div>
+              <label className="text-xs font-medium block text-foreground">Customer WhatsApp number (optional)
+                <input type="tel" inputMode="tel" autoComplete="off" value={activeCart.phone} onChange={(e) => handlePhoneChange(e.target.value)} placeholder="98765 43210" className={`${field} mt-1 font-normal`} />
+              </label>
+              {billNumber && !activeCart.customerId && sameNumber.length === 0 && (
+                <input value={activeCart.newName} onChange={(e) => updateActiveCart({ newName: e.target.value })} placeholder="Customer name (optional)" aria-label="Customer name" className={`${field} mt-1.5`} />
+              )}
+              <p className="text-[10px] text-muted-foreground mt-1">
+                {!billNumber ? "To send the bill after the sale."
+                  : activeCart.pickedByPhone && pickedCustomer ? `Saved customer: ${pickedCustomer.name}.`
+                  : sameNumber.length > 1 && !activeCart.customerId ? `${sameNumber.length} customers have this number. Choose one above, or continue as walk-in.`
+                  : !activeCart.customerId ? "New number. Saved as a customer with this sale."
+                  : pickedCustomer?.phone?.trim() && whatsappNumber(pickedCustomer.phone) !== billNumber ? "Used for this bill only. The saved number does not change."
+                  : "The bill can be sent to this number after the sale."}
+              </p>
             </div>
 
             <div>

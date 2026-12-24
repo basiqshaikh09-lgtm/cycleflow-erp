@@ -67,13 +67,15 @@ export default async function ReceiptPage({
   return (
     <div className="min-h-screen bg-slate-100 py-4 sm:py-8 print:bg-white print:py-0 text-slate-900">
       <div className="max-w-3xl mx-auto px-2 sm:px-0">
-        <div className="mb-4 print:hidden flex gap-2 justify-center">
+        <div className="mb-4 print:hidden flex flex-wrap gap-2 justify-center">
           <PrintButton />
           <WhatsAppShareButton
             invoiceId={invoice.id}
             customerPhone={found.customers?.phone ?? invoice.customers?.phone}
             invoiceNumber={invoice.invoice_number}
             total={Number(invoice.total)}
+            shopName={invoice.organizations?.name}
+            docName={isInvoice ? "bill" : docTitle.toLowerCase()}
           />
         </div>
 

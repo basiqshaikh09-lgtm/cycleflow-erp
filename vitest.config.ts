@@ -9,5 +9,6 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    include: ["src/**/*.test.ts"], // tests/db runs on its own, see tests/db/README.md
   },
 });

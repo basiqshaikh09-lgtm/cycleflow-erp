@@ -10,6 +10,7 @@ const FIELD: Record<string, string> = {
 };
 const MONEY = new Set(["purchase_price", "selling_price", "mrp", "dealer_price", "credit_limit", "pay_rate", "written_off", "bank", "cash", "stock_value", "amount", "discount"]);
 const PERCENT = new Set(["gst_rate", "tax_percent"]);
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WORDS: Record<string, string> = { true: "on", false: "off", restock: "stock added by hand", correction: "correction", damaged: "damaged", lost: "lost", found: "found" };
 
 function show(field: string, v: string | number | null): string {
@@ -17,6 +18,8 @@ function show(field: string, v: string | number | null): string {
   if (MONEY.has(field)) return `₹${Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
   if (PERCENT.has(field)) return `${Number(v)}%`;
   if (field === "quantity") return Number(v) > 0 ? `+${v}` : String(v);
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v));
+  if (day) return `${Number(day[3])} ${MONTHS[Number(day[2]) - 1]} ${day[1]}`;
   return WORDS[String(v)] ?? String(v).replace(/_/g, " ");
 }
 

@@ -40,7 +40,7 @@ export default async function ChangesList({ supabase, orgId, page, what }: { sup
               <div key={r.id} className="p-3 text-xs flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
                 <div className="min-w-0">
                   <p className="text-foreground">
-                    <span className={`font-semibold capitalize ${COLOR[r.action] ?? ""}`}>{r.action}</span> {r.entity}{r.entity_name ? <>: <span className="font-medium">{r.entity_name}</span></> : null}
+                    <span className={`font-semibold capitalize ${COLOR[r.action] ?? ""}`}>{r.action}</span> {r.entity === "month lock" ? "months" : r.entity}{r.entity_name ? <>: <span className="font-medium">{r.entity_name}</span></> : null}
                   </p>
                   {detail && <p className="text-muted-foreground break-words">{detail}</p>}
                   {r.note && <p className="text-muted-foreground break-words">Reason: {r.note}</p>}
