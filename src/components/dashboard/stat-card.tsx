@@ -12,10 +12,10 @@ export default function StatCard({
   icon,
 }: StatCardProps) {
   return (
-    <div className="rounded-2xl border bg-white p-6 shadow-sm">
+    <div className="rounded-2xl border bg-card p-6 shadow-sm">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             {title}
           </p>
 
@@ -24,7 +24,7 @@ export default function StatCard({
           </h2>
         </div>
 
-        <div className="rounded-xl bg-slate-100 p-4">
+        <div className="rounded-xl bg-muted p-4">
           {icon}
         </div>
       </div>

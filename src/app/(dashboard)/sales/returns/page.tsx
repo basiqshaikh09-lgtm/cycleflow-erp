@@ -13,16 +13,16 @@ export default async function ReturnsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl md:text-3xl font-bold">Returns & Credit Notes</h1>
-        <p className="text-slate-500 text-sm">All processed returns.</p>
+        <p className="text-muted-foreground text-sm">All processed returns.</p>
       </div>
 
-      <div className="rounded-2xl border bg-white">
+      <div className="rounded-2xl border bg-card">
         {!creditNotes || creditNotes.length === 0 ? (
-          <p className="text-slate-600 p-8">No returns yet.</p>
+          <p className="text-foreground p-8">No returns yet.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left">
+              <thead className="bg-muted text-left">
                 <tr>
                   <th className="p-4 whitespace-nowrap">Credit Note #</th>
                   <th className="p-4 whitespace-nowrap">Original Invoice</th>

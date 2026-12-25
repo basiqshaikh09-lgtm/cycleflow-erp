@@ -46,31 +46,31 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-6 text-slate-900">
+    <div className="min-h-screen flex items-center justify-center bg-muted dark:bg-background p-6 text-foreground">
       <div className="w-full max-w-sm space-y-6">
         <div className="flex items-center gap-2 justify-center">
-          <div className="bg-slate-900 text-white rounded-xl p-2">
+          <div className="bg-primary text-primary-foreground rounded-xl p-2">
             <Bike size={22} />
           </div>
-          <span className="text-lg font-bold text-slate-900">CycleFlow ERP</span>
+          <span className="text-lg font-bold text-foreground">CycleFlow ERP</span>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
-          <h1 className="text-xl font-bold text-slate-900">Reset Password</h1>
+        <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
+          <h1 className="text-xl font-bold text-foreground">Reset Password</h1>
 
           {sent ? (
-            <p className="text-slate-600 text-sm mt-3">
+            <p className="text-foreground text-sm mt-3">
               Check your email for a link to reset your password.
             </p>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4 mt-4">
-              <p className="text-slate-500 text-sm">Enter your email and we&apos;ll send you a reset link.</p>
+              <p className="text-muted-foreground text-sm">Enter your email and we&apos;ll send you a reset link.</p>
               <input
                 name="email"
                 type="email"
                 placeholder="you@business.com"
                 required
-                className="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                className="w-full border border-border rounded-lg px-3.5 py-2.5 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent"
               />
 
               <Turnstile onToken={setCaptchaToken} resetKey={captchaReset} />
@@ -78,14 +78,14 @@ export default function ForgotPasswordPage() {
               <button
                 type="submit"
                 disabled={loading || !captchaToken}
-                className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-lg py-2.5 text-sm font-medium transition"
+                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg py-2.5 text-sm font-medium transition"
               >
                 {loading ? "Sending..." : !captchaToken ? "Verifying…" : "Send Reset Link"}
               </button>
             </form>
           )}
 
-          <Link prefetch={false} href="/login" className="block text-center text-sm text-slate-500 hover:text-slate-900 mt-4">
+          <Link prefetch={false} href="/login" className="block text-center text-sm text-muted-foreground hover:text-foreground mt-4">
             Back to login
           </Link>
         </div>

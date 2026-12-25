@@ -266,7 +266,7 @@ export default function AskCycleFlowWidget({ organizationId }: { organizationId:
     <>
       <button
         onClick={() => setOpen((v) => !v)}
-        className="fixed bottom-6 right-6 z-40 bg-black text-white rounded-full w-14 h-14 flex items-center justify-center shadow-lg hover:scale-105 transition"
+        className="fixed bottom-6 right-6 z-40 bg-primary text-primary-foreground rounded-full w-14 h-14 flex items-center justify-center shadow-lg hover:scale-105 transition"
         title="Ask CycleFlow"
       >
         {open ? <X size={22} /> : <Sparkles size={22} />}
@@ -283,7 +283,7 @@ export default function AskCycleFlowWidget({ organizationId }: { organizationId:
           <div className="flex-1 overflow-y-auto p-4 space-y-3">
             {messages.map((m, i) => (
               <div key={i} className={m.role === "user" ? "text-right" : "text-left"}>
-                <span className={`inline-block px-3 py-2 rounded-xl text-sm max-w-[85%] whitespace-pre-line ${m.role === "user" ? "bg-black text-white" : "bg-muted text-foreground"}`}>
+                <span className={`inline-block px-3 py-2 rounded-xl text-sm max-w-[85%] whitespace-pre-line ${m.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"}`}>
                   {m.text}
                 </span>
               </div>
@@ -299,7 +299,7 @@ export default function AskCycleFlowWidget({ organizationId }: { organizationId:
               placeholder="Ask something..."
               className="flex-1 border border-border bg-background text-foreground rounded-lg p-2 text-sm"
             />
-            <button onClick={handleSend} disabled={loading} className="bg-black text-white rounded-lg px-3 py-2 text-sm font-medium">
+            <button onClick={handleSend} disabled={loading} className="bg-primary text-primary-foreground rounded-lg px-3 py-2 text-sm font-medium">
               Send
             </button>
           </div>

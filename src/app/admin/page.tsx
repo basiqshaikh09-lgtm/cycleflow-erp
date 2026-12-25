@@ -10,7 +10,7 @@ export default async function AdminPage() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return <div className="p-8 text-sm text-slate-600">Please log in.</div>;
+    return <div className="p-8 text-sm text-foreground">Please log in.</div>;
   }
 
   const { data: isAdmin } = await supabase
@@ -21,10 +21,10 @@ export default async function AdminPage() {
 
   if (!isAdmin) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen flex items-center justify-center bg-muted dark:bg-background">
         <div className="text-center space-y-2">
-          <p className="text-slate-900 font-semibold">Not authorized</p>
-          <p className="text-slate-500 text-sm">This page is restricted to platform administrators.</p>
+          <p className="text-foreground font-semibold">Not authorized</p>
+          <p className="text-muted-foreground text-sm">This page is restricted to platform administrators.</p>
         </div>
       </div>
     );
@@ -54,11 +54,11 @@ export default async function AdminPage() {
     bug: "bg-red-100 text-red-700",
     confusing: "bg-yellow-100 text-yellow-700",
     idea: "bg-blue-100 text-blue-700",
-    other: "bg-slate-100 text-slate-700",
+    other: "bg-muted text-foreground",
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-muted dark:bg-background">
       <header className="bg-slate-900 text-white px-6 py-3 flex items-center justify-between">
         <h1 className="font-bold text-sm">CycleFlow — Platform Admin</h1>
         <SignOutButton />
@@ -66,29 +66,29 @@ export default async function AdminPage() {
 
       <div className="max-w-5xl mx-auto p-6 space-y-6">
         <div className="grid grid-cols-3 gap-3">
-          <div className="bg-white border rounded-lg p-4">
-            <p className="text-xs text-slate-500">Total Shops</p>
-            <p className="text-2xl font-bold text-slate-900">{orgs?.length ?? 0}</p>
+          <div className="bg-card border rounded-lg p-4">
+            <p className="text-xs text-muted-foreground">Total Shops</p>
+            <p className="text-2xl font-bold text-foreground">{orgs?.length ?? 0}</p>
           </div>
-          <div className="bg-white border rounded-lg p-4">
-            <p className="text-xs text-slate-500">Total Feedback</p>
-            <p className="text-2xl font-bold text-slate-900">{feedback?.length ?? 0}</p>
+          <div className="bg-card border rounded-lg p-4">
+            <p className="text-xs text-muted-foreground">Total Feedback</p>
+            <p className="text-2xl font-bold text-foreground">{feedback?.length ?? 0}</p>
           </div>
-          <div className="bg-white border rounded-lg p-4">
-            <p className="text-xs text-slate-500">Bugs Reported</p>
-            <p className="text-2xl font-bold text-slate-900">{(feedback ?? []).filter((f) => f.type === "bug").length}</p>
+          <div className="bg-card border rounded-lg p-4">
+            <p className="text-xs text-muted-foreground">Bugs Reported</p>
+            <p className="text-2xl font-bold text-foreground">{(feedback ?? []).filter((f) => f.type === "bug").length}</p>
           </div>
         </div>
 
         <div>
-          <h2 className="text-sm font-semibold text-slate-900 mb-2">Registered Shops</h2>
-          <div className="bg-white border rounded-lg overflow-hidden">
+          <h2 className="text-sm font-semibold text-foreground mb-2">Registered Shops</h2>
+          <div className="bg-card border rounded-lg overflow-hidden">
             {!orgs || orgs.length === 0 ? (
-              <p className="p-6 text-xs text-slate-500">No shops registered yet.</p>
+              <p className="p-6 text-xs text-muted-foreground">No shops registered yet.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
-                  <thead className="bg-slate-50 text-left">
+                  <thead className="bg-muted text-left">
                     <tr>
                       <th className="p-3">Shop Name</th>
                       <th className="p-3">Owner</th>
@@ -117,10 +117,10 @@ export default async function AdminPage() {
         </div>
 
         <div>
-          <h2 className="text-sm font-semibold text-slate-900 mb-2">Feedback From All Shops</h2>
-          <div className="bg-white border rounded-lg overflow-hidden">
+          <h2 className="text-sm font-semibold text-foreground mb-2">Feedback From All Shops</h2>
+          <div className="bg-card border rounded-lg overflow-hidden">
             {!feedback || feedback.length === 0 ? (
-              <p className="p-6 text-xs text-slate-500">No feedback submitted yet.</p>
+              <p className="p-6 text-xs text-muted-foreground">No feedback submitted yet.</p>
             ) : (
               <div className="divide-y max-h-[600px] overflow-y-auto">
                 {feedback.map((f: any) => (
@@ -130,12 +130,12 @@ export default async function AdminPage() {
                         <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium capitalize ${typeColors[f.type] ?? typeColors.other}`}>
                           {f.type}
                         </span>
-                        <span className="text-xs font-medium text-slate-700">{f.organizations?.name ?? "Unknown shop"}</span>
+                        <span className="text-xs font-medium text-foreground">{f.organizations?.name ?? "Unknown shop"}</span>
                       </div>
-                      <span className="text-[10px] text-slate-400">{new Date(f.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
+                      <span className="text-[10px] text-muted-foreground">{new Date(f.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
                     </div>
-                    <p className="text-xs text-slate-700">{f.message}</p>
-                    <p className="text-[10px] text-slate-400 mt-0.5">{f.page_url}</p>
+                    <p className="text-xs text-foreground">{f.message}</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">{f.page_url}</p>
                   </div>
                 ))}
               </div>

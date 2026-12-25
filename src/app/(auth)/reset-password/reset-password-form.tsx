@@ -84,27 +84,27 @@ export default function ResetPasswordForm() {
   }
 
   const Shell = ({ children }: { children: React.ReactNode }) => (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-6 text-slate-900">
+    <div className="min-h-screen flex items-center justify-center bg-muted dark:bg-background p-6 text-foreground">
       <div className="w-full max-w-sm space-y-6">
         <div className="flex items-center gap-2 justify-center">
-          <div className="bg-slate-900 text-white rounded-xl p-2"><Bike size={22} /></div>
-          <span className="text-lg font-bold text-slate-900">CycleFlow ERP</span>
+          <div className="bg-primary text-primary-foreground rounded-xl p-2"><Bike size={22} /></div>
+          <span className="text-lg font-bold text-foreground">CycleFlow ERP</span>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">{children}</div>
+        <div className="bg-card border border-border rounded-xl p-6 shadow-sm">{children}</div>
       </div>
     </div>
   );
 
   if (status === "verifying") {
-    return <Shell><p className="text-slate-500 text-sm text-center">Verifying your reset link...</p></Shell>;
+    return <Shell><p className="text-muted-foreground text-sm text-center">Verifying your reset link...</p></Shell>;
   }
 
   if (status === "failed") {
     return (
       <Shell>
         <div className="text-center space-y-3">
-          <p className="text-slate-600 text-sm">This reset link is invalid or has expired.</p>
-          <Link prefetch={false} href="/forgot-password" className="text-slate-900 font-medium text-sm hover:underline">
+          <p className="text-foreground text-sm">This reset link is invalid or has expired.</p>
+          <Link prefetch={false} href="/forgot-password" className="text-foreground font-medium text-sm hover:underline">
             Request a new link
           </Link>
         </div>
@@ -114,17 +114,17 @@ export default function ResetPasswordForm() {
 
   return (
     <Shell>
-      <h1 className="text-xl font-bold text-slate-900 mb-4">Set a New Password</h1>
+      <h1 className="text-xl font-bold text-foreground mb-4">Set a New Password</h1>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="text-sm font-medium text-slate-700 block mb-1.5">New Password</label>
-          <input name="password" type="password" required minLength={8} className="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          <label className="text-sm font-medium text-foreground block mb-1.5">New Password</label>
+          <input name="password" type="password" required minLength={8} className="w-full border border-border rounded-lg px-3.5 py-2.5 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-brand" />
         </div>
         <div>
-          <label className="text-sm font-medium text-slate-700 block mb-1.5">Confirm Password</label>
-          <input name="confirm_password" type="password" required minLength={8} className="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          <label className="text-sm font-medium text-foreground block mb-1.5">Confirm Password</label>
+          <input name="confirm_password" type="password" required minLength={8} className="w-full border border-border rounded-lg px-3.5 py-2.5 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-brand" />
         </div>
-        <button type="submit" disabled={loading} className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-lg py-2.5 text-sm font-medium transition">
+        <button type="submit" disabled={loading} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg py-2.5 text-sm font-medium transition">
           {loading ? "Updating..." : "Update Password"}
         </button>
       </form>

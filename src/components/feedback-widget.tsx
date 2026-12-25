@@ -53,7 +53,7 @@ export default function FeedbackWidget({ organizationId }: { organizationId: str
     <>
       <button
         onClick={() => setOpen((v) => !v)}
-        className="fixed bottom-6 left-6 z-40 bg-white dark:bg-slate-800 border border-border text-foreground rounded-full w-12 h-12 flex items-center justify-center shadow-lg hover:scale-105 transition"
+        className="fixed bottom-6 left-6 z-40 bg-card dark:bg-slate-800 border border-border text-foreground rounded-full w-12 h-12 flex items-center justify-center shadow-lg hover:scale-105 transition"
         title="Send feedback"
       >
         {open ? <X size={18} /> : <MessageSquarePlus size={18} />}
@@ -80,7 +80,7 @@ export default function FeedbackWidget({ organizationId }: { organizationId: str
 
           <p className="text-xs text-muted-foreground">This page: {pathname}</p>
 
-          <button onClick={handleSubmit} disabled={loading} className="w-full bg-black text-white rounded-lg p-2 text-sm font-medium">
+          <button onClick={handleSubmit} disabled={loading} className="w-full bg-primary text-primary-foreground rounded-lg p-2 text-sm font-medium">
             {loading ? "Sending..." : "Send"}
           </button>
         </div>

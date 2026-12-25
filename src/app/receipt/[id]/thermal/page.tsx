@@ -34,7 +34,7 @@ export default async function ThermalReceiptPage({
   const inclusive = items.some((i: any) => i.price_mode === "inclusive");
 
   return (
-    <div className="min-h-screen bg-slate-200 py-6 print:bg-white print:py-0 flex justify-center text-slate-900">
+    <div className="light-only min-h-screen bg-slate-200 py-6 print:bg-white print:py-0 flex justify-center text-slate-900">
       <div className="w-[300px] bg-white p-3 text-xs font-mono print:w-full">
         <div className="text-center mb-2">
           {invoice.organizations?.logo_url && (

@@ -43,7 +43,7 @@ export default function WhatsAppShareButton({
 
   if (!staff) {
     return (
-      <button type="button" onClick={() => open("")} className="bg-green-600 text-white rounded-lg px-4 py-2 text-sm font-medium">
+      <button type="button" onClick={() => open("")} className="bg-green-700 text-white rounded-lg px-4 py-2 text-sm font-medium">
         Share on WhatsApp
       </button>
     );
@@ -66,7 +66,7 @@ export default function WhatsAppShareButton({
           placeholder="Customer number" aria-label="Customer WhatsApp number"
           className="flex-1 min-w-0 sm:w-40 border border-slate-400 bg-white text-slate-900 rounded-lg px-3 py-2 text-sm"
         />
-        <button type="submit" className="bg-green-600 text-white rounded-lg px-4 py-2 text-sm font-medium whitespace-nowrap">Send on WhatsApp</button>
+        <button type="submit" className="bg-green-700 text-white rounded-lg px-4 py-2 text-sm font-medium whitespace-nowrap">Send on WhatsApp</button>
       </div>
       {note && <p role="status" className="text-xs text-slate-600 mt-1 text-center">{note}</p>}
     </form>

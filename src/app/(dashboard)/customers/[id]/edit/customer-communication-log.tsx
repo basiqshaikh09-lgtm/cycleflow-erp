@@ -53,7 +53,7 @@ export default function CustomerCommunicationLog({
   }
 
   return (
-    <div className="bg-white rounded-2xl border p-6 space-y-4">
+    <div className="bg-card rounded-2xl border p-6 space-y-4">
       <h2 className="font-semibold">Communication Log</h2>
 
       <div className="flex gap-2">
@@ -70,20 +70,20 @@ export default function CustomerCommunicationLog({
           placeholder="What happened?"
           className="flex-1 border rounded-lg p-2 text-sm"
         />
-        <button onClick={handleAdd} disabled={loading} className="bg-black text-white rounded-lg px-4 py-2 text-sm font-medium">
+        <button onClick={handleAdd} disabled={loading} className="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm font-medium">
           {loading ? "..." : "Log"}
         </button>
       </div>
 
       <div className="space-y-2 max-h-64 overflow-y-auto">
         {initialLogs.length === 0 ? (
-          <p className="text-sm text-slate-500">No communication logged yet.</p>
+          <p className="text-sm text-muted-foreground">No communication logged yet.</p>
         ) : (
           initialLogs.map((log) => (
             <div key={log.id} className="text-sm border-b pb-2">
               <span className="capitalize font-medium">{log.type}</span>
-              <span className="text-slate-500"> — {log.message}</span>
-              <div className="text-xs text-slate-400">{new Date(log.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</div>
+              <span className="text-muted-foreground"> — {log.message}</span>
+              <div className="text-xs text-muted-foreground">{new Date(log.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</div>
             </div>
           ))
         )}

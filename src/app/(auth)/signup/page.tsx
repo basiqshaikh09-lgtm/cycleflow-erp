@@ -59,7 +59,7 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="min-h-screen flex text-slate-900">
+    <div className="min-h-screen flex text-foreground">
       <div className="hidden lg:flex lg:w-1/2 bg-slate-900 relative overflow-hidden flex-col justify-between p-12">
         <div className="absolute inset-0 bg-gradient-to-br from-blue-950 via-slate-900 to-slate-950" />
         <div className="relative z-10 flex items-center gap-3">
@@ -96,34 +96,34 @@ export default function SignupPage() {
         <p className="relative z-10 text-slate-500 text-xs">© {new Date().getFullYear()} CycleFlow ERP. Currently in beta.</p>
       </div>
 
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 bg-white">
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 bg-background">
         <div className="w-full max-w-sm space-y-6">
           <div className="lg:hidden flex items-center gap-2 justify-center mb-4">
-            <div className="bg-slate-900 text-white rounded-xl p-2">
+            <div className="bg-primary text-primary-foreground rounded-xl p-2">
               <Bike size={22} />
             </div>
             <span className="text-lg font-bold">CycleFlow ERP</span>
           </div>
 
           <div>
-            <h2 className="text-2xl font-bold text-slate-900">Create your account</h2>
-            <p className="text-slate-500 text-sm mt-1">Start running your shop on CycleFlow</p>
+            <h2 className="text-2xl font-bold text-foreground">Create your account</h2>
+            <p className="text-muted-foreground text-sm mt-1">Start running your shop on CycleFlow</p>
           </div>
 
           <form onSubmit={handleSignup} className="space-y-4">
             <div>
-              <label className="text-sm font-medium text-slate-700 block mb-1.5">Email</label>
+              <label className="text-sm font-medium text-foreground block mb-1.5">Email</label>
               <input
                 name="email"
                 type="email"
                 placeholder="you@business.com"
                 required
-                className="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                className="w-full border border-border rounded-lg px-3.5 py-2.5 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent"
               />
             </div>
 
             <div>
-              <label className="text-sm font-medium text-slate-700 block mb-1.5">Password</label>
+              <label className="text-sm font-medium text-foreground block mb-1.5">Password</label>
               <div className="relative">
                 <input
                   name="password"
@@ -131,19 +131,19 @@ export default function SignupPage() {
                   placeholder="At least 8 characters"
                   required
                   minLength={8}
-                  className="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent pr-10"
+                  className="w-full border border-border rounded-lg px-3.5 py-2.5 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent pr-10"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
             </div>
 
-            <label className="flex items-start gap-2 text-xs text-slate-600">
+            <label className="flex items-start gap-2 text-xs text-foreground">
               <input
                 type="checkbox"
                 checked={agreed}
@@ -152,11 +152,11 @@ export default function SignupPage() {
               />
               <span>
                 I agree to the{" "}
-                <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-slate-900 underline font-medium">
+                <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-foreground underline font-medium">
                   Terms &amp; Conditions
                 </a>{" "}
                 and{" "}
-                <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-slate-900 underline font-medium">
+                <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-foreground underline font-medium">
                   Privacy Notice
                 </a>
               </span>
@@ -167,15 +167,15 @@ export default function SignupPage() {
             <button
               type="submit"
               disabled={loading || !captchaToken}
-              className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-lg py-2.5 text-sm font-medium transition"
+              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg py-2.5 text-sm font-medium transition"
             >
               {loading ? "Creating Account..." : !captchaToken ? "Verifying…" : "Create Account"}
             </button>
           </form>
 
-          <p className="text-center text-sm text-slate-500">
+          <p className="text-center text-sm text-muted-foreground">
             Already have an account?{" "}
-            <Link prefetch={false} href="/login" className="font-medium text-slate-900 hover:underline">
+            <Link prefetch={false} href="/login" className="font-medium text-foreground hover:underline">
               Sign in
             </Link>
           </p>

@@ -71,7 +71,7 @@ export default function Sidebar({
       </nav>
 
       <div className="border-t border-sidebar-border px-4 py-3 flex-shrink-0">
-        <p className="text-xs text-sidebar-foreground/40">Version 1.0</p>
+        <p className="text-xs text-sidebar-foreground/60">Version 1.0</p>
       </div>
     </>
   );

@@ -51,7 +51,10 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
+/* .light-only: bills, slips and the counter screen are paper: always light, whatever theme is chosen */
+:root,
+.light-only {
+  color-scheme: light;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -91,6 +94,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -128,6 +132,27 @@
   --brand-foreground: oklch(0.985 0 0);
 }
 
+/* printing from the dark theme: dark text on white paper */
+@media print {
+  .dark {
+    color-scheme: light;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.145 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --brand: oklch(0.35 0.12 258);
+    --brand-foreground: oklch(0.985 0 0);
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -138,8 +163,24 @@
   html {
     @apply font-sans;
   }
+  .light-only {
+    @apply text-foreground;
+  }
+  body:has(> .light-only) {
+    background: #fff;
+  }
   *:focus-visible {
     outline: 2px solid var(--brand);
     outline-offset: 2px;
+  }
+}
+
+/* the blue and red made for white pages are too dim as small text on the dark theme */
+@media screen {
+  .dark .text-brand:not(.light-only *) {
+    color: oklch(0.72 0.13 258);
+  }
+  .dark .text-red-600:not(.light-only *) {
+    color: oklch(0.72 0.17 22);
   }
 }

@@ -70,6 +70,7 @@ export default function Turnstile({
         if (cancelled || !box.current) return;
         widgetId.current = ts.render(box.current, {
           sitekey: siteKey,
+          theme: document.documentElement.classList.contains("dark") ? "dark" : "light",
           callback: (token: string) => {
             onTokenRef.current(token);
             setState("ready");
@@ -124,7 +125,7 @@ export default function Turnstile({
   return (
     <div className="space-y-2">
       <div ref={box} />
-      {state === "loading" && <p className="text-xs text-slate-500">Loading the security check…</p>}
+      {state === "loading" && <p className="text-xs text-muted-foreground">Loading the security check…</p>}
       {state === "failed" && (
         <p className="text-xs text-red-600">
           The security check could not load.{" "}

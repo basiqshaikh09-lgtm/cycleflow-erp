@@ -31,7 +31,7 @@ export default async function RepairInvoicePage({
   const t = repairTotals(ticket);
 
   return (
-    <div className="min-h-screen bg-slate-100 py-8 print:bg-white print:py-0 flex justify-center text-slate-900">
+    <div className="light-only min-h-screen bg-slate-100 py-8 print:bg-white print:py-0 flex justify-center text-slate-900">
       <div className="max-w-md w-full bg-white border-2 border-black p-6 text-sm">
         <div className="text-center border-b-2 border-black pb-2 mb-2">
           {ticket.organizations?.logo_url && (

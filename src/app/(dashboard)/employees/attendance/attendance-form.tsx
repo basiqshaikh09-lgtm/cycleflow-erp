@@ -8,7 +8,7 @@ import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 
 const CHOICES = [
   { value: "present", label: "Present", on: "bg-green-600 text-white border-green-600" },
-  { value: "half_day", label: "Half day", on: "bg-amber-500 text-white border-amber-500" },
+  { value: "half_day", label: "Half day", on: "bg-amber-500 text-black border-amber-500" },
   { value: "absent", label: "Absent", on: "bg-red-600 text-white border-red-600" },
   { value: "leave", label: "Leave", on: "bg-sky-600 text-white border-sky-600" },
 ];

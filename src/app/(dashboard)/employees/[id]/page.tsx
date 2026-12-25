@@ -10,7 +10,7 @@ import CancelPaymentButton from "./cancel-payment-button";
 
 const STATUS_STYLE: Record<string, string> = {
   present: "bg-green-600 text-white",
-  half_day: "bg-amber-500 text-white",
+  half_day: "bg-amber-500 text-black",
   absent: "bg-red-600 text-white",
   leave: "bg-sky-600 text-white",
 };

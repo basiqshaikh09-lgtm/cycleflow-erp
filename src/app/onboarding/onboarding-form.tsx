@@ -114,33 +114,33 @@ export default function OnboardingForm() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 flex justify-center items-center p-6">
-      <div className="bg-white rounded-xl shadow-lg p-6 w-full max-w-2xl">
+    <div className="min-h-screen bg-muted dark:bg-background flex justify-center items-center p-6">
+      <div className="bg-card rounded-xl shadow-lg p-6 w-full max-w-2xl">
         <h1 className="text-2xl font-bold">{isAddingNew ? "Add Another Shop 🚴" : "Welcome to CycleFlow 🚴"}</h1>
-        <p className="text-slate-500 mt-1 mb-6 text-sm">
+        <p className="text-muted-foreground mt-1 mb-6 text-sm">
           {isAddingNew ? "Set up this new organization's details." : "Create your organization."}
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-3">
-          <input name="name" value={form.name} onChange={handleChange} onKeyDown={focusNextField} placeholder="Shop Name" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm disabled:bg-slate-50" />
-          <input name="owner_name" value={form.owner_name} onChange={handleChange} onKeyDown={focusNextField} placeholder="Owner Name" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm disabled:bg-slate-50" />
-          <input name="email" value={form.email} onChange={handleChange} onKeyDown={focusNextField} placeholder="Business Email" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm disabled:bg-slate-50" />
-          <input name="phone" value={form.phone} onChange={handleChange} onKeyDown={focusNextField} placeholder="Phone Number" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm disabled:bg-slate-50" />
-          <input name="gst_number" value={form.gst_number} onChange={handleChange} onKeyDown={focusNextField} placeholder="GST Number (Optional)" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm disabled:bg-slate-50" />
-          <input name="address" value={form.address} onChange={handleChange} onKeyDown={focusNextField} placeholder="Address" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm disabled:bg-slate-50" />
+          <input name="name" value={form.name} onChange={handleChange} onKeyDown={focusNextField} placeholder="Shop Name" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm bg-background text-foreground disabled:bg-muted" />
+          <input name="owner_name" value={form.owner_name} onChange={handleChange} onKeyDown={focusNextField} placeholder="Owner Name" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm bg-background text-foreground disabled:bg-muted" />
+          <input name="email" value={form.email} onChange={handleChange} onKeyDown={focusNextField} placeholder="Business Email" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm bg-background text-foreground disabled:bg-muted" />
+          <input name="phone" value={form.phone} onChange={handleChange} onKeyDown={focusNextField} placeholder="Phone Number" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm bg-background text-foreground disabled:bg-muted" />
+          <input name="gst_number" value={form.gst_number} onChange={handleChange} onKeyDown={focusNextField} placeholder="GST Number (Optional)" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm bg-background text-foreground disabled:bg-muted" />
+          <input name="address" value={form.address} onChange={handleChange} onKeyDown={focusNextField} placeholder="Address" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm bg-background text-foreground disabled:bg-muted" />
           <div className="grid grid-cols-3 gap-2">
-            <input name="city" value={form.city} onChange={handleChange} onKeyDown={focusNextField} placeholder="City" disabled={submitting} className="border rounded-lg p-2.5 text-sm disabled:bg-slate-50" />
-            <StateSelect value={form.state} onChange={handleChange} placeholder="State" disabled={submitting} className="border rounded-lg p-2.5 text-sm bg-white text-slate-900 disabled:bg-slate-50 min-w-0" />
-            <input name="pincode" value={form.pincode} onChange={handleChange} onKeyDown={focusNextField} placeholder="Pincode" disabled={submitting} className="border rounded-lg p-2.5 text-sm disabled:bg-slate-50" />
+            <input name="city" value={form.city} onChange={handleChange} onKeyDown={focusNextField} placeholder="City" disabled={submitting} className="border rounded-lg p-2.5 text-sm bg-background text-foreground disabled:bg-muted" />
+            <StateSelect value={form.state} onChange={handleChange} placeholder="State" disabled={submitting} className="border rounded-lg p-2.5 text-sm bg-card text-foreground disabled:bg-muted min-w-0" />
+            <input name="pincode" value={form.pincode} onChange={handleChange} onKeyDown={focusNextField} placeholder="Pincode" disabled={submitting} className="border rounded-lg p-2.5 text-sm bg-background text-foreground disabled:bg-muted" />
           </div>
-          <button type="submit" disabled={submitting} className="w-full bg-slate-900 text-white rounded-lg p-2.5 text-sm font-medium disabled:opacity-70 flex items-center justify-center gap-2">
+          <button type="submit" disabled={submitting} className="w-full bg-primary text-primary-foreground rounded-lg p-2.5 text-sm font-medium disabled:opacity-70 flex items-center justify-center gap-2">
             {submitting && (
               <span className="inline-block w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
             )}
             {submitting ? statusText : (isAddingNew ? "Create Shop" : "Create Organization")}
           </button>
           {isAddingNew && !submitting && (
-            <button type="button" onClick={() => router.push("/dashboard")} className="w-full text-center text-xs text-slate-500 hover:text-slate-900">
+            <button type="button" onClick={() => router.push("/dashboard")} className="w-full text-center text-xs text-muted-foreground hover:text-foreground">
               Cancel
             </button>
           )}

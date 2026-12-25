@@ -69,7 +69,7 @@ export default async function ReceiptPage({
   );
 
   return (
-    <div className="min-h-screen bg-slate-100 py-4 sm:py-8 print:bg-white print:py-0 text-slate-900">
+    <div className="light-only min-h-screen bg-slate-100 py-4 sm:py-8 print:bg-white print:py-0 text-slate-900">
       <div className="max-w-3xl mx-auto px-2 sm:px-0">
         <div className="mb-4 print:hidden flex flex-wrap gap-2 justify-center">
           <PrintButton />
@@ -256,7 +256,7 @@ export default async function ReceiptPage({
                 <p className="font-semibold">Pay the balance of {showExact(upi.amount)} by UPI</p>
                 <p className="text-xs break-all">{upi.upiId}</p>
                 <p className="text-xs text-slate-600">The shop updates this bill after it checks the payment. Don&apos;t pay twice.</p>
-                <a href={upi.link} className="sm:hidden print:hidden inline-block mt-2 bg-green-600 text-white rounded-lg px-4 py-2 text-sm font-medium">Pay {showExact(upi.amount)}</a>
+                <a href={upi.link} className="sm:hidden print:hidden inline-block mt-2 bg-green-700 text-white rounded-lg px-4 py-2 text-sm font-medium">Pay {showExact(upi.amount)}</a>
               </div>
             </div>
           )}

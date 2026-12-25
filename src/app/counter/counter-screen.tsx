@@ -110,7 +110,7 @@ export default function CounterScreen() {
     return () => window.removeEventListener("resize", fit);
   }, []);
 
-  const page = "min-h-dvh bg-white text-slate-900 flex flex-col items-center justify-center text-center p-4 gap-3 select-none";
+  const page = "light-only min-h-dvh bg-white text-slate-900 flex flex-col items-center justify-center text-center p-4 gap-3 select-none";
   if (token === undefined) return <div className={page} />;
   if (!token || gone) {
     return (
