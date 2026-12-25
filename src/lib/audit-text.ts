@@ -7,15 +7,16 @@ const FIELD: Record<string, string> = {
   bank_account_number: "bank account", bank_ifsc: "IFSC", pay_type: "pay type", pay_rate: "pay", invoice_prefix: "bill prefix",
   auto_backup_enabled: "nightly backup", discount_type: "type", discount_value: "discount", tax_percent: "GST rate", written_off: "written off",
   as_on: "date", bank: "bank balance", cash: "cash", stock_value: "stock value", quantity: "quantity", type: "reason", amount: "amount",
+  counted: "counted", expected: "should be", difference: "difference",
 };
-const MONEY = new Set(["purchase_price", "selling_price", "mrp", "dealer_price", "credit_limit", "pay_rate", "written_off", "bank", "cash", "stock_value", "amount", "discount"]);
+const MONEY = new Set(["purchase_price", "selling_price", "mrp", "dealer_price", "credit_limit", "pay_rate", "written_off", "bank", "cash", "stock_value", "amount", "discount", "counted", "expected", "difference"]);
 const PERCENT = new Set(["gst_rate", "tax_percent"]);
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WORDS: Record<string, string> = { true: "on", false: "off", restock: "stock added by hand", correction: "correction", damaged: "damaged", lost: "lost", found: "found" };
 
 function show(field: string, v: string | number | null): string {
   if (v === null || v === "") return "empty";
-  if (MONEY.has(field)) return `₹${Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+  if (MONEY.has(field)) return `${Number(v) < 0 ? "-" : ""}₹${Math.abs(Number(v)).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
   if (PERCENT.has(field)) return `${Number(v)}%`;
   if (field === "quantity") return Number(v) > 0 ? `+${v}` : String(v);
   const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v));

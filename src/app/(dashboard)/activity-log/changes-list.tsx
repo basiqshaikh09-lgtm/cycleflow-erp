@@ -8,6 +8,7 @@ const WHAT: { value: string; label: string; entities: string[] }[] = [
   { value: "products", label: "Products and prices", entities: ["product", "coupon"] },
   { value: "stock", label: "Stock changed by hand", entities: ["stock", "warehouse"] },
   { value: "bills", label: "Bills and repairs", entities: ["bill", "repair", "customer details on bills", "supplier details on bills", "product details on bills"] },
+  { value: "cash", label: "Cash count and cash moved", entities: ["cash", "cash count", "cash moved"] },
   { value: "parties", label: "Customers and suppliers", entities: ["customer", "supplier"] },
   { value: "people", label: "Employees, pay and team", entities: ["employee", "employee pay", "team member", "salary payment", "advance payment", "bonus payment"] },
   { value: "settings", label: "Settings, opening balances, month lock", entities: ["shop settings", "opening balances", "month lock"] },

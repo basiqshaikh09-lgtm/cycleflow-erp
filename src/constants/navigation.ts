@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Package, Boxes, ShoppingCart, Users, Truck, ClipboardList,
-  Wrench, UserRound, Receipt, BarChart3, Settings, Shield, History,
+  Wrench, UserRound, Receipt, BarChart3, Settings, Shield, History, Wallet,
 } from "lucide-react";
 
 export const navigation = [
@@ -8,6 +8,7 @@ export const navigation = [
   { title: "Products", href: "/products", icon: Package },
   { title: "Inventory", href: "/inventory", icon: Boxes },
   { title: "Sales", href: "/sales", icon: ShoppingCart },
+  { title: "Close the Day", href: "/close-day", icon: Wallet },
   { title: "Customers", href: "/customers", icon: Users },
   { title: "Suppliers", href: "/suppliers", icon: Truck },
   { title: "Purchases", href: "/purchases", icon: ClipboardList },

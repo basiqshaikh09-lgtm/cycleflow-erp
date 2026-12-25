@@ -32,6 +32,8 @@ export async function busyShop(t, uid, name) {
   await q(`insert into coupons(organization_id,code,discount_value) values($1,'TEN',10)`, [ORG]); await q(`insert into leads(organization_id,name) values($1,'Lead')`, [ORG]);
   await q(`insert into customer_communications(organization_id,customer_id,message) values($1,$2,'called')`, [ORG, C]); await q(`insert into price_change_log(organization_id,product_id,old_price,new_price) values($1,$2,236,240)`, [ORG, P]);
   await q(`update customers set name='Asha Renamed' where id=$1`, [C]); // old bills keep the old name
+  await q(`select save_cash_count($1,'{"500":4}',12.5)`, [ORG]); await q(`select record_cash_move($1,'to_bank',400,'SBI',null)`, [ORG]); await q(`select record_cash_move($1,'repair',90,null,null)`, [ORG]);
+  const CC = (await one(`select save_cash_count($1,'{"100":3}',0) r`, [ORG])).r; await q(`select save_cash_count($1,'{"200":7}',2.5,$2)`, [ORG, CC.id]); await q(`select set_cash_count_reason(_c.id,'tea') from cash_counts _c where organization_id=$1 and replaced_by is null and expected is not null`, [ORG]);
   await q(`select set_month_lock($1,(date_trunc('month',${TODAY})-interval '1 month 1 day')::date)`, [ORG]);
   return ORG;
 }
@@ -50,6 +52,7 @@ export async function shopPicture(t, uid, ORG) {
     pay: await t.q(`select kind,amount::float,(cut_by is not null) cut,(expense_id is not null) ex from employee_payments where organization_id=$1 order by 1`, [ORG]),
     recon: (await r("get_bank_reconciliation($1)")).unreconciled_count,
     names: await t.q(`select s.invoice_number, s.bill_to->>'name' n, s.bill_from->>'name' f, i.product_name p, i.hsn from sales_invoices s left join sales_invoice_items i on i.invoice_id=s.id where s.organization_id=$1`, [ORG]), lock: await t.q(`select locked_through::text from period_locks where organization_id=$1`, [ORG]),
+    drawer: await t.q(`select c.counted::float,c.opening::float,c.expected::float,c.difference::float,c.reason,c.notes,(c.replaced_by is not null) again,(c.start_count_id is not null) st,(select count(*)::int from cash_moves m where m.count_id=c.id) moves from cash_counts c where organization_id=$1`, [ORG]),
     links: await t.q(`select count(*)::int n from journal_entries e join sales_invoices s on s.id=e.reference_id and e.dedupe_key='sale:'||s.id where e.organization_id=$1`, [ORG]),
   };
   // ids are new after a restore, and rows with the same date can come in another order: ignore both

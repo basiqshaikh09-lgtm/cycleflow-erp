@@ -48,6 +48,11 @@ describe("canAccess", () => {
     expect(canAccess("mechanic", "Repairs")).toBe(true);
   });
 
+  it("everyone except the mechanic can count the cash", () => {
+    for (const role of ["owner", "admin", "manager", "staff", "accountant"]) expect(canAccess(role, "Close the Day")).toBe(true);
+    expect(canAccess("mechanic", "Close the Day")).toBe(false);
+  });
+
   it("defaults to allowed for an unlisted nav item", () => {
     expect(canAccess("staff", "SomeFutureFeature")).toBe(true);
   });

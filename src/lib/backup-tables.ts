@@ -46,6 +46,8 @@ export const BACKUP_TABLES: TableSpec[] = [
   { sheet: "Customer Notes", table: "customer_communications" },
   { sheet: "Price Changes", table: "price_change_log" },
   { sheet: "Month Lock", table: "period_locks", orderBy: "organization_id" },
+  { sheet: "Cash Counts", table: "cash_counts" },
+  { sheet: "Cash Moved", table: "cash_moves" },
   { sheet: "Activity History", table: "audit_log", noRestore: true },
   { sheet: "Bill Counters", table: "invoice_counters", orderBy: "counter_type" },
   { sheet: "Barcode Counter", table: "barcode_counters", orderBy: "organization_id" },

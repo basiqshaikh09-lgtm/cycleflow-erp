@@ -2,7 +2,7 @@ import { setup } from "./_helpers.mjs";
 import { busyShop, shopPicture } from "./_busy-shop.mjs";
 const t = await setup(); const { q, one, ok, asUser, asAdmin, allowed, refused } = t;
 const A = "00000000-0000-0000-0000-0000000000a1", B = "00000000-0000-0000-0000-0000000000b1", M = "00000000-0000-0000-0000-0000000000a2";
-const last = (await t.run("2026-12-24-restore-backup.sql")).at(-1).rows[0]; await t.run("2026-12-25-history-and-month-lock.sql"); ok(Number(last.restore_ready) === 4, "file runs twice; final check shows 4");
+const last = (await t.run("2026-12-24-restore-backup.sql")).at(-1).rows[0]; await t.run("2026-12-25-history-and-month-lock.sql"); await t.run("2026-12-28-cash-count.sql"); ok(Number(last.restore_ready) === 4, "file runs twice; final check shows 4");
 await t.db.exec(`insert into auth.users(id) values('${A}'),('${B}'),('${M}')`);
 const OLD = await busyShop(t, A, "Old Shop"), before = await shopPicture(t, A, OLD);
 const tables = (await (async () => { await asAdmin(); return one(`select _restore_tables() a`); })()).a;

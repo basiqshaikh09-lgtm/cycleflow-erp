@@ -9,6 +9,7 @@ export const NAV_ACCESS: Record<string, Role[]> = {
   Products: ["owner", "admin", "manager", "staff", "mechanic"],
   Inventory: ["owner", "admin", "manager", "staff"],
   Sales: ["owner", "admin", "manager", "staff"],
+  "Close the Day": ["owner", "admin", "manager", "staff", "accountant"], // the cash count
   Customers: ["owner", "admin", "manager", "accountant"],
   Suppliers: ["owner", "admin", "manager", "accountant"],
   Purchases: ["owner", "admin", "manager", "accountant"],

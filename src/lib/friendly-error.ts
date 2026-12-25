@@ -37,6 +37,12 @@ export function getFriendlyErrorMessage(error: any): string {
   if (message.includes("bank_ticked")) {
     return "This payment is ticked in Bank Reconciliation. Untick it there first.";
   }
+  if (message.includes("cash_already_counted")) {
+    return "This is already part of a finished count, so it can't be cancelled. Add the opposite entry instead.";
+  }
+  if (message.includes("count_too_old")) {
+    return "This count can no longer be done again. Reload the page and make a new count.";
+  }
   if (message.includes("opening_exists")) {
     return "An opening balance is already entered for them. Remove it first to change the amount.";
   }
