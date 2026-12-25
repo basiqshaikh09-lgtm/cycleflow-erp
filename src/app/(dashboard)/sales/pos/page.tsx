@@ -15,6 +15,8 @@ import { fetchAll } from "@/lib/fetch-all";
 import { createCustomer } from "@/services/customer.service";
 import { rememberBillNumber, showNumber, whatsappNumber } from "@/lib/whatsapp";
 import UpiQr from "@/components/upi-qr";
+import CounterScreenDialog from "@/components/counter-screen-dialog";
+import { useCounterScreen } from "@/components/use-counter-screen";
 import { showExact, upiLink } from "@/lib/upi";
 
 interface Product {
@@ -276,6 +278,9 @@ export default function POSPage() {
     + (activeCart.splitEnabled && activeCart.splitMethod === "upi" ? roundMoney(activeCart.splitAmount) : 0);
   const usesUpi = activeCart.paymentMethod === "upi" || (activeCart.splitEnabled && activeCart.splitMethod === "upi");
 
+  const showQr = usesUpi && !!shop?.upi_id && activeCart.items.length > 0 && upiAmount > 0 && paidNow <= totals.total;
+  const counter = useCounterScreen(orgId, showQr ? upiAmount : null);
+
   function makeRemainingDiscount() {
     if (paidNow <= 0 || due <= 0) return;
     updateActiveCart({ discountEnabled: true, discount: roundMoney(activeCart.discount + due) });
@@ -367,6 +372,7 @@ export default function POSPage() {
 
       invalidatePOSCache();
       rememberBillNumber(invoice.id, billNumber);
+      await counter.thanks();
 
       if (carts.length === 1) {
         const freshCart = createEmptyCart(1);
@@ -392,9 +398,12 @@ export default function POSPage() {
 
   return (
     <div className="space-y-3">
-      <div>
-        <h1 className="text-xl font-bold text-foreground">Point of Sale</h1>
-        <p className="text-muted-foreground text-xs">Prices include GST. The GST inside each bill is worked out automatically in whole rupees.</p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-foreground">Point of Sale</h1>
+          <p className="text-muted-foreground text-xs">Prices include GST. The GST inside each bill is worked out automatically in whole rupees.</p>
+        </div>
+        {orgId && shop && <CounterScreenDialog orgId={orgId} screenId={counter.screenId} onChoose={counter.choose} hasUpi={!!shop.upi_id} />}
       </div>
 
       <div className="flex gap-1.5 flex-wrap items-center">
@@ -579,6 +588,7 @@ export default function POSPage() {
                     <div className="flex justify-center"><UpiQr link={upiLink({ upiId: shop.upi_id, shopName: shop.name, amount: upiAmount, note: `Bill from ${shop.name}` })} label={`UPI QR for ${showExact(upiAmount)}`} /></div>
                     <p className="text-base font-bold text-foreground">{showExact(upiAmount)}</p>
                     <p className="text-[11px] text-muted-foreground break-all">{shop.upi_id}</p>
+                    {counter.screenId && <p className={`text-[11px] ${counter.silent ? "text-red-600" : "text-green-600"}`}>{counter.silent ? "The counter screen is not answering. Check that phone, or use the QR sticker." : "Also on the counter screen."}</p>}
                     <p className="text-[11px] text-foreground">Check that the money arrived before you press Complete Sale.</p>
                   </>
                 )}

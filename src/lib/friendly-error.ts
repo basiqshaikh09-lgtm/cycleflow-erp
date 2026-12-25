@@ -7,6 +7,9 @@ export function getFriendlyErrorMessage(error: any): string {
   if (message.includes("insufficient_stock")) {
     return "Not enough stock available for this — someone may have just sold the last of it.";
   }
+  if (message.includes("too_many_screens")) {
+    return "This shop already has 10 counter screens. Disconnect an old one first.";
+  }
   if (message.includes("upi_owner_only")) {
     return "Only the owner can change the UPI ID.";
   }

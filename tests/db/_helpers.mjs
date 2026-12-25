@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const SQL = path.join(HERE, "../../sql/");
-export const FILES = ["2026-12-17-cost-of-goods.sql", "2026-12-17-state-names.sql", "2026-12-17-purchase-returns.sql", "2026-12-21-report-totals.sql", "2026-12-22-close-direct-writes.sql", "2026-12-22-tally-old-bills.sql", "2026-12-22-expenses-one-step.sql", "2026-12-23-cash-and-bank.sql", "2026-12-24-salaries-attendance.sql", "2026-12-24-expenses-private.sql", "2026-12-24-employee-limits.sql", "2026-12-24-cancel-employee-payment.sql", "2026-12-24-repair-discount.sql", "2026-12-24-opening-balances.sql", "2026-12-24-safety-and-stock-loss.sql", "2026-12-24-restore-backup.sql", "2026-12-25-history-and-month-lock.sql", "2026-12-26-upi-qr.sql"];
+export const FILES = ["2026-12-17-cost-of-goods.sql", "2026-12-17-state-names.sql", "2026-12-17-purchase-returns.sql", "2026-12-21-report-totals.sql", "2026-12-22-close-direct-writes.sql", "2026-12-22-tally-old-bills.sql", "2026-12-22-expenses-one-step.sql", "2026-12-23-cash-and-bank.sql", "2026-12-24-salaries-attendance.sql", "2026-12-24-expenses-private.sql", "2026-12-24-employee-limits.sql", "2026-12-24-cancel-employee-payment.sql", "2026-12-24-repair-discount.sql", "2026-12-24-opening-balances.sql", "2026-12-24-safety-and-stock-loss.sql", "2026-12-24-restore-backup.sql", "2026-12-25-history-and-month-lock.sql", "2026-12-26-upi-qr.sql", "2026-12-27-counter-screen.sql"];
 export async function setup(files = FILES) {
   const db = new PGlite();
   let pass = 0, fail = 0;
