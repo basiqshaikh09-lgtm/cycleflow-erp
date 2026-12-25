@@ -31,7 +31,7 @@ checks as (
       ('create_expense', 'expenses-one-step'), ('_can_manage_logo', 'shop-logos'), ('_money_account', 'cash-and-bank'),
       ('record_employee_payment', 'salaries-attendance'), ('_office_org_ids', 'employee-limits'), ('cancel_employee_payment', 'cancel-employee-payment'),
       ('set_repair_discount', 'repair-discount'), ('save_opening_balances', 'opening-balances'), ('get_low_stock', 'safety-and-stock-loss'),
-      ('finish_restore', 'restore-backup'), ('set_month_lock', 'history-and-month-lock'), ('_upi_guard', 'upi-qr'), ('read_counter_screen', 'counter-screen'), ('save_cash_count', 'cash-count')) w(fn, f)
+      ('finish_restore', 'restore-backup'), ('set_month_lock', 'history-and-month-lock'), ('_upi_guard', 'upi-qr'), ('read_counter_screen', 'counter-screen'), ('save_cash_count', 'cash-count'), ('upload_offline_bill', 'offline-bills')) w(fn, f)
     where not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = w.fn)
   union all
   select 8, 'Books balance in every shop', coalesce(string_agg(x.org::text, ', '), '') from (

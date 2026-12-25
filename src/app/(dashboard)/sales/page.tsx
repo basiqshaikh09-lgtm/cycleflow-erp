@@ -68,6 +68,7 @@ export default async function SalesPage({
           )}
           <Link prefetch={false} href="/sales/dues" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">Dues</Link>
           <Link prefetch={false} href="/sales/quotations" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">Quotations</Link>
+          <Link prefetch={false} href="/sales/offline" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">Offline bills</Link>
           <Link prefetch={false} href="/sales/returns" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">Returns</Link>
           <Link prefetch={false} href="/sales/pos" className="bg-brand text-brand-foreground rounded-md px-3 py-1.5 text-xs font-medium text-center">+ New Sale</Link>
         </div>

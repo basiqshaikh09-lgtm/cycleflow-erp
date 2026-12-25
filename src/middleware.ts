@@ -63,6 +63,6 @@ export async function middleware(request: NextRequest) {
 // /monitoring is Sentry's own address (error reports): no login check needed, so skip it
 export const config = {
   matcher: [
-    "/((?!monitoring|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!monitoring|sw\\.js|offline\\.html|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

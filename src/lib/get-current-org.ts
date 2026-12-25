@@ -19,7 +19,7 @@ async function loadCurrentOrg() {
 
   const { data: memberships } = await supabase
     .from("org_members")
-    .select("organization_id, role, organizations(*)")
+    .select("organization_id, role, full_name, organizations(*)")
     .eq("user_id", user.id);
 
   if (!memberships || memberships.length === 0) {
@@ -45,6 +45,7 @@ async function loadCurrentOrg() {
     user,
     org: active.organizations as any,
     role: active.role as string,
+    userName: (active.full_name as string | null)?.trim() || (user.email as string | undefined) || null,
     allOrgs,
   };
 }

@@ -1,5 +1,4 @@
 import { SupabaseClient } from "@supabase/supabase-js";
-import { postSaleEntry } from "./accounting.service";
 import { GST_RATES, computeInclusiveTotals, roundMoney } from "@/lib/money";
 
 export interface SaleLineItem {
@@ -108,42 +107,8 @@ export async function createSalesInvoice(
 
   if (error) throw error;
 
-  const { data: invoice } = await supabase
-    .from("sales_invoices")
-    .select("*")
-    .eq("id", invoiceId)
-    .single();
-
-  try {
-    const costOfGoods = await computeCostOfGoods(supabase, input.items);
-    await postSaleEntry(
-      supabase,
-      input.organizationId,
-      invoiceId,
-      Number(invoice!.total),
-      Number(invoice!.amount_paid),
-      costOfGoods
-    );
-  } catch (err: any) {
-    console.error("Accounting entry failed for sale:", err);
-    await supabase.from("accounting_failures").insert({
-      organization_id: input.organizationId,
-      reference_type: "sale",
-      reference_id: invoiceId,
-      error_message: err?.message ?? "Unknown accounting error",
-    });
-  }
-
-  return invoice;
-}
-
-async function computeCostOfGoods(supabase: SupabaseClient, items: SaleLineItem[]) {
-  let cost = 0;
-  for (const item of items) {
-    const { data: product } = await supabase.from("products").select("purchase_price").eq("id", item.product_id).single();
-    if (product) cost += item.quantity * Number(product.purchase_price);
-  }
-  return cost;
+  // stock, dues and the accounting entry were saved by complete_sale in the same step
+  return { id: invoiceId as string };
 }
 
 export async function convertQuotationToInvoice(

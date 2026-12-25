@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export interface MyShop {
   orgId: string;
   role: string | null;
+  userName?: string | null;
 }
 
 let remembered: MyShop | null = null;

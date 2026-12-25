@@ -194,3 +194,10 @@
   from { transform: scaleX(0.05); }
   to { transform: scaleX(0.95); }
 }
+
+/* an open temporary slip is the only thing that prints */
+@media print {
+  body:has(> .offline-slip) > *:not(.offline-slip) {
+    display: none !important;
+  }
+}

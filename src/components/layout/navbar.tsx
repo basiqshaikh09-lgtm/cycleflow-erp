@@ -8,6 +8,9 @@ import { createClient } from "@/lib/supabase/client";
 import NotificationsBell from "./notifications-bell";
 import ThemeToggle from "@/components/theme-toggle";
 import { canAccess } from "@/lib/permissions";
+import { isOnline } from "@/lib/connection";
+import { listBills } from "@/lib/offline-store";
+import { forgetBillingPage } from "@/lib/offline-page";
 
 const SEARCH_HINT = "Search bills, products, customers, phone, barcode…";
 
@@ -29,6 +32,10 @@ export default function Navbar({
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
   async function handleSignOut() {
+    if (!isOnline()) { toast.error("Logging out needs the internet."); return; }
+    const waiting = (await listBills()).length;
+    if (waiting > 0 && !window.confirm(`${waiting === 1 ? "1 bill is not uploaded yet. It stays safe on this computer, but uploads" : `${waiting} bills are not uploaded yet. They stay safe on this computer, but upload`} only after someone from the shop logs in here again. Log out anyway?`)) return;
+    await forgetBillingPage(); // products, customers and the saved page do not stay on this computer
     await supabase.auth.signOut();
     toast.success("Signed out.");
     router.push("/login");
@@ -77,7 +84,7 @@ export default function Navbar({
           {mobileSearchOpen ? <X size={18} /> : <Search size={18} />}
         </button>
         <ThemeToggle />
-        <NotificationsBell organizationId={orgId} showDues={canAccess(role, "Customers")} />
+        <NotificationsBell organizationId={orgId} showDues={canAccess(role, "Customers")} showOffline={canAccess(role, "Sales")} />
 
         <div className="relative">
           <button onClick={() => setMenuOpen((v) => !v)} aria-label="Account menu" className="flex items-center gap-2 text-muted-foreground hover:text-foreground">

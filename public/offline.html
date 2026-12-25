@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No internet - CycleFlow</title>
+<style>
+  :root { color-scheme: light; --bg: #fff; --fg: #111; --soft: #555; --line: #ddd; --brand: #0b3b82; --onbrand: #fff; }
+  .dark { color-scheme: dark; --bg: #0d0d0d; --fg: #f4f4f4; --soft: #b0b0b0; --line: #333; --brand: #3b6fc4; --onbrand: #fff; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 22rem; padding: 1.5rem; text-align: center; }
+  h1 { font-size: 1.25rem; margin: 0 0 .5rem; }
+  p { color: var(--soft); margin: 0 0 1.25rem; font-size: .9rem; }
+  a, button { display: block; width: 100%; box-sizing: border-box; padding: .75rem; border-radius: .5rem; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+  a { background: var(--brand); color: var(--onbrand); margin-bottom: .6rem; }
+  button { background: none; color: var(--fg); border: 1px solid var(--line); }
+</style>
+<script>try{if(localStorage.getItem("theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}</script>
+</head>
+<body>
+<main>
+  <h1>No internet</h1>
+  <p>This page needs the internet. Billing still works: bills are kept on this computer and uploaded when the internet is back.</p>
+  <a href="/sales/pos">Go to billing</a>
+  <button type="button" onclick="location.reload()">Try again</button>
+</main>
+</body>
+</html>

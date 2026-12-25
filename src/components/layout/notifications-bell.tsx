@@ -11,7 +11,7 @@ interface Notification {
   href: string;
 }
 
-export default function NotificationsBell({ organizationId, showDues }: { organizationId: string; showDues: boolean }) {
+export default function NotificationsBell({ organizationId, showDues, showOffline }: { organizationId: string; showDues: boolean; showOffline: boolean }) {
   const supabase = createClient();
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -20,16 +20,23 @@ export default function NotificationsBell({ organizationId, showDues }: { organi
     async function load() {
       const orgId = organizationId;
 
-      const [{ data: lowStock }, { data: dueCustomers }, { data: readyRepairs }, { data: warrantyRepairs }] = await Promise.all([
+      const [{ data: lowStock }, { data: dueCustomers }, { data: readyRepairs }, { data: warrantyRepairs }, { data: offlineBills }] = await Promise.all([
         supabase.rpc("get_low_stock", { p_organization_id: orgId, p_limit: 8 }),
         showDues
           ? supabase.from("customers").select("id, name, pending_amount").eq("organization_id", orgId).gt("pending_amount", 0).order("pending_amount", { ascending: false }).limit(8)
           : Promise.resolve({ data: [] as { id: string; name: string; pending_amount: number }[] }),
         supabase.from("repair_tickets").select("id, problem, customers(name)").eq("organization_id", orgId).eq("status", "ready_for_delivery"),
         supabase.from("repair_tickets").select("id, problem, warranty_days, created_at, customers(name)").eq("organization_id", orgId).gt("warranty_days", 0),
+        showOffline
+          ? supabase.from("offline_bills").select("id, slip_no").eq("organization_id", orgId).eq("status", "attention").limit(5)
+          : Promise.resolve({ data: [] as { id: string; slip_no: string }[] }),
       ]);
 
       const list: Notification[] = [];
+
+      for (const b of offlineBills ?? []) {
+        list.push({ id: `offline-${b.id}`, message: `Offline bill ${b.slip_no} needs attention`, href: "/sales/offline" });
+      }
 
       for (const p of (lowStock ?? []) as { id: string; name: string; stock: number }[]) {
         list.push({ id: `stock-${p.id}`, message: `Low stock: ${p.name} (${p.stock} left)`, href: "/products" });
@@ -51,7 +58,7 @@ export default function NotificationsBell({ organizationId, showDues }: { organi
       setNotifications(list.slice(0, 15));
     }
     load();
-  }, [organizationId, showDues]);
+  }, [organizationId, showDues, showOffline]);
 
   return (
     <div className="relative">

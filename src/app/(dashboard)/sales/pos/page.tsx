@@ -1,12 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
-import { createSalesInvoice } from "@/services/sales.service";
 import { validateCoupon } from "@/services/coupon.service";
-import { getMyActiveOrgId } from "@/lib/get-active-org-client";
+import { getMyShop } from "@/lib/get-active-org-client";
 import QuickAddCustomer from "@/components/quick-add-customer";
 import { getPOSCache, setPOSCache, invalidatePOSCache } from "@/lib/pos-cache";
 import { getFriendlyErrorMessage } from "@/lib/friendly-error";
@@ -18,6 +16,13 @@ import UpiQr from "@/components/upi-qr";
 import CounterScreenDialog from "@/components/counter-screen-dialog";
 import { useCounterScreen } from "@/components/use-counter-screen";
 import { showExact, upiLink } from "@/lib/upi";
+import { canAccess } from "@/lib/permissions";
+import { isNetworkProblem, isOnline, markOffline, useOnline, within } from "@/lib/connection";
+import { addBill, getSnapshot, listBills, saveSnapshot, useWaitingBills, type ShopInfo } from "@/lib/offline-store";
+import { offlineProblem, waitingDue, waitingQuantities, type OfflineBill } from "@/lib/offline-bill";
+import { UPLOADED_EVENT } from "@/components/offline-setup";
+import OfflineSlip from "@/components/offline-slip";
+import WaitingBills from "@/components/waiting-bills";
 
 interface Product {
   id: string;
@@ -35,6 +40,8 @@ interface Customer {
   name: string;
   phone?: string | null;
   pricing_tier: string;
+  credit_limit?: number | null;
+  pending_amount?: number | null;
 }
 
 interface CartItem {
@@ -88,12 +95,12 @@ function createEmptyCart(cartNumber: number): Cart {
 }
 
 export default function POSPage() {
-  const router = useRouter();
   const supabase = createClient();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [orgId, setOrgId] = useState<string | null>(null);
-  const [shop, setShop] = useState<{ name: string; upi_id: string | null } | null>(null);
+  const [role, setRole] = useState<string | null>(null);
+  const [shop, setShop] = useState<ShopInfo | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [carts, setCarts] = useState<Cart[]>([createEmptyCart(1)]);
@@ -103,52 +110,105 @@ export default function POSPage() {
   const [couponLoading, setCouponLoading] = useState(false);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
 
-  useEffect(() => {
-    async function loadData() {
-      const id = await getMyActiveOrgId(supabase);
-      if (!id) return;
-      setOrgId(id);
-      supabase.from("organizations").select("name, upi_id").eq("id", id).maybeSingle().then(({ data }) => setShop(data));
+  // billing without internet
+  const online = useOnline();
+  const waiting = useWaitingBills();
+  const waitingHere = waiting.filter((b) => b.orgId === orgId);
+  const [takenAt, setTakenAt] = useState<number | null>(null); // when the product and customer lists were last loaded
+  const [slip, setSlip] = useState<OfflineBill | null>(null);
+  const [sellAnyway, setSellAnyway] = useState<string | null>(null); // cart that may go over the stock shown here
+  const shopRef = useRef<{ orgId: string; userName: string | null } | null>(null);
 
+  // New lists arrived: items already in a cart follow the new price (unless it was typed by hand) and stock.
+  const productsRef = useRef<Product[]>([]);
+  const showLists = useCallback((nextProducts: Product[], nextCustomers: Customer[], at: number) => {
+    const before = new Map(productsRef.current.map((p) => [p.id, p]));
+    const now = new Map(nextProducts.map((p) => [p.id, p]));
+    productsRef.current = nextProducts;
+    setProducts(nextProducts);
+    setCustomers(nextCustomers);
+    setTakenAt(at);
+    setCarts((prev) => prev.every((c) => c.items.length === 0) ? prev : prev.map((c) => ({
+      ...c,
+      items: c.items.map((i) => {
+        const o = before.get(i.product_id);
+        const n = now.get(i.product_id);
+        if (!o || !n) return i;
+        const price = i.list_price === Number(o.selling_price) ? Number(n.selling_price)
+          : o.dealer_price && i.list_price === Number(o.dealer_price) ? Number(n.dealer_price ?? n.selling_price) : i.list_price;
+        return { ...i, list_price: price, stock: n.stock, gst_rate: Number(n.gst_rate ?? 18) };
+      }),
+    })));
+  }, []);
+
+  // Read every product and customer, page by page (one request returns at most 1000 rows), and keep a copy
+  // on this computer for when the internet is off. Bills still waiting here already took their stock.
+  const loadLists = useCallback(async (id: string) => {
+    const [productData, customerData, { data: shopData }] = await Promise.all([
+      fetchAll<any>((from, to) =>
+        supabase
+          .from("products")
+          .select("id, name, sku, barcode, selling_price, dealer_price, stock, gst_rate")
+          .eq("organization_id", id)
+          .order("name")
+          .order("id")
+          .range(from, to)
+      ),
+      fetchAll<any>((from, to) =>
+        supabase
+          .from("customers")
+          .select("id, name, phone, pricing_tier, credit_limit, pending_amount")
+          .eq("organization_id", id)
+          .order("name")
+          .order("id")
+          .range(from, to)
+      ),
+      supabase.from("organizations").select("name, upi_id, address, phone").eq("id", id).maybeSingle(),
+    ]);
+    const sold = waitingQuantities((await listBills()).filter((b) => b.orgId === id));
+    const ready = sold.size ? productData.map((p) => (sold.has(p.id) ? { ...p, stock: p.stock - sold.get(p.id)! } : p)) : productData;
+    const at = Date.now();
+    showLists(ready, customerData, at);
+    setPOSCache(id, ready, customerData);
+    if (shopData) {
+      setShop(shopData as ShopInfo);
+      void saveSnapshot({ orgId: id, takenAt: at, products: ready, customers: customerData, shop: shopData as ShopInfo });
+    }
+  }, []);
+
+  useEffect(() => {
+    let left = false;
+    async function loadData() {
+      const mine = await getMyShop(supabase);
+      if (!mine) return;
+      const id = mine.orgId;
+      shopRef.current = { orgId: id, userName: mine.userName ?? null };
+      setOrgId(id);
+      setRole(mine.role);
+
+      // the copy on this computer shows at once; the newest lists follow a moment later
+      const kept = await getSnapshot(id);
+      if (left) return;
       const cached = getPOSCache(id);
-      if (cached) {
-        setProducts(cached.products);
-        setCustomers(cached.customers);
+      if (kept) { showLists(kept.products, kept.customers, kept.takenAt); setShop(kept.shop); }
+      if (cached && kept) { showLists(cached.products, cached.customers, Date.now()); return; }
+      if (!isOnline()) {
+        if (!kept) toast.error("No internet, and this computer has no saved product list yet. Open billing once with internet.");
         return;
       }
-
-      // Read every product and customer, page by page (one request returns at most 1000 rows).
-      let productData: any[] = [];
-      let customerData: any[] = [];
       try {
-        [productData, customerData] = await Promise.all([fetchAll<any>((from, to) =>
-          supabase
-            .from("products")
-            .select("id, name, sku, barcode, selling_price, dealer_price, stock, gst_rate")
-            .eq("organization_id", id)
-            .order("name")
-            .order("id")
-            .range(from, to)
-        ), fetchAll<any>((from, to) =>
-          supabase
-            .from("customers")
-            .select("id, name, phone, pricing_tier")
-            .eq("organization_id", id)
-            .order("name")
-            .order("id")
-            .range(from, to)
-        )]);
+        await loadLists(id);
       } catch (err) {
+        if (isNetworkProblem(err)) { markOffline(); if (kept) return; }
         console.error("Could not load the product list:", err);
         toast.error("Could not load all products. Please refresh the page.");
-        return;
       }
-
-      setProducts(productData);
-      setCustomers(customerData);
-      setPOSCache(id, productData, customerData);
     }
     loadData();
+    // after waiting bills are uploaded, stock and dues have changed
+    const again = () => { invalidatePOSCache(); if (shopRef.current) loadLists(shopRef.current.orgId).catch(() => {}); };
+    window.addEventListener(UPLOADED_EVENT, again);
+    return () => { left = true; window.removeEventListener(UPLOADED_EVENT, again); };
   }, []);
 
   const activeCart = carts.find((c) => c.id === activeCartId) ?? carts[0];
@@ -286,6 +346,7 @@ export default function POSPage() {
   }
 
   async function handleApplyCoupon() {
+    if (!isOnline()) { toast.info("Coupons need the internet. You can give a billing discount instead."); return; }
     if (!orgId || !activeCart.couponCode.trim()) {
       toast.error("Enter a coupon code first.");
       return;
@@ -313,79 +374,23 @@ export default function POSPage() {
     }
     if (activeCart.phone.trim() && !billNumber) { toast.error("Check the WhatsApp number. It should be a 10-digit mobile number."); return; }
 
-    if (activeCart.customerId && due > 0) {
-      const { data: customer } = await supabase
-        .from("customers")
-        .select("credit_limit, pending_amount")
-        .eq("id", activeCart.customerId)
-        .single();
-
-      if (customer && customer.credit_limit > 0) {
-        const projectedPending = (customer.pending_amount ?? 0) + due;
-        if (projectedPending > customer.credit_limit) {
-          toast.error(`This sale would exceed the customer's credit limit (${formatMoney(customer.credit_limit)}). Current pending: ${formatMoney(customer.pending_amount)}.`);
+    setLoading(true);
+    try {
+      if (activeCart.customerId && due > 0 && !(await withinCreditLimit(activeCart.customerId))) return;
+      if (isOnline()) {
+        const invoiceId = await sellOnline();
+        if (invoiceId) {
+          invalidatePOSCache();
+          rememberBillNumber(invoiceId, billNumber);
+          await counter.thanks();
+          closeCart();
+          toast.success("Sale completed.");
+          // full page load: the bill is a separate printable page outside the app layout
+          window.location.assign(`/receipt/${invoiceId}`);
           return;
         }
       }
-    }
-
-    setLoading(true);
-    try {
-      let customerId = activeCart.customerId;
-      if (!customerId && billNumber && sameNumber.length === 0) {
-        // save the new number as a customer; if that fails, the sale still goes through as a walk-in
-        const name = activeCart.newName.trim() || showNumber(billNumber);
-        const { data: saved, error: saveError } = await createCustomer({ organization_id: orgId, name, phone: billNumber.slice(2) });
-        if (saved) {
-          customerId = saved.id;
-          setCustomers((prev) => [...prev, { id: saved.id, name, phone: billNumber.slice(2), pricing_tier: "retail" }]);
-          updateActiveCart({ customerId: saved.id, pickedByPhone: true }); // a second try must not save the customer twice
-        } else console.error("Customer not saved:", saveError?.message);
-      } else if (pickedCustomer && billNumber && !pickedCustomer.phone?.trim()) {
-        // employees may not change customers; then the number is used for this bill only
-        await supabase.from("customers").update({ phone: billNumber.slice(2) }).eq("id", pickedCustomer.id);
-      }
-
-      const invoice = await createSalesInvoice(supabase, {
-        organizationId: orgId,
-        customerId: customerId || undefined,
-        items: activeCart.items.map((i) => ({
-          product_id: i.product_id,
-          quantity: i.quantity,
-          unit_price: i.list_price,
-        })),
-        discount: totals.discount,
-        paymentMethod: activeCart.paymentMethod,
-        amountPaid: roundMoney(activeCart.amountPaid),
-        idempotencyKey: activeCart.id,
-      });
-
-      if (activeCart.splitEnabled && roundMoney(activeCart.splitAmount) > 0) {
-        const { error: splitError } = await supabase.rpc("record_sale_payment", {
-          p_invoice_id: invoice.id,
-          p_amount: roundMoney(activeCart.splitAmount),
-          p_payment_method: activeCart.splitMethod,
-        });
-        if (splitError) toast.error("The sale was saved, but the second payment could not be recorded. Record it from Sales → Pay.");
-      }
-
-      invalidatePOSCache();
-      rememberBillNumber(invoice.id, billNumber);
-      await counter.thanks();
-
-      if (carts.length === 1) {
-        const freshCart = createEmptyCart(1);
-        setCarts([freshCart]);
-        setActiveCartId(freshCart.id);
-      } else {
-        const remaining = carts.filter((c) => c.id !== activeCart.id);
-        setCarts(remaining);
-        setActiveCartId(remaining[0].id);
-      }
-
-      toast.success("Sale completed.");
-      // full page load: the bill is a separate printable page outside the app layout
-      window.location.assign(`/receipt/${invoice.id}`);
+      await sellOffline();
     } catch (err: any) {
       toast.error(getFriendlyErrorMessage(err));
     } finally {
@@ -393,9 +398,151 @@ export default function POSPage() {
     }
   }
 
+  function closeCart() {
+    const remaining = carts.filter((c) => c.id !== activeCart.id);
+    const next = remaining.length ? remaining : [createEmptyCart(1)];
+    setCarts(next);
+    setActiveCartId(next[0].id);
+    setSearchTerm("");
+  }
+
+  async function withinCreditLimit(customerId: string): Promise<boolean> {
+    let customer: { credit_limit?: number | null; pending_amount?: number | null } | null = null;
+    if (isOnline()) {
+      try {
+        const { data, error, status } = await within(supabase.from("customers").select("credit_limit, pending_amount").eq("id", customerId).single(), 8000);
+        if (error && isNetworkProblem(error, status)) markOffline();
+        customer = data;
+      } catch (err) {
+        if (isNetworkProblem(err)) markOffline();
+      }
+    }
+    if (!isOnline()) {
+      // the last known due, plus what is owed on bills still waiting on this computer
+      const c = customers.find((x) => x.id === customerId);
+      customer = c ? { credit_limit: c.credit_limit, pending_amount: Number(c.pending_amount ?? 0) + waitingDue(waitingHere, customerId) } : null;
+    }
+    const limit = Number(customer?.credit_limit ?? 0);
+    const pending = Number(customer?.pending_amount ?? 0);
+    if (limit > 0 && pending + due > limit) {
+      toast.error(`This sale would exceed the customer's credit limit (${formatMoney(limit)}). Current pending: ${formatMoney(pending)}.`);
+      return false;
+    }
+    return true;
+  }
+
+  // Returns the bill's id, or null when the internet failed: then the same cart is kept on this computer.
+  // The cart's id goes with it, so if the database did save the sale, the upload finds it and does not repeat it.
+  async function sellOnline(): Promise<string | null> {
+    try {
+      let customerId = activeCart.customerId;
+      if (!customerId && billNumber && sameNumber.length === 0) {
+        // save the new number as a customer; if that fails, the sale still goes through as a walk-in
+        const name = activeCart.newName.trim() || showNumber(billNumber);
+        const { data: saved, error: saveError } = await within(createCustomer({ organization_id: orgId!, name, phone: billNumber.slice(2) }), 8000);
+        if (saved) {
+          customerId = saved.id;
+          setCustomers((prev) => [...prev, { id: saved.id, name, phone: billNumber.slice(2), pricing_tier: "retail" }]);
+          updateActiveCart({ customerId: saved.id, pickedByPhone: true }); // a second try must not save the customer twice
+        } else if (isNetworkProblem(saveError)) { markOffline(); return null; }
+        else console.error("Customer not saved:", saveError?.message);
+      } else if (pickedCustomer && billNumber && !pickedCustomer.phone?.trim()) {
+        // employees may not change customers; then the number is used for this bill only
+        await within(supabase.from("customers").update({ phone: billNumber.slice(2) }).eq("id", pickedCustomer.id), 8000);
+      }
+
+      const { data: invoiceId, error, status } = await within(supabase.rpc("complete_sale", {
+        p_organization_id: orgId,
+        p_customer_id: customerId || null,
+        p_items: activeCart.items.map((i) => ({ product_id: i.product_id, quantity: i.quantity, unit_price: i.list_price })),
+        p_discount: totals.discount,
+        p_payment_method: activeCart.paymentMethod,
+        p_amount_paid: roundMoney(activeCart.amountPaid),
+        p_idempotency_key: activeCart.id,
+        p_override_tax_percent: null,
+      }), 10000); // no answer in 10 seconds: keep the bill here instead; the upload finds it if it was saved after all
+      if (error) {
+        if (isNetworkProblem(error, status)) { markOffline(); return null; }
+        throw error;
+      }
+
+      if (activeCart.splitEnabled && roundMoney(activeCart.splitAmount) > 0) {
+        const { error: splitError, status: splitStatus } = await within(supabase.rpc("record_sale_payment", {
+          p_invoice_id: invoiceId,
+          p_amount: roundMoney(activeCart.splitAmount),
+          p_payment_method: activeCart.splitMethod,
+        }), 10000);
+        if (splitError && isNetworkProblem(splitError, splitStatus)) { markOffline(); return null; } // the upload adds the second payment
+        if (splitError) toast.error("The sale was saved, but the second payment could not be recorded. Record it from Sales → Pay.");
+      }
+      return invoiceId as string;
+    } catch (err) {
+      if (!isNetworkProblem(err)) throw err;
+      markOffline();
+      return null;
+    }
+  }
+
+  async function sellOffline() {
+    const isNew = !activeCart.customerId && !!billNumber && sameNumber.length === 0;
+    const typed = activeCart.newName.trim();
+    const split = activeCart.splitEnabled && roundMoney(activeCart.splitAmount) > 0 ? { method: activeCart.splitMethod, amount: roundMoney(activeCart.splitAmount) } : null;
+    const base = {
+      total: totals.total,
+      amountPaid: roundMoney(activeCart.amountPaid),
+      split,
+      customerId: activeCart.customerId || null,
+      // on credit the real name is needed; for a paid bill the number is enough
+      newCustomer: isNew ? { name: typed || (due > 0 ? "" : showNumber(billNumber)), phone: billNumber.slice(2) } : null,
+    };
+    const problem = offlineProblem(base);
+    if (problem) { toast.error(problem); return; }
+
+    const over = activeCart.items.filter((i) => i.quantity > i.stock);
+    if (over.length > 0 && sellAnyway !== activeCart.id) {
+      setSellAnyway(activeCart.id);
+      toast.warning(`${over.map((i) => `${i.name}: only ${i.stock} in stock here`).join(", ")}. If you do have it, press Complete Sale again. The owner must then correct the stock.`, { duration: 10000 });
+      return;
+    }
+
+    let saved: OfflineBill;
+    try {
+      saved = await addBill({
+        ...base,
+        id: activeCart.id,
+        orgId: orgId!,
+        madeAt: new Date().toISOString(),
+        madeBy: shopRef.current?.userName ?? null,
+        customerName: pickedCustomer?.name ?? null,
+        phone: billNumber,
+        items: activeCart.items.map((i) => ({ product_id: i.product_id, name: i.name, quantity: i.quantity, unit_price: i.list_price })),
+        gross: totals.gross,
+        discount: totals.discount,
+        paymentMethod: activeCart.paymentMethod,
+        shop: { name: shop?.name ?? "", address: shop?.address ?? null, phone: shop?.phone ?? null },
+      });
+    } catch (err) {
+      console.error("Offline bill not saved:", err);
+      toast.error("This computer could not keep the bill (its storage is full or blocked). Write this sale on paper and bill it when the internet is back.", { duration: 20000 });
+      return;
+    }
+
+    // the next bills on this computer already know about this one
+    const sold = waitingQuantities([saved]);
+    const less = products.map((p) => (sold.has(p.id) ? { ...p, stock: p.stock - sold.get(p.id)! } : p));
+    showLists(less, customers, takenAt ?? Date.now());
+    invalidatePOSCache();
+    if (orgId && shop) void saveSnapshot({ orgId, takenAt: takenAt ?? Date.now(), products: less, customers, shop });
+    closeCart();
+    setSellAnyway(null);
+    setSlip(saved);
+  }
+
   const field = "w-full border border-border bg-background text-foreground rounded-md p-2 text-xs";
 
   return (
+    <>
+    {slip && <OfflineSlip bill={slip} onClose={() => { setSlip(null); searchInputRef.current?.focus(); }} closeLabel="New bill" />}
     <div className="space-y-3">
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -404,6 +551,8 @@ export default function POSPage() {
         </div>
         {orgId && shop && <CounterScreenDialog orgId={orgId} screenId={counter.screenId} onChoose={counter.choose} hasUpi={!!shop.upi_id} />}
       </div>
+
+      <WaitingBills bills={waitingHere} />
 
       <div className="flex gap-1.5 flex-wrap items-center">
         {carts.map((c) => (
@@ -496,7 +645,14 @@ export default function POSPage() {
                   <option key={c.id} value={c.id}>{c.name} {c.pricing_tier === "dealer" ? "(Dealer)" : ""}</option>
                 ))}
               </select>
-              {orgId && (
+              {!online && pickedCustomer && canAccess(role, "Customers") && takenAt && (
+                <p className="text-[10px] text-muted-foreground mb-1.5">
+                  Old due as of {new Date(takenAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}: {formatMoney(Number(pickedCustomer.pending_amount ?? 0) + waitingDue(waitingHere, pickedCustomer.id))}. It may have changed since.
+                </p>
+              )}
+              {!online ? (
+                <p className="text-[10px] text-muted-foreground">New customer without internet: type the number and name below.</p>
+              ) : orgId && (
                 showQuickAdd ? (
                   <QuickAddCustomer organizationId={orgId} onCreated={handleCustomerCreated} />
                 ) : (
@@ -512,7 +668,7 @@ export default function POSPage() {
                 <input type="tel" inputMode="tel" autoComplete="off" value={activeCart.phone} onChange={(e) => handlePhoneChange(e.target.value)} placeholder="98765 43210" className={`${field} mt-1 font-normal`} />
               </label>
               {billNumber && !activeCart.customerId && sameNumber.length === 0 && (
-                <input value={activeCart.newName} onChange={(e) => updateActiveCart({ newName: e.target.value })} placeholder="Customer name (optional)" aria-label="Customer name" className={`${field} mt-1.5`} />
+                <input value={activeCart.newName} onChange={(e) => updateActiveCart({ newName: e.target.value })} placeholder={!online && due > 0 ? "Customer name (needed)" : "Customer name (optional)"} aria-label="Customer name" className={`${field} mt-1.5`} />
               )}
               <p className="text-[10px] text-muted-foreground mt-1">
                 {!billNumber ? "To send the bill after the sale."
@@ -633,10 +789,11 @@ export default function POSPage() {
           </div>
 
           <button onClick={handleCompleteSale} disabled={loading} className="w-full bg-brand text-brand-foreground rounded-lg p-4 font-semibold text-lg">
-            {loading ? "Processing..." : "Complete Sale"}
+            {loading ? "Processing..." : online ? "Complete Sale" : "Complete Sale (no internet)"}
           </button>
         </div>
       </div>
     </div>
+    </>
   );
 }
