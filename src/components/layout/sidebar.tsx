@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { navigation } from "@/constants/navigation";
 import { canAccess } from "@/lib/permissions";
@@ -30,10 +30,21 @@ export default function Sidebar({
   allOrgs: OrgOption[];
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [pressed, setPressed] = useState<string | null>(null);
+  const readied = useRef(new Set<string>());
 
   useEffect(() => {
+    setPressed(null);
     onClose();
   }, [pathname]);
+
+  // one light request, only for the link the person is about to press (not for every link on the page)
+  function ready(href: string) {
+    if (href === pathname || readied.current.has(href)) return;
+    readied.current.add(href);
+    router.prefetch(href);
+  }
 
   const visibleNav = navigation.filter((item) => canAccess(role, item.title));
 
@@ -53,11 +64,14 @@ export default function Sidebar({
         <div className="space-y-0.5">
           {visibleNav.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.href;
+            const active = (pressed ?? pathname) === item.href;
             return (
               <Link prefetch={false}
                 key={item.title}
                 href={item.href}
+                onPointerEnter={() => ready(item.href)}
+                onTouchStart={() => ready(item.href)}
+                onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && item.href !== pathname) setPressed(item.href); }}
                 className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition ${
                   active ? "bg-brand text-brand-foreground font-medium" : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground"
                 }`}

@@ -184,3 +184,13 @@
     color: oklch(0.72 0.17 22);
   }
 }
+
+/* the line at the top while the next page loads */
+.nav-progress {
+  transform-origin: left;
+  animation: nav-progress 10s cubic-bezier(0.1, 0.7, 0.1, 1) forwards;
+}
+@keyframes nav-progress {
+  from { transform: scaleX(0.05); }
+  to { transform: scaleX(0.95); }
+}

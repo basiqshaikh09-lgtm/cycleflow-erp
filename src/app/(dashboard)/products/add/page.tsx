@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { createProduct } from "@/services/product.service";
 import { getOrCreateDefaultWarehouse } from "@/services/warehouse.service";
 import { recordStockMovement } from "@/services/stock-ledger.service";
-import { getMyActiveOrgId } from "@/lib/get-active-org-client";
+import { getMyActiveOrgId, getMyShop } from "@/lib/get-active-org-client";
 import { canManageCatalogue } from "@/lib/permissions";
 
 const DEFAULT_CATEGORIES = ["cycle", "accessory", "spare_part", "service_item"];
@@ -22,17 +22,10 @@ export default function AddProductPage() {
 
   useEffect(() => {
     async function checkAccess() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setChecking(false); return; }
-      const orgId = await getMyActiveOrgId(supabase);
-      if (!orgId) { setChecking(false); return; }
-      const { data: membership } = await supabase
-        .from("org_members")
-        .select("role")
-        .eq("user_id", user.id)
-        .eq("organization_id", orgId)
-        .maybeSingle();
-      setAllowed(canManageCatalogue(membership?.role ?? null) || membership?.role === "staff"); // same rule as the database
+      const membership = await getMyShop(supabase);
+      if (!membership) { setChecking(false); return; }
+      const orgId = membership.orgId;
+      setAllowed(canManageCatalogue(membership.role) || membership.role === "staff"); // same rule as the database
       setChecking(false);
 
       const { data: categoryRows } = await supabase.rpc("get_product_categories", { p_organization_id: orgId });

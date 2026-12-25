@@ -29,14 +29,13 @@ export default function NewRepairPage() {
       if (!id) return;
       setOrgId(id);
 
+      // both lists at the same time
+      supabase.from("employees").select("id, name").eq("organization_id", id).order("name").then(({ data }) => setEmployees(data ?? []));
       try {
         setCustomers(await fetchAll<Customer>((from, to) => supabase.from("customers").select("id, name").eq("organization_id", id).order("name").order("id").range(from, to)));
       } catch {
         toast.error("Could not load the full list. Please refresh the page.");
       }
-
-      const { data: employeeData } = await supabase.from("employees").select("id, name").eq("organization_id", id).order("name");
-      setEmployees(employeeData ?? []);
     }
     loadData();
   }, []);

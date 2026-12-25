@@ -21,26 +21,27 @@ export default async function ReturnPage({
     );
   }
 
-  const { data: invoice } = await supabase
-    .from("sales_invoices")
-    .select("*, customers(name)")
-    .eq("id", id)
-    .eq("organization_id", org.id)
-    .eq("type", "invoice")
-    .single();
+  // all at the same time, instead of one after the other
+  const [{ data: invoice }, { data: items }, { data: earlier }] = await Promise.all([
+    supabase
+      .from("sales_invoices")
+      .select("*, customers(name)")
+      .eq("id", id)
+      .eq("organization_id", org.id)
+      .eq("type", "invoice")
+      .single(),
+    supabase
+      .from("sales_invoice_items")
+      .select("*, products(name, sku)")
+      .eq("invoice_id", id),
+    supabase
+      .from("credit_notes")
+      .select("id, credit_note_items(product_id, quantity)")
+      .eq("sales_invoice_id", id)
+      .eq("organization_id", org.id),
+  ]);
 
   if (!invoice) notFound();
-
-  const { data: items } = await supabase
-    .from("sales_invoice_items")
-    .select("*, products(name, sku)")
-    .eq("invoice_id", id);
-
-  const { data: earlier } = await supabase
-    .from("credit_notes")
-    .select("id, credit_note_items(product_id, quantity)")
-    .eq("sales_invoice_id", id)
-    .eq("organization_id", org.id);
 
   const returned: Record<string, number> = {};
   for (const note of earlier ?? []) {

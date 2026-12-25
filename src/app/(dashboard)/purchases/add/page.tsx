@@ -6,7 +6,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { createPurchaseInvoice } from "@/services/purchase.service";
-import { getMyActiveOrgId } from "@/lib/get-active-org-client";
+import { getMyShop } from "@/lib/get-active-org-client";
 import { canAccess } from "@/lib/permissions";
 import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 import { computeBillTotals, formatMoney, GST_RATES, roundMoney } from "@/lib/money";
@@ -34,25 +34,20 @@ export default function NewPurchasePage() {
 
   useEffect(() => {
     async function loadData() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setChecking(false); return; }
-      const id = await getMyActiveOrgId(supabase);
-      if (!id) { setChecking(false); return; }
+      const membership = await getMyShop(supabase);
+      if (!membership) { setChecking(false); return; }
+      const id = membership.orgId;
       setOrgId(id);
-
-      const { data: membership } = await supabase
-        .from("org_members").select("role").eq("user_id", user.id).eq("organization_id", id).maybeSingle();
-      setAllowed(canAccess(membership?.role ?? null, "Purchases"));
+      setAllowed(canAccess(membership.role ?? null, "Purchases"));
       setChecking(false);
 
       try {
-        const productData = await fetchAll<any>((from, to) =>
+        const [productData, supplierData] = await Promise.all([fetchAll<any>((from, to) =>
           supabase.from("products").select("id, name, sku, purchase_price, stock, gst_rate").eq("organization_id", id).order("name").order("id").range(from, to)
-        );
-        setProducts(productData);
-        const supplierData = await fetchAll<any>((from, to) =>
+        ), fetchAll<any>((from, to) =>
           supabase.from("suppliers").select("id, name").eq("organization_id", id).order("name").order("id").range(from, to)
-        );
+        )]);
+        setProducts(productData);
         setSuppliers(supplierData);
       } catch (err) {
         console.error("Could not load products and suppliers:", err);

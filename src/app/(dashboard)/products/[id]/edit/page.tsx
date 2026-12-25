@@ -16,16 +16,18 @@ export default async function EditProductPage({
     return <div className="bg-card border border-border rounded-lg p-6"><p className="text-muted-foreground text-xs">Only owners, admins and managers can change products.</p></div>;
   }
 
-  const { data: product } = await supabase
-    .from("products")
-    .select("*")
-    .eq("id", id)
-    .eq("organization_id", org.id)
-    .single();
+  // all at the same time, instead of one after the other
+  const [{ data: product }, { data: categoryRows }] = await Promise.all([
+    supabase
+      .from("products")
+      .select("*")
+      .eq("id", id)
+      .eq("organization_id", org.id)
+      .single(),
+    supabase.rpc("get_product_categories", { p_organization_id: org.id }),
+  ]);
 
   if (!product) notFound();
-
-  const { data: categoryRows } = await supabase.rpc("get_product_categories", { p_organization_id: org.id });
   const existing: string[] = (categoryRows ?? []).map((c: any) => c.category);
   const categories = Array.from(new Set([...DEFAULT_CATEGORIES, ...existing]));
 

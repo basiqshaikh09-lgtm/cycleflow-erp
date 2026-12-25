@@ -21,33 +21,33 @@ export default async function PurchaseDetailPage({
     );
   }
 
-  const { data: invoice } = await supabase
-    .from("purchase_invoices")
-    .select("*, suppliers(name, phone, gst)")
-    .eq("id", id)
-    .eq("organization_id", org.id)
-    .single();
+  // all at the same time, instead of one after the other
+  const [{ data: invoice }, { data: items }, { data: attachments }, { data: returns }] = await Promise.all([
+    supabase
+      .from("purchase_invoices")
+      .select("*, suppliers(name, phone, gst)")
+      .eq("id", id)
+      .eq("organization_id", org.id)
+      .single(),
+    supabase
+      .from("purchase_invoice_items")
+      .select("*, products(name, sku, hsn)")
+      .eq("purchase_invoice_id", id),
+    supabase
+      .from("purchase_invoice_attachments")
+      .select("*")
+      .eq("purchase_invoice_id", id)
+      .order("created_at", { ascending: false }),
+    // returns to the supplier (debit notes)
+    supabase
+      .from("debit_notes")
+      .select("id, debit_note_number, created_at, reason, total, tax_amount, applied_to_due, cash_refund, debit_note_items(quantity, products(name))")
+      .eq("purchase_invoice_id", id)
+      .eq("organization_id", org.id)
+      .order("created_at", { ascending: true }),
+  ]);
 
   if (!invoice) notFound();
-
-  const { data: items } = await supabase
-    .from("purchase_invoice_items")
-    .select("*, products(name, sku, hsn)")
-    .eq("purchase_invoice_id", id);
-
-  const { data: attachments } = await supabase
-    .from("purchase_invoice_attachments")
-    .select("*")
-    .eq("purchase_invoice_id", id)
-    .order("created_at", { ascending: false });
-
-  // Returns to the supplier (debit notes). If the database file for returns has not been run yet, this is just empty.
-  const { data: returns } = await supabase
-    .from("debit_notes")
-    .select("id, debit_note_number, created_at, reason, total, tax_amount, applied_to_due, cash_refund, debit_note_items(quantity, products(name))")
-    .eq("purchase_invoice_id", id)
-    .eq("organization_id", org.id)
-    .order("created_at", { ascending: true });
 
   const bought = (items ?? []).reduce((s: number, i: any) => s + Number(i.quantity), 0);
   const returnedQty = (returns ?? []).reduce(

@@ -18,25 +18,26 @@ export default async function PurchaseOrderDetailPage({
     return <div className="bg-card border border-border rounded-lg p-6"><p className="text-muted-foreground text-xs">You don't have access to Purchases.</p></div>;
   }
 
-  const { data: po } = await supabase
-    .from("purchase_orders")
-    .select("*, suppliers(name, phone)")
-    .eq("id", id)
-    .eq("organization_id", org.id)
-    .single();
+  // all at the same time, instead of one after the other
+  const [{ data: po }, { data: items }, { data: bills }] = await Promise.all([
+    supabase
+      .from("purchase_orders")
+      .select("*, suppliers(name, phone)")
+      .eq("id", id)
+      .eq("organization_id", org.id)
+      .single(),
+    supabase
+      .from("purchase_order_items")
+      .select("*, products(name, sku)")
+      .eq("purchase_order_id", id),
+    supabase
+      .from("purchase_invoices")
+      .select("id, invoice_number, supplier_invoice_number, total, amount_due, created_at")
+      .eq("purchase_order_id", id)
+      .order("created_at", { ascending: false }),
+  ]);
 
   if (!po) notFound();
-
-  const { data: items } = await supabase
-    .from("purchase_order_items")
-    .select("*, products(name, sku)")
-    .eq("purchase_order_id", id);
-
-  const { data: bills } = await supabase
-    .from("purchase_invoices")
-    .select("id, invoice_number, supplier_invoice_number, total, amount_due, created_at")
-    .eq("purchase_order_id", id)
-    .order("created_at", { ascending: false });
 
   const lines = items ?? [];
   const value = lines.reduce((s: number, i: any) => s + i.quantity * Number(i.unit_cost), 0);

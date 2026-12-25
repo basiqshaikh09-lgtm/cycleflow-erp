@@ -21,19 +21,18 @@ export default async function ExpensesPage({
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
 
-  const { data: expenses, count } = await supabase
+  // fetchAll reads page by page, so the total is right even past 1000 expenses
+  const [{ data: expenses, count }, allExpenses] = await Promise.all([supabase
     .from("expenses")
     .select("*, expense_categories(name)", { count: "exact" })
     .eq("organization_id", org.id)
     .order("expense_date", { ascending: false })
-    .range(from, to);
+    .range(from, to), fetchAll<{ amount: number }>((f, t) =>
+    supabase.from("expenses").select("id, amount").eq("organization_id", org.id).order("id").range(f, t)
+  ).catch(() => [] as { amount: number }[])]);
 
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
 
-  // fetchAll reads page by page, so the total is right even past 1000 expenses
-  const allExpenses = await fetchAll<{ amount: number }>((f, t) =>
-    supabase.from("expenses").select("id, amount").eq("organization_id", org.id).order("id").range(f, t)
-  ).catch(() => [] as { amount: number }[]);
   const total = allExpenses.reduce((sum, e) => sum + Number(e.amount), 0);
 
   return (

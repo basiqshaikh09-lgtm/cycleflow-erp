@@ -10,21 +10,23 @@ export default async function WarehouseDetailPage({
   const { id } = await params;
   const { supabase, org } = await getCurrentOrg();
 
-  const { data: warehouse } = await supabase
-    .from("warehouses")
-    .select("*")
-    .eq("id", id)
-    .eq("organization_id", org.id)
-    .single();
+  // all at the same time, instead of one after the other
+  const [{ data: warehouse }, { data: stock }] = await Promise.all([
+    supabase
+      .from("warehouses")
+      .select("*")
+      .eq("id", id)
+      .eq("organization_id", org.id)
+      .single(),
+    supabase
+      .from("warehouse_stock")
+      .select("quantity, products(id, name, sku)")
+      .eq("warehouse_id", id)
+      .gt("quantity", 0)
+      .order("quantity", { ascending: false }),
+  ]);
 
   if (!warehouse) notFound();
-
-  const { data: stock } = await supabase
-    .from("warehouse_stock")
-    .select("quantity, products(id, name, sku)")
-    .eq("warehouse_id", id)
-    .gt("quantity", 0)
-    .order("quantity", { ascending: false });
 
   const totalUnits = (stock ?? []).reduce((sum, s) => sum + s.quantity, 0);
 

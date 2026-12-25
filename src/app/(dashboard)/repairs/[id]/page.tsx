@@ -18,20 +18,22 @@ export default async function RepairDetailPage({
     return <div className="bg-card border border-border rounded-lg p-6"><p className="text-muted-foreground text-xs">You don't have access to Repairs.</p></div>;
   }
 
-  const { data: ticket } = await supabase
-    .from("repair_tickets")
-    .select("*, customers(name, phone), employees(name)")
-    .eq("id", id)
-    .eq("organization_id", org.id)
-    .single();
+  // all at the same time, instead of one after the other
+  const [{ data: ticket }, { data: parts }, { data: logs }, products] = await Promise.all([
+    supabase
+      .from("repair_tickets")
+      .select("*, customers(name, phone), employees(name)")
+      .eq("id", id)
+      .eq("organization_id", org.id)
+      .single(),
+    supabase.from("repair_parts").select("*, products(name, sku)").eq("repair_id", id),
+    supabase.from("repair_status_logs").select("*").eq("repair_id", id).order("created_at", { ascending: false }),
+    fetchAll<{ id: string; name: string; sku: string; selling_price: number; stock: number }>((from, to) =>
+      supabase.from("products").select("id, name, sku, selling_price, stock").eq("organization_id", org.id).order("name").order("id").range(from, to)
+    ),
+  ]);
 
   if (!ticket) notFound();
-
-  const { data: parts } = await supabase.from("repair_parts").select("*, products(name, sku)").eq("repair_id", id);
-  const { data: logs } = await supabase.from("repair_status_logs").select("*").eq("repair_id", id).order("created_at", { ascending: false });
-  const products = await fetchAll<{ id: string; name: string; sku: string; selling_price: number; stock: number }>((from, to) =>
-    supabase.from("products").select("id, name, sku, selling_price, stock").eq("organization_id", org.id).order("name").order("id").range(from, to)
-  );
 
   const t = repairTotals(ticket);
 

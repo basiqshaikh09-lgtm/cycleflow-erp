@@ -25,14 +25,13 @@ export default function StockTransferPage() {
       if (!id) return;
       setOrgId(id);
 
+      // both lists at the same time
+      supabase.from("warehouses").select("id, name").eq("organization_id", id).order("name").then(({ data }) => setWarehouses(data ?? []));
       try {
         setProducts(await fetchAll<Product>((from, to) => supabase.from("products").select("id, name, sku").eq("organization_id", id).order("name").order("id").range(from, to)));
       } catch {
         toast.error("Could not load the full list. Please refresh the page.");
       }
-
-      const { data: warehouseData } = await supabase.from("warehouses").select("id, name").eq("organization_id", id).order("name");
-      setWarehouses(warehouseData ?? []);
     }
     loadData();
   }, []);

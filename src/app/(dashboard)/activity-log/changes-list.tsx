@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describeChange, describeDeleted, type AuditChange } from "@/lib/audit-text";
+import { SHOW_CASH_COUNT } from "@/lib/features";
 import AutoFilters from "@/components/auto-filters";
 
 const PAGE_SIZE = 50;
@@ -8,7 +9,7 @@ const WHAT: { value: string; label: string; entities: string[] }[] = [
   { value: "products", label: "Products and prices", entities: ["product", "coupon"] },
   { value: "stock", label: "Stock changed by hand", entities: ["stock", "warehouse"] },
   { value: "bills", label: "Bills and repairs", entities: ["bill", "repair", "customer details on bills", "supplier details on bills", "product details on bills"] },
-  { value: "cash", label: "Cash count and cash moved", entities: ["cash", "cash count", "cash moved"] },
+  ...(SHOW_CASH_COUNT ? [{ value: "cash", label: "Cash count and cash moved", entities: ["cash", "cash count", "cash moved"] }] : []),
   { value: "parties", label: "Customers and suppliers", entities: ["customer", "supplier"] },
   { value: "people", label: "Employees, pay and team", entities: ["employee", "employee pay", "team member", "salary payment", "advance payment", "bonus payment"] },
   { value: "settings", label: "Settings, opening balances, month lock", entities: ["shop settings", "opening balances", "month lock"] },

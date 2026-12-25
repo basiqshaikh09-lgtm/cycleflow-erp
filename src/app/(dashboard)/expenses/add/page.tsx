@@ -6,7 +6,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { createExpense } from "@/services/expense.service";
-import { getMyActiveOrgId } from "@/lib/get-active-org-client";
+import { getMyShop } from "@/lib/get-active-org-client";
 import { canAccess } from "@/lib/permissions";
 import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 
@@ -24,18 +24,11 @@ export default function AddExpensePage() {
 
   useEffect(() => {
     async function checkAccess() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setChecking(false); return; }
-      const id = await getMyActiveOrgId(supabase);
-      if (!id) { setChecking(false); return; }
+      const membership = await getMyShop(supabase);
+      if (!membership) { setChecking(false); return; }
+      const id = membership.orgId;
       setOrgId(id);
-      const { data: membership } = await supabase
-        .from("org_members")
-        .select("role")
-        .eq("user_id", user.id)
-        .eq("organization_id", id)
-        .maybeSingle();
-      setAllowed(canAccess(membership?.role ?? null, "Expenses"));
+      setAllowed(canAccess(membership.role ?? null, "Expenses"));
       setChecking(false);
     }
     checkAccess();

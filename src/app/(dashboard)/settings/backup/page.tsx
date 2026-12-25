@@ -34,19 +34,22 @@ export default async function BackupPage() {
     );
   }
 
-  const { data: orgRow } = await supabase
-    .from("organizations")
-    .select("last_backup_at, auto_backup_enabled")
-    .eq("id", org.id)
-    .single();
+  // all at the same time, instead of one after the other
+  const [{ data: orgRow }, { data: files }] = await Promise.all([
+    supabase
+      .from("organizations")
+      .select("last_backup_at, auto_backup_enabled")
+      .eq("id", org.id)
+      .single(),
+    supabase
+      .from("backup_files")
+      .select("id, file_name, size_bytes, created_at, note")
+      .eq("organization_id", org.id)
+      .eq("kind", "auto")
+      .order("created_at", { ascending: false })
+      .limit(14),
+  ]);
 
-  const { data: files } = await supabase
-    .from("backup_files")
-    .select("id, file_name, size_bytes, created_at, note")
-    .eq("organization_id", org.id)
-    .eq("kind", "auto")
-    .order("created_at", { ascending: false })
-    .limit(14);
 
   const { data: canRestore } = role === "owner" ? await supabase.rpc("can_restore_backup", { p_organization_id: org.id }) : { data: false };
 

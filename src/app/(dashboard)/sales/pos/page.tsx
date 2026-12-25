@@ -121,7 +121,7 @@ export default function POSPage() {
       let productData: any[] = [];
       let customerData: any[] = [];
       try {
-        productData = await fetchAll<any>((from, to) =>
+        [productData, customerData] = await Promise.all([fetchAll<any>((from, to) =>
           supabase
             .from("products")
             .select("id, name, sku, barcode, selling_price, dealer_price, stock, gst_rate")
@@ -129,8 +129,7 @@ export default function POSPage() {
             .order("name")
             .order("id")
             .range(from, to)
-        );
-        customerData = await fetchAll<any>((from, to) =>
+        ), fetchAll<any>((from, to) =>
           supabase
             .from("customers")
             .select("id, name, phone, pricing_tier")
@@ -138,7 +137,7 @@ export default function POSPage() {
             .order("name")
             .order("id")
             .range(from, to)
-        );
+        )]);
       } catch (err) {
         console.error("Could not load the product list:", err);
         toast.error("Could not load all products. Please refresh the page.");

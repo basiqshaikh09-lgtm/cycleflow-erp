@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
 import { fetchAll } from "@/lib/fetch-all";
 import { canAccess } from "@/lib/permissions";
+import { SHOW_CASH_COUNT } from "@/lib/features";
 import ReportsCharts from "./reports-charts";
 
 export default async function ReportsPage() {
@@ -15,7 +16,7 @@ export default async function ReportsPage() {
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
   // only real bills: quotations, sales orders and opening balances are not sales
-  const invoices = await fetchAll<{ id: string; total: number; created_at: string }>((from, to) =>
+  const [invoices, invoiceItems] = await Promise.all([fetchAll<{ id: string; total: number; created_at: string }>((from, to) =>
     supabase
       .from("sales_invoices")
       .select("id, total, created_at")
@@ -25,9 +26,7 @@ export default async function ReportsPage() {
       .order("created_at")
       .order("id")
       .range(from, to)
-  );
-
-  const invoiceItems = await fetchAll<any>((from, to) =>
+  ), fetchAll<any>((from, to) =>
     supabase
       .from("sales_invoice_items")
       .select("id, quantity, total, products(name), sales_invoices!inner(organization_id, type, created_at)")
@@ -36,7 +35,7 @@ export default async function ReportsPage() {
       .gte("sales_invoices.created_at", thirtyDaysAgo.toISOString())
       .order("id")
       .range(from, to)
-  );
+  )]);
 
   const salesByDay: Record<string, number> = {};
   for (const inv of invoices) {
@@ -64,7 +63,7 @@ export default async function ReportsPage() {
           <Link prefetch={false} href="/reports/trial-balance" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Trial Balance</Link>
           <Link prefetch={false} href="/reports/balance-sheet" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Balance Sheet</Link>
           <Link prefetch={false} href="/reports/cash-book" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Cash Book</Link>
-          <Link prefetch={false} href="/close-day/history" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Cash Counts</Link>
+          {SHOW_CASH_COUNT && <Link prefetch={false} href="/close-day/history" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Cash Counts</Link>}
           <Link prefetch={false} href="/reports/bank-reconciliation" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Bank Reconciliation</Link>
           <Link prefetch={false} href="/reports/health-score" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Health Score</Link>
           <Link prefetch={false} href="/reports/gst" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">GST</Link>

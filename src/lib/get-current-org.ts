@@ -6,9 +6,10 @@ import { redirect } from "next/navigation";
 async function loadCurrentOrg() {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims() checks the login token here, with the project's signing keys, instead of asking
+  // Supabase on every page. The next lookup and every other query are still checked by the database.
+  const { data: claims } = await supabase.auth.getClaims();
+  const user = claims?.claims?.sub ? { id: claims.claims.sub, email: claims.claims.email } : null;
 
   if (!user) {
     // "expired" lets the middleware show the login page even though the old login token still

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
-import { getMyActiveOrgId } from "@/lib/get-active-org-client";
+import { getMyShop } from "@/lib/get-active-org-client";
 import BrandingUpload from "./branding-upload";
 import UpiCard from "./upi-card";
 import StateSelect from "@/components/state-select";
@@ -28,22 +28,13 @@ export default function SettingsPage() {
 
   useEffect(() => {
     async function loadOrg() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setLoading(false); return; }
-
-      const activeOrgId = await getMyActiveOrgId(supabase);
-      if (!activeOrgId) { setLoading(false); return; }
+      const membership = await getMyShop(supabase);
+      if (!membership) { setLoading(false); return; }
+      const activeOrgId = membership.orgId;
       setOrgId(activeOrgId);
 
-      const { data: membership } = await supabase
-        .from("org_members")
-        .select("role")
-        .eq("user_id", user.id)
-        .eq("organization_id", activeOrgId)
-        .maybeSingle();
-
-      setIsAdmin(membership?.role === "owner" || membership?.role === "admin");
-      setIsOwner(membership?.role === "owner");
+      setIsAdmin(membership.role === "owner" || membership.role === "admin");
+      setIsOwner(membership.role === "owner");
 
       const { data: org } = await supabase
         .from("organizations")

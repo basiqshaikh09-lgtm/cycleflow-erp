@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Sidebar from "./sidebar";
 import Navbar from "./navbar";
 import AskCycleFlowWidget from "@/components/ask-cycleflow-widget";
 import FeedbackWidget from "@/components/feedback-widget";
 import OfflineBanner from "@/components/offline-banner";
 import AutoBackupDownload from "@/components/auto-backup-download";
+import NavProgress from "./nav-progress";
 import { canAccess } from "@/lib/permissions";
+import { rememberShop } from "@/lib/get-active-org-client";
 
 interface OrgOption {
   id: string;
@@ -28,11 +30,14 @@ export default function DashboardShell({
   role: string;
   allOrgs: OrgOption[];
 }) {
+  // while drawing, not in an effect: the forms inside look it up in their first effect
+  rememberShop({ orgId, role });
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
     <div className="flex">
       <div className="contents print:hidden">
+        <Suspense fallback={null}><NavProgress /></Suspense>
         <OfflineBanner />
         <Sidebar
           mobileOpen={mobileOpen}

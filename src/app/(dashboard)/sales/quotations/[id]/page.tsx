@@ -22,20 +22,22 @@ export default async function QuotationDetailPage({
     );
   }
 
-  const { data: quote } = await supabase
-    .from("sales_invoices")
-    .select("*, customers(name, phone, gst)")
-    .eq("id", id)
-    .eq("organization_id", org.id)
-    .eq("type", "quotation")
-    .single();
+  // all at the same time, instead of one after the other
+  const [{ data: quote }, { data: items }] = await Promise.all([
+    supabase
+      .from("sales_invoices")
+      .select("*, customers(name, phone, gst)")
+      .eq("id", id)
+      .eq("organization_id", org.id)
+      .eq("type", "quotation")
+      .single(),
+    supabase
+      .from("sales_invoice_items")
+      .select("id, quantity, unit_price, total, tax_rate, products(name, sku)")
+      .eq("invoice_id", id),
+  ]);
 
   if (!quote) notFound();
-
-  const { data: items } = await supabase
-    .from("sales_invoice_items")
-    .select("id, quantity, unit_price, total, tax_rate, products(name, sku)")
-    .eq("invoice_id", id);
 
   const { data: converted } = quote.converted_to_invoice_id
     ? await supabase.from("sales_invoices").select("id, invoice_number").eq("id", quote.converted_to_invoice_id).maybeSingle()

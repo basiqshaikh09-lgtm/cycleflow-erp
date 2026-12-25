@@ -6,7 +6,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { createSalesInvoice } from "@/services/sales.service";
-import { getMyActiveOrgId } from "@/lib/get-active-org-client";
+import { getMyShop } from "@/lib/get-active-org-client";
 import { canAccess } from "@/lib/permissions";
 import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 import { computeInclusiveTotals, formatMoney } from "@/lib/money";
@@ -50,19 +50,15 @@ export default function NewQuotationPage() {
 
   useEffect(() => {
     async function loadData() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setChecking(false); return; }
-      const id = await getMyActiveOrgId(supabase);
-      if (!id) { setChecking(false); return; }
+      const membership = await getMyShop(supabase);
+      if (!membership) { setChecking(false); return; }
+      const id = membership.orgId;
       setOrgId(id);
-
-      const { data: membership } = await supabase
-        .from("org_members").select("role").eq("user_id", user.id).eq("organization_id", id).maybeSingle();
-      setAllowed(canAccess(membership?.role ?? null, "Sales"));
+      setAllowed(canAccess(membership.role ?? null, "Sales"));
       setChecking(false);
 
       try {
-        const productData = await fetchAll<any>((from, to) =>
+        const [productData, customerData] = await Promise.all([fetchAll<any>((from, to) =>
           supabase
             .from("products")
             .select("id, name, sku, selling_price, dealer_price, gst_rate")
@@ -70,10 +66,7 @@ export default function NewQuotationPage() {
             .order("name")
             .order("id")
             .range(from, to)
-        );
-        setProducts(productData);
-
-        const customerData = await fetchAll<any>((from, to) =>
+        ), fetchAll<any>((from, to) =>
           supabase
             .from("customers")
             .select("id, name, pricing_tier")
@@ -81,7 +74,8 @@ export default function NewQuotationPage() {
             .order("name")
             .order("id")
             .range(from, to)
-        );
+        )]);
+        setProducts(productData);
         setCustomers(customerData);
       } catch (err) {
         console.error("Could not load products and customers:", err);

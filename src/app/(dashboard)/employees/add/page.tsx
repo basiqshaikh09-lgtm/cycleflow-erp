@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { createEmployee } from "@/services/employee.service";
-import { getMyActiveOrgId } from "@/lib/get-active-org-client";
+import { getMyActiveOrgId, getMyShop } from "@/lib/get-active-org-client";
 import { canAccess } from "@/lib/permissions";
 
 export default function AddEmployeePage() {
@@ -17,17 +17,10 @@ export default function AddEmployeePage() {
 
   useEffect(() => {
     async function checkAccess() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setChecking(false); return; }
-      const orgId = await getMyActiveOrgId(supabase);
-      if (!orgId) { setChecking(false); return; }
-      const { data: membership } = await supabase
-        .from("org_members")
-        .select("role")
-        .eq("user_id", user.id)
-        .eq("organization_id", orgId)
-        .maybeSingle();
-      setAllowed(canAccess(membership?.role ?? null, "Employees"));
+      const membership = await getMyShop(supabase);
+      if (!membership) { setChecking(false); return; }
+      const orgId = membership.orgId;
+      setAllowed(canAccess(membership.role ?? null, "Employees"));
       setChecking(false);
     }
     checkAccess();
