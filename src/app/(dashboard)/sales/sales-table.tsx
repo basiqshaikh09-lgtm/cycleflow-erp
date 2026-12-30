@@ -12,7 +12,7 @@ interface Invoice {
   customers: { name: string } | null;
 }
 
-export default function SalesTable({ invoices }: { invoices: Invoice[] }) {
+export default function SalesTable({ invoices, canEdit = false }: { invoices: Invoice[]; canEdit?: boolean }) {
   if (invoices.length === 0) {
     return (
       <div className="rounded-lg border border-border bg-card">
@@ -52,6 +52,7 @@ export default function SalesTable({ invoices }: { invoices: Invoice[] }) {
                   {inv.amount_due > 0 && (
                     <Link prefetch={false} href={`/sales/${inv.id}/payment`} className="text-brand text-xs font-medium">Pay</Link>
                   )}
+                  {canEdit && <Link prefetch={false} href={`/sales/${inv.id}/edit`} className="text-brand text-xs font-medium">Edit</Link>}
                   <Link prefetch={false} href={`/sales/${inv.id}/return`} className="text-brand text-xs font-medium">Return</Link>
                 </td>
               </tr>
@@ -82,6 +83,7 @@ export default function SalesTable({ invoices }: { invoices: Invoice[] }) {
                 {inv.amount_due > 0 && (
                   <Link prefetch={false} href={`/sales/${inv.id}/payment`} className="text-brand text-xs font-medium">Pay</Link>
                 )}
+                {canEdit && <Link prefetch={false} href={`/sales/${inv.id}/edit`} className="text-brand text-xs font-medium">Edit</Link>}
                 <Link prefetch={false} href={`/sales/${inv.id}/return`} className="text-brand text-xs font-medium">Return</Link>
               </div>
             </div>

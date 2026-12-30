@@ -2,7 +2,7 @@ import { getCurrentOrg } from "@/lib/get-current-org";
 import AutoFilters from "@/components/auto-filters";
 import { istStart, istEnd } from "@/lib/dates";
 
-const MOVEMENT_TYPES = ["sale", "purchase", "repair", "opening", "restock", "transfer_in", "transfer_out", "damaged", "lost", "found", "correction"];
+const MOVEMENT_TYPES = ["sale", "bill_edit", "purchase", "repair", "opening", "restock", "transfer_in", "transfer_out", "damaged", "lost", "found", "correction"];
 
 export default async function StockLedgerPage({
   searchParams,

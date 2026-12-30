@@ -24,10 +24,11 @@ export default async function ThermalReceiptPage({
   if (!found) notFound();
   const invoice = withSavedDetails(found);
 
-  const { data: rows } = await supabase
-    .from("sales_invoice_items")
-    .select("*, products(name)")
-    .eq("invoice_id", id);
+  const [{ data: rows }, { data: corrections }] = await Promise.all([
+    supabase.from("sales_invoice_items").select("*, products(name)").eq("invoice_id", id),
+    supabase.from("bill_versions").select("created_at").eq("invoice_id", id).order("version", { ascending: false }).limit(1),
+  ]);
+  const correctedOn = corrections?.[0]?.created_at as string | undefined;
 
   const items = (rows ?? []).map(withSavedProduct);
   const upi = await getUpiDue(supabase, found);
@@ -46,6 +47,7 @@ export default async function ThermalReceiptPage({
         <div className="border-t border-dashed border-black my-1" />
         <p>{invoice.type === "invoice" ? "Inv" : invoice.type === "sales_order" ? "Sales Order" : "QUOTATION"}: {invoice.invoice_number}</p>
         <p>{new Date(invoice.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
+        {correctedOn && <p>Corrected: {new Date(correctedOn).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</p>}
         <p>Cust: {invoice.customers?.name ?? "Walk-in"}</p>
         <div className="border-t border-dashed border-black my-1" />
         {items.map((item: any) => (

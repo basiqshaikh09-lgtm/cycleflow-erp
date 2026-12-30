@@ -30,6 +30,7 @@ Never do this on the live project.
    23. `2026-12-28-cash-count.sql`
    24. `2026-12-29-speed.sql`
    25. `2026-12-30-offline-bills.sql`
+   26. `2026-12-31-edit-bill.sql`
 
    Do not run `2026-12-09-*`, `2026-12-14-barcodes`, `2026-12-21-fix-old-entries` or
    `2026-12-23-move-old-bank-payments`: they are already part of file 1, or only for old data.

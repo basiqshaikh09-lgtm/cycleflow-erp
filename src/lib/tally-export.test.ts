@@ -179,10 +179,19 @@ describe("returns, receipts, write-offs", () => {
     expect(sumOf(v)).toBe(0);
     expect(v.entries.map((e) => [e.ledger, e.amount])).toEqual([["Sales Write-off", -15300], ["Output CGST", -1350], ["Output SGST", -1350], ["Ramesh", 18000]]);
   });
+  it("writes money given back on a corrected bill as a payment to the customer", () => {
+    const b = buildTally(data({ parties: [{ id: "c1", kind: "customer" as const, name: "Ramesh", rank: 1 }], receipts: [{ id: "abcdef12-0000-4000-8000-000000000001", date: "2026-12-07", party_id: "c1", invoice_number: "INV-1", amount: -464, method: "cash" }] }));
+    expect(b.warnings).toEqual([]);
+    const v = b.vouchers[0];
+    expect(v.type).toBe("Payment");
+    expect(sumOf(v)).toBe(0);
+    expect(v.entries.map((e) => [e.ledger, e.amount])).toEqual([["Ramesh", -46400], ["Cash", 46400]]);
+    expect(v.entries[0].bill).toEqual({ name: "INV-1", type: "Agst Ref" });
+  });
   it("leaves out nonsense amounts", () => {
     const b = buildTally(data({
       returns: [{ id: "r3", number: "CN-3", date: "2026-12-06", party_id: null, invoice_number: "INV-9", inter_state: false, total: 100, tax: 150, cash: 0 }],
-      receipts: [{ id: "x3", date: "2026-12-07", party_id: null, invoice_number: "INV-1", amount: -5, method: "cash" }],
+      receipts: [{ id: "x3", date: "2026-12-07", party_id: null, invoice_number: "INV-1", amount: 0, method: "cash" }],
       writeoffs: [{ id: "w3", date: "2026-12-08", party_id: null, invoice_number: "INV-1", inter_state: false, amount: 10, gst: 20 }],
     }));
     expect(b.vouchers).toHaveLength(0);

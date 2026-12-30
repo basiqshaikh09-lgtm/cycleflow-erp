@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
 import { canAccess } from "@/lib/permissions";
 import SalesTable from "./sales-table";
+import { canEditBills } from "@/lib/edit-bill";
 import AutoFilters from "@/components/auto-filters";
 
 const PAGE_SIZE = 20;
@@ -86,7 +87,7 @@ export default async function SalesPage({
         ]}
       />
 
-      <SalesTable invoices={invoices ?? []} />
+      <SalesTable invoices={invoices ?? []} canEdit={canEditBills(role)} />
 
       {totalPages > 1 && (
         <div className="flex justify-center gap-2">

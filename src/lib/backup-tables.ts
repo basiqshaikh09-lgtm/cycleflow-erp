@@ -48,6 +48,7 @@ export const BACKUP_TABLES: TableSpec[] = [
   { sheet: "Month Lock", table: "period_locks", orderBy: "organization_id" },
   { sheet: "Cash Counts", table: "cash_counts" },
   { sheet: "Cash Moved", table: "cash_moves" },
+  { sheet: "Corrected Bills", table: "bill_versions" }, // each bill as it was before a correction
   { sheet: "Offline Bills", table: "offline_bills", noRestore: true }, // the real bills are in Sales
   { sheet: "Activity History", table: "audit_log", noRestore: true },
   { sheet: "Bill Counters", table: "invoice_counters", orderBy: "counter_type" },

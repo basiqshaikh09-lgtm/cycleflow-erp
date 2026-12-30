@@ -6,6 +6,7 @@ import UpiQr from "@/components/upi-qr";
 import { getUpiDue } from "@/lib/upi-due";
 import { showExact } from "@/lib/upi";
 import PrintButton from "./print-button";
+import EditBillButton from "./edit-bill-button";
 import WhatsAppShareButton from "./whatsapp-share-button";
 import { numberToWordsINR } from "@/lib/number-to-words";
 import { formatMoney, formatNumber, roundMoney, splitGst } from "@/lib/money";
@@ -29,10 +30,11 @@ export default async function ReceiptPage({
   }
   const invoice = withSavedDetails(found);
 
-  const { data: items } = await supabase
-    .from("sales_invoice_items")
-    .select("*, products(name, sku, hsn)")
-    .eq("invoice_id", id);
+  const [{ data: items }, { data: corrections }] = await Promise.all([
+    supabase.from("sales_invoice_items").select("*, products(name, sku, hsn)").eq("invoice_id", id),
+    supabase.from("bill_versions").select("created_at").eq("invoice_id", id).order("version", { ascending: false }).limit(1),
+  ]);
+  const correctedOn = corrections?.[0]?.created_at as string | undefined;
 
   // quotations and sales orders are stored with bills; they must never look like a tax invoice
   const isInvoice = invoice.type === "invoice";
@@ -73,6 +75,7 @@ export default async function ReceiptPage({
       <div className="max-w-3xl mx-auto px-2 sm:px-0">
         <div className="mb-4 print:hidden flex flex-wrap gap-2 justify-center">
           <PrintButton />
+          {isInvoice && <EditBillButton invoiceId={invoice.id} orgId={invoice.organization_id} />}
           <WhatsAppShareButton
             invoiceId={invoice.id}
             customerPhone={found.customers?.phone ?? invoice.customers?.phone}
@@ -104,6 +107,7 @@ export default async function ReceiptPage({
               <h1 className="text-base sm:text-lg font-bold uppercase tracking-wide mb-1">{docTitle}</h1>
               <p>{docNoLabel}: <span className="font-semibold">{invoice.invoice_number}</span></p>
               <p>Date: {new Date(invoice.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
+              {correctedOn && <p>Corrected on: {new Date(correctedOn).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</p>}
               {isInvoice ? (
                 <p>Payment Mode: <span className="capitalize">{invoice.payment_method}</span></p>
               ) : invoice.valid_until ? (

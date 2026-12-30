@@ -335,6 +335,14 @@ export function buildTally(data: TallyData): TallyBuild {
   // ---- money received from customers later
   for (const r of data.receipts ?? []) {
     const amount = paise(r.amount);
+    if (amount < 0) { // money given back when a bill was corrected to a smaller total
+      const to = customerLedger(r.party_id);
+      push({ type: "Payment", date: tallyDate(r.date) ?? "", number: `REF-${r.id.slice(0, 8)}`, partyLedger: to, narration: `Money given back on invoice ${r.invoice_number}`, entries: [
+        { ledger: to, amount, bill: { name: r.invoice_number, type: "Agst Ref" } },
+        { ledger: payLedger(r.method), amount: -amount },
+      ], order: 2 });
+      continue;
+    }
     if (amount <= 0) { warnings.push(`Receipt for ${r.invoice_number}: left out, the amount is not valid.`); continue; }
     const party = customerLedger(r.party_id);
     push({ type: "Receipt", date: tallyDate(r.date) ?? "", number: `RCT-${r.id.slice(0, 8)}`, partyLedger: party, narration: `Payment received against invoice ${r.invoice_number}`, entries: [

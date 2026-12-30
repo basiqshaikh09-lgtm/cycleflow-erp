@@ -71,6 +71,21 @@ export function getFriendlyErrorMessage(error: any): string {
     const until = /up to (.+)$/.exec(message)?.[1];
     return `That month is locked${until ? ` (locked up to ${until})` : ""}, so nothing dated in it can change. Use a later date, or ask the owner to unlock it in Reports, Month Lock.`;
   }
+  if (message.includes("bill_changed")) {
+    return "Someone corrected this bill a moment ago. Reload the page and look at it again.";
+  }
+  if (message.includes("nothing_changed")) {
+    return "Nothing was changed on this bill.";
+  }
+  if (message.includes("edit_overpaid")) {
+    return "More was paid than the new total. Tell whether you gave the extra money back.";
+  }
+  if (message.includes("bill_has_return")) {
+    return "This bill has a return, so it can't be corrected.";
+  }
+  if (message.includes("bill_written_off") || message.includes("bill_old_style") || message.includes("bill_books")) {
+    return "This bill can't be corrected here. Use Return, then make a new bill.";
+  }
   if (message.includes("lock_month")) {
     return "Only a finished month can be locked.";
   }
