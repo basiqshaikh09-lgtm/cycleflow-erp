@@ -6,7 +6,7 @@ export function canEditBills(role: string | null): boolean {
   return role === "owner" || role === "admin" || role === "manager";
 }
 
-export const REASONS = ["Wrong item", "Wrong quantity", "Wrong price", "Wrong discount", "Wrong customer", "Wrong payment type"];
+export const REASONS = ["Defect, price reduced", "Wrong item", "Wrong quantity", "Wrong price", "Wrong discount", "Wrong customer", "Wrong payment type"];
 
 export interface EditMoney {
   extra: number; // paid more than the new total
@@ -24,6 +24,12 @@ export function editMoney(total: number, paid: number, later: number): EditMoney
 export function paidAtCounter(amountPaid: number, payments: { amount: number | string }[]): { paid: number; later: number } {
   const later = payments.reduce((s, p) => s + Number(p.amount), 0);
   return { paid: Math.max(roundMoney((amountPaid - later) * 100) / 100, 0), later };
+}
+
+// The customer pays the rest now. On a bill of today it goes into the bill's own payment (withBill).
+// On an older bill, or by another way of paying, it is a payment of its own, dated today (separate).
+export function collectNow(rest: number, sameDayAndType: boolean): { withBill: number; separate: number } {
+  return sameDayAndType ? { withBill: rest, separate: 0 } : { withBill: 0, separate: rest };
 }
 
 export interface EditLine { quantity: string; price: string }

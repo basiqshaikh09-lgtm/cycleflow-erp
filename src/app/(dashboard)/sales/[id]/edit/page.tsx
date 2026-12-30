@@ -61,7 +61,7 @@ export default async function EditBillPage({ params }: { params: Promise<{ id: s
             orgId={org.id}
             bill={{
               id: bill.id, customerId: bill.customer_id, customerName: bill.bill_to?.name ?? (bill.customers as any)?.name ?? null, discount: Number(bill.discount), total: Number(bill.total), due: Number(bill.amount_due),
-              method: bill.payment_method ?? "cash", paid, later, version: (versions ?? []).length,
+              method: bill.payment_method ?? "cash", paid, later, version: (versions ?? []).length, today: day === todayIST(),
             }}
             lines={(items ?? []).map((i) => {
               const p = i.products as any;

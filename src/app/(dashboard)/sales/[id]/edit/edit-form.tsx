@@ -6,11 +6,11 @@ import { Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 import { computeInclusiveTotals, formatMoney, roundMoney } from "@/lib/money";
-import { REASONS, editMoney, readLine } from "@/lib/edit-bill";
+import { REASONS, collectNow, editMoney, readLine } from "@/lib/edit-bill";
 import { invalidatePOSCache } from "@/lib/pos-cache";
 
 interface Line { itemId: string | null; productId: string; name: string; sku: string; quantity: string; price: string; gst: number; canSell: number }
-interface Bill { id: string; customerId: string | null; customerName: string | null; discount: number; total: number; due: number; method: string; paid: number; later: number; version: number }
+interface Bill { id: string; customerId: string | null; customerName: string | null; discount: number; total: number; due: number; method: string; paid: number; later: number; version: number; today: boolean }
 interface Payment { id: string; amount: number; method: string; at: string }
 interface Found { id: string; name: string; sku: string; selling_price: number; gst_rate: number | null; stock: number }
 interface Person { id: string; name: string; phone: string | null }
@@ -39,8 +39,9 @@ export default function EditForm({ orgId, bill, lines: first, payments }: { orgI
   const [changing, setChanging] = useState(false);
   const [method, setMethod] = useState(bill.method);
   const [paid, setPaid] = useState(String(bill.paid));
-  const [back, setBack] = useState<"" | "back" | "less">("");
-  const [backMethod, setBackMethod] = useState("cash");
+  const [details, setDetails] = useState(false);
+  const [back, setBack] = useState("cash"); // how the extra money was given back; "" = it was not
+  const [more, setMore] = useState<string | null>(null); // how the rest was paid; "" = it goes to the customer's dues
   const [reason, setReason] = useState("");
   const [find, setFind] = useState("");
   const [who, setWho] = useState("");
@@ -55,14 +56,19 @@ export default function EditForm({ orgId, bill, lines: first, payments }: { orgI
   const paidNumber = /^\d{0,8}(\.\d{0,2})?$/.test(paid.trim()) ? Number(paid.trim() || 0) : null;
   const totals = computeInclusiveTotals(lines.map((l, i) => ({ amount: read[i] ? read[i]!.quantity * read[i]!.price : 0, gstRate: l.gst })), off ?? 0);
   const money = editMoney(totals.total, paidNumber ?? 0, bill.later);
+  // The usual case needs no questions: a lower total = money given back, a higher total = the customer paid the rest.
+  const rest = paidNumber === bill.paid ? Math.max(money.due - bill.due, 0) : 0;
+  const usual = ["cash", "upi", "card"].includes(method) ? method : "cash";
+  const moreBy = !customer.id ? (more || usual) : (more ?? "");
+  const collect = rest > 0 && moreBy !== "";
+  const owes = money.due - (collect ? rest : 0);
 
   const problem = lines.length === 0 ? "A bill needs at least one item. To cancel the whole sale, use Return."
     : !linesOk ? "Check the quantity and price of each item."
     : off === null ? "The discount must be in whole rupees."
     : totals.discountTooHigh ? "The discount is more than the bill."
     : paidNumber === null ? "Check the amount paid."
-    : !customer.id && money.due > bill.due ? "There is money to pay: choose the customer, or correct the amount paid."
-    : money.extra > 0 && !back ? "Tell what happened with the extra money."
+    : !customer.id && owes > bill.due ? "The amount paid is less than the total. Correct the amount paid, or choose the customer who owes the rest."
     : reason.trim().length < 3 ? "Write a short reason."
     : null;
 
@@ -77,12 +83,12 @@ export default function EditForm({ orgId, bill, lines: first, payments }: { orgI
   }
 
   async function overLimit(): Promise<boolean> {
-    if (!customer.id || money.due <= 0) return false;
+    if (!customer.id || owes <= 0) return false;
     const { data } = await supabase.from("customers").select("credit_limit, pending_amount").eq("id", customer.id).single();
     const limit = Number(data?.credit_limit ?? 0);
     const others = Number(data?.pending_amount ?? 0) - (customer.id === bill.customerId ? bill.due : 0);
-    if (limit <= 0 || others + money.due <= limit || (customer.id === bill.customerId && money.due <= bill.due)) return false;
-    toast.error(`This would exceed the customer's credit limit (${formatMoney(limit)}). They would owe ${formatMoney(others + money.due)}.`);
+    if (limit <= 0 || others + owes <= limit || (customer.id === bill.customerId && owes <= bill.due)) return false;
+    toast.error(`This would exceed the customer's credit limit (${formatMoney(limit)}). They would owe ${formatMoney(others + owes)}.`);
     return true;
   }
 
@@ -100,37 +106,50 @@ export default function EditForm({ orgId, bill, lines: first, payments }: { orgI
     if (saving) return;
     if (problem) { toast.error(problem); return; }
     setSaving(true);
+    const notBack = money.extra > 0 && back === "" && money.paidIfNothingBack !== null;
+    // The rest, paid now: on a bill of today it is simply part of the payment. On an older bill it is a payment of today.
+    const step = collectNow(collect ? rest : 0, bill.today && moreBy === method);
     try {
       if (await overLimit()) { setSaving(false); return; }
-      const less = money.extra > 0 && back === "less";
-      const { data, error } = await supabase.rpc("edit_sale", {
+      const { error } = await supabase.rpc("edit_sale", {
         p_invoice_id: bill.id,
         p_items: lines.map((l, i) => ({ item_id: l.itemId, product_id: l.productId, quantity: read[i]!.quantity, unit_price: read[i]!.price })),
         p_customer_id: customer.id,
         p_discount: off,
         p_payment_method: method,
-        p_paid: less ? money.paidIfNothingBack : paidNumber,
+        p_paid: notBack ? money.paidIfNothingBack : roundMoney(((paidNumber ?? 0) + step.withBill) * 100) / 100,
         p_reason: reason.trim(),
         p_version: bill.version,
-        p_money_back: money.extra > 0 && back === "back" ? backMethod : null,
+        p_money_back: money.extra > 0 && !notBack ? back || "cash" : null,
       });
-      if (error) throw error;
-      invalidatePOSCache();
-      toast.success(Number(data?.money_back) > 0 ? `Bill corrected. ${formatMoney(data.money_back)} given back is recorded.` : "Bill corrected.");
-      window.location.assign(`/receipt/${bill.id}`);
+      if (error && !(await alreadySaved())) throw error;
     } catch (err) {
-      if (await alreadySaved()) { invalidatePOSCache(); window.location.assign(`/receipt/${bill.id}`); return; }
-      toast.error(getFriendlyErrorMessage(err));
-      setSaving(false);
+      if (!(await alreadySaved())) { toast.error(getFriendlyErrorMessage(err)); setSaving(false); return; }
     }
+    invalidatePOSCache();
+    if (step.separate > 0) {
+      const { error } = await supabase.rpc("record_sale_payment", { p_invoice_id: bill.id, p_amount: step.separate, p_payment_method: moreBy });
+      if (error) {
+        toast.error(`The bill is corrected, but the ${formatMoney(step.separate)} is not recorded yet. Record it on the next page.`);
+        setTimeout(() => window.location.assign(`/sales/${bill.id}/payment`), 2500);
+        return;
+      }
+    }
+    toast.success("Bill corrected.");
+    window.location.assign(`/receipt/${bill.id}`);
   }
 
   const input = "border border-border bg-background text-foreground rounded-md p-2 text-sm";
   const card = "bg-card border border-border rounded-lg p-4 space-y-3";
+  const box = "rounded-md border border-amber-600/50 bg-amber-50 dark:bg-amber-950/30 p-3 space-y-2 text-xs text-foreground";
+  const pick = (on: boolean) => `rounded-full border px-3 py-1.5 text-xs ${on ? "border-brand bg-brand text-brand-foreground" : "border-border bg-card text-foreground"}`;
   return (
     <form onSubmit={save} className="space-y-3">
       <section className={card}>
-        <h2 className="text-sm font-semibold text-foreground">Items</h2>
+        <div>
+          <h2 className="text-sm font-semibold text-foreground">Items</h2>
+          <p className="text-[11px] text-muted-foreground">Item has a small defect? Just lower its price.</p>
+        </div>
         <ul className="divide-y divide-border">
           {lines.map((l, i) => {
             const r = read[i];
@@ -182,44 +201,56 @@ export default function EditForm({ orgId, bill, lines: first, payments }: { orgI
       </section>
 
       <section className={card}>
-        <h2 className="text-sm font-semibold text-foreground">Payment</h2>
-        <div className="grid grid-cols-2 gap-2">
-          <label className="text-xs text-muted-foreground space-y-1"><span className="block">Payment type</span>
-            <select value={method} onChange={(e) => setMethod(e.target.value)} className={`${input} w-full`}>
-              {METHODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              {!METHODS.some(([v]) => v === method) && <option value={method}>{method.replace(/_/g, " ")}</option>}
-            </select>
-          </label>
-          <label className="text-xs text-muted-foreground space-y-1"><span className="block">Paid when the bill was made (₹)</span>
-            <input value={paid} onChange={(e) => { setPaid(e.target.value); setBack(""); }} inputMode="decimal" className={`${input} w-full text-right`} />
-          </label>
-        </div>
-        {payments.length > 0 && (
-          <ul className="text-xs text-muted-foreground space-y-0.5">
-            {payments.map((p) => <li key={p.id} className="flex justify-between"><span>{p.amount < 0 ? "Given back" : "Paid later"} ({p.method.replace(/_/g, " ")}), {new Date(p.at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" })}</span><span>{formatMoney(p.amount)}</span></li>)}
-          </ul>
-        )}
-        <div className="border-t border-border pt-3 space-y-1 text-sm">
+        <div className="space-y-1 text-sm">
           <div className="flex justify-between text-muted-foreground text-xs"><span>Total before</span><span>{formatMoney(bill.total)}</span></div>
           <div className="flex justify-between font-bold text-foreground"><span>New total</span><span>{linesOk ? formatMoney(totals.total) : "-"}</span></div>
           <div className="flex justify-between text-muted-foreground text-xs"><span>GST inside</span><span>{linesOk ? formatMoney(totals.tax) : "-"}</span></div>
-          {linesOk && money.due > 0 && <div className="flex justify-between font-medium text-red-600"><span>Still to pay</span><span>{formatMoney(money.due)}</span></div>}
+          {linesOk && owes > 0 && <div className="flex justify-between font-medium text-red-600"><span>Still to pay</span><span>{formatMoney(owes)}</span></div>}
         </div>
-        {linesOk && money.due > 0 && !customer.id && <p className="text-[11px] text-amber-600">There is money to pay but no customer. Choose the customer, or correct the amount paid.</p>}
+
         {linesOk && money.extra > 0 && (
-          <fieldset className="rounded-md border border-amber-600/50 bg-amber-50 dark:bg-amber-950/30 p-3 space-y-2 text-xs text-foreground">
-            <legend className="sr-only">Extra money</legend>
-            <p className="font-semibold">{formatMoney(money.extra)} more was paid than the new total. What happened?</p>
-            <label className="flex items-start gap-2"><input type="radio" name="back" checked={back === "back"} onChange={() => setBack("back")} className="mt-0.5" /><span>I gave {formatMoney(money.extra)} back to the customer today</span></label>
-            {back === "back" && (
-              <label className="ml-6 flex items-center gap-2">By
-                <select value={backMethod} onChange={(e) => setBackMethod(e.target.value)} className={`${input} py-1`}><option value="cash">Cash</option><option value="upi">UPI</option><option value="bank_transfer">Bank transfer</option></select>
-              </label>
-            )}
-            {money.paidIfNothingBack !== null && (
-              <label className="flex items-start gap-2"><input type="radio" name="back" checked={back === "less"} onChange={() => setBack("less")} className="mt-0.5" /><span>No money was given back. The customer had really paid only {formatMoney(roundMoney(money.paidIfNothingBack))}</span></label>
-            )}
+          <fieldset className={box}>
+            <legend className="sr-only">Money given back</legend>
+            <p className="text-sm font-semibold">Give back {formatMoney(money.extra)} to the customer</p>
+            <div className="flex flex-wrap gap-1.5">
+              {[["cash", "Cash"], ["upi", "UPI"], ["bank_transfer", "Bank transfer"]].map(([v, l]) => <button key={v} type="button" aria-pressed={back === v} onClick={() => setBack(v)} className={pick(back === v)}>{l}</button>)}
+              {money.paidIfNothingBack !== null && <button type="button" aria-pressed={back === ""} onClick={() => setBack("")} className={pick(back === "")}>Not given back</button>}
+            </div>
+            {back === "" && money.paidIfNothingBack !== null && <p>Then the bill will say the customer paid only {formatMoney(totals.total)}.</p>}
           </fieldset>
+        )}
+
+        {linesOk && rest > 0 && (
+          <fieldset className={box}>
+            <legend className="sr-only">Rest of the money</legend>
+            <p className="text-sm font-semibold">Customer pays {formatMoney(rest)} more</p>
+            <div className="flex flex-wrap gap-1.5">
+              {[["cash", "Cash"], ["upi", "UPI"], ["card", "Card"]].map(([v, l]) => <button key={v} type="button" aria-pressed={moreBy === v} onClick={() => setMore(v)} className={pick(moreBy === v)}>{l}</button>)}
+              {customer.id && <button type="button" aria-pressed={moreBy === ""} onClick={() => setMore("")} className={pick(moreBy === "")}>Pays later</button>}
+            </div>
+          </fieldset>
+        )}
+
+        <button type="button" onClick={() => setDetails(!details)} aria-expanded={details} className="text-xs text-brand">{details ? "Hide payment details" : "Payment type or amount paid was wrong?"}</button>
+        {details && (
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="text-xs text-muted-foreground space-y-1"><span className="block">Payment type</span>
+                <select value={method} onChange={(e) => setMethod(e.target.value)} className={`${input} w-full`}>
+                  {METHODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  {!METHODS.some(([v]) => v === method) && <option value={method}>{method.replace(/_/g, " ")}</option>}
+                </select>
+              </label>
+              <label className="text-xs text-muted-foreground space-y-1"><span className="block">Paid when the bill was made (₹)</span>
+                <input value={paid} onChange={(e) => setPaid(e.target.value)} inputMode="decimal" className={`${input} w-full text-right`} />
+              </label>
+            </div>
+            {payments.length > 0 && (
+              <ul className="text-xs text-muted-foreground space-y-0.5">
+                {payments.map((p) => <li key={p.id} className="flex justify-between"><span>{p.amount < 0 ? "Given back" : "Paid later"} ({p.method.replace(/_/g, " ")}), {new Date(p.at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" })}</span><span>{formatMoney(p.amount)}</span></li>)}
+              </ul>
+            )}
+          </>
         )}
       </section>
 
@@ -230,7 +261,7 @@ export default function EditForm({ orgId, bill, lines: first, payments }: { orgI
         <div className="flex flex-wrap gap-1.5">
           {REASONS.map((r) => <button key={r} type="button" onClick={() => setReason(r)} className="border border-border rounded-full px-2.5 py-1 text-[11px] text-foreground">{r}</button>)}
         </div>
-        <button type="submit" disabled={saving} className="w-full bg-brand text-brand-foreground rounded-md p-2.5 text-sm font-medium disabled:opacity-50">{saving ? "Saving..." : "Save corrected bill"}</button>
+        <button type="submit" disabled={saving} className="w-full bg-brand text-brand-foreground rounded-md p-2.5 text-sm font-medium disabled:opacity-50">{saving ? "Saving..." : linesOk && money.extra > 0 && back ? `Save and give back ${formatMoney(money.extra)}` : linesOk && collect ? `Save and take ${formatMoney(rest)}` : "Save corrected bill"}</button>
         <p className="text-[11px] text-muted-foreground">Stock, dues, accounts and GST are corrected together. The old bill is kept below. If the customer has a printed copy, give them the new one.</p>
       </section>
     </form>

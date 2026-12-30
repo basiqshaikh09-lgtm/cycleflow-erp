@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { canEditBills, editMoney, paidAtCounter, readLine, whyNotEditable } from "./edit-bill";
+import { canEditBills, collectNow, editMoney, paidAtCounter, readLine, whyNotEditable } from "./edit-bill";
 
 describe("correcting a bill", () => {
   it("only the owner, an admin or a manager", () => {
@@ -18,6 +18,12 @@ describe("correcting a bill", () => {
     expect(paidAtCounter(300, [{ amount: "200" }])).toEqual({ paid: 100, later: 200 });
     expect(paidAtCounter(236, [{ amount: 464 }, { amount: -464 }])).toEqual({ paid: 236, later: 0 });
     expect(paidAtCounter(100.5, [])).toEqual({ paid: 100.5, later: 0 });
+  });
+
+  it("puts money taken now into the bill of today, or into a payment of today", () => {
+    expect(collectNow(100, true)).toEqual({ withBill: 100, separate: 0 });
+    expect(collectNow(100, false)).toEqual({ withBill: 0, separate: 100 });
+    expect(collectNow(0, false)).toEqual({ withBill: 0, separate: 0 });
   });
 
   it("reads quantity and price safely", () => {
