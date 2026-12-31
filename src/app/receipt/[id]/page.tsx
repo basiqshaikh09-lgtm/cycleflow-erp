@@ -5,7 +5,8 @@ import { withSavedDetails, withSavedProduct } from "@/lib/bill-details";
 import UpiQr from "@/components/upi-qr";
 import { getUpiDue } from "@/lib/upi-due";
 import { showExact } from "@/lib/upi";
-import PrintButton from "./print-button";
+import PrintBill from "./print-bill";
+import BillA5 from "./bill-a5";
 import EditBillButton from "./edit-bill-button";
 import WhatsAppShareButton from "./whatsapp-share-button";
 import { numberToWordsINR } from "@/lib/number-to-words";
@@ -71,10 +72,10 @@ export default async function ReceiptPage({
   );
 
   return (
-    <div className="light-only min-h-screen bg-slate-100 py-4 sm:py-8 print:bg-white print:py-0 text-slate-900">
-      <div className="max-w-3xl mx-auto px-2 sm:px-0">
+    <div className="light-only min-h-screen print:min-h-0 bg-slate-100 py-4 sm:py-8 print:bg-white print:py-0 text-slate-900">
+      <div className="bill-a4-frame max-w-3xl mx-auto px-2 sm:px-0">
         <div className="mb-4 print:hidden flex flex-wrap gap-2 justify-center">
-          <PrintButton />
+          <PrintBill />
           {isInvoice && <EditBillButton invoiceId={invoice.id} orgId={invoice.organization_id} />}
           <WhatsAppShareButton
             invoiceId={invoice.id}
@@ -86,7 +87,7 @@ export default async function ReceiptPage({
           />
         </div>
 
-        <div className="bg-white border-2 border-black print:border p-3 sm:p-6 text-xs sm:text-sm">
+        <div className="bill-a4 bg-white border-2 border-black print:border p-3 sm:p-6 text-xs sm:text-sm">
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b-2 border-black pb-3 mb-3">
             <div className="flex items-start gap-3 min-w-0">
               {invoice.organizations?.logo_url && (
@@ -279,6 +280,7 @@ export default async function ReceiptPage({
           </div>
         </div>
       </div>
+      <BillA5 invoice={invoice} lines={enrichedLines} title={docTitle} noLabel={docNoLabel} isInvoice={isInvoice} isInterState={isInterState} inclusive={inclusive} taxableTotal={taxableTotal} totalTax={totalTax} totalSplit={totalSplit} correctedOn={correctedOn} upi={upi} />
     </div>
   );
 }
