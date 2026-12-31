@@ -6,7 +6,6 @@ import UpiQr from "@/components/upi-qr";
 import { getUpiDue } from "@/lib/upi-due";
 import { showExact } from "@/lib/upi";
 import PrintBill from "./print-bill";
-import BillA5 from "./bill-a5";
 import EditBillButton from "./edit-bill-button";
 import WhatsAppShareButton from "./whatsapp-share-button";
 import { numberToWordsINR } from "@/lib/number-to-words";
@@ -128,7 +127,7 @@ export default async function ReceiptPage({
             )}
           </div>
 
-          <div className="overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0">
+          <div className="bill-items overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0">
             <table className="w-full border-collapse mb-3 text-[11px] sm:text-xs print:text-xs">
               <thead>
                 <tr className="border-2 border-black">
@@ -155,7 +154,7 @@ export default async function ReceiptPage({
                     <td className={`${cell} text-center`}>{i + 1}</td>
                     <td className={cell}>
                       {item.products?.name}
-                      <div className="text-[10px] text-slate-500">{item.products?.sku}</div>
+                      <div className="bill-sku text-[10px] text-slate-500">{item.products?.sku}</div>
                       <div className="text-[10px] text-slate-500 sm:hidden print:hidden">
                         HSN {item.products?.hsn ?? "-"} · GST {item.tax_rate ?? "-"}%
                         {isInterState ? ` · IGST ${formatNumber(item.lineTax)}` : ` · CGST ${formatNumber(item.split.cgst)} · SGST ${formatNumber(item.split.sgst)}`}
@@ -255,7 +254,7 @@ export default async function ReceiptPage({
           </div>
 
           {upi && (
-            <div className="border border-black p-3 mb-3 flex flex-col sm:flex-row print:flex-row items-center gap-3 text-center sm:text-left print:text-left">
+            <div className="bill-upi border border-black p-3 mb-3 flex flex-col sm:flex-row print:flex-row items-center gap-3 text-center sm:text-left print:text-left">
               <UpiQr link={upi.link} size={130} label={`UPI QR for ${showExact(upi.amount)}`} />
               <div className="min-w-0">
                 <p className="font-semibold">Pay the balance of {showExact(upi.amount)} by UPI</p>
@@ -275,12 +274,11 @@ export default async function ReceiptPage({
           <div className="flex justify-between items-end pt-4">
             <p className="text-[10px] sm:text-xs text-slate-500">This is a computer generated invoice.</p>
             <div className="text-center">
-              <p className="border-t border-black pt-1 mt-8 text-xs sm:text-sm">Authorized Signatory</p>
+              <p className="bill-sign border-t border-black pt-1 mt-8 text-xs sm:text-sm">Authorized Signatory</p>
             </div>
           </div>
         </div>
       </div>
-      <BillA5 invoice={invoice} lines={enrichedLines} title={docTitle} noLabel={docNoLabel} isInvoice={isInvoice} isInterState={isInterState} inclusive={inclusive} taxableTotal={taxableTotal} totalTax={totalTax} totalSplit={totalSplit} correctedOn={correctedOn} upi={upi} />
     </div>
   );
 }
