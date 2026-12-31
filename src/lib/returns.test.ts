@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildReturnLines, refundFor, maxReturnable } from "./returns";
+import { buildReturnLines, refundFor, maxReturnable, returnState } from "./returns";
 
 const inclusiveInvoice = { subtotal: 2360, tax: 360, total: 2360 };
 
@@ -52,5 +52,13 @@ describe("returns", () => {
     )[0];
     expect(maxReturnable(line)).toBe(1);
     expect(refundFor(line, 5)).toBe(1180);
+  });
+});
+describe("the Returned mark on a bill", () => {
+  it("says nothing, part or all", () => {
+    expect(returnState([{ quantity: 2 }], [])).toBe("none");
+    expect(returnState([{ quantity: 2 }, { quantity: "1" }], [{ quantity: 2 }])).toBe("part");
+    expect(returnState([{ quantity: 2 }, { quantity: "1" }], [{ quantity: 2 }, { quantity: "1" }])).toBe("all");
+    expect(returnState([], [])).toBe("none");
   });
 });

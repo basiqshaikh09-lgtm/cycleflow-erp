@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
 import { canAccess } from "@/lib/permissions";
 import { formatMoney } from "@/lib/money";
+import ReturnedTag from "@/components/returned-tag";
 import PurchaseAttachments from "./purchase-attachments";
 
 export default async function PurchaseDetailPage({
@@ -62,7 +63,7 @@ export default async function PurchaseDetailPage({
       <div className="flex items-start justify-between gap-2">
         <div>
           <Link prefetch={false} href="/purchases" className="text-xs text-brand">← Back to Purchases</Link>
-          <h1 className="text-xl font-bold text-foreground mt-1">{invoice.invoice_number}</h1>
+          <h1 className="text-xl font-bold text-foreground mt-1">{invoice.invoice_number} <ReturnedTag state={returnedQty <= 0 ? "none" : returnedQty >= bought ? "all" : "part"} /></h1>
           <p className="text-muted-foreground text-xs">
             {invoice.suppliers?.name ?? "No supplier"}
             {invoice.supplier_invoice_number ? ` • Supplier bill ${invoice.supplier_invoice_number}` : ""}

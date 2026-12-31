@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
 import { canAccess } from "@/lib/permissions";
-import { buildReturnLines } from "@/lib/returns";
+import { buildReturnLines, maxReturnable } from "@/lib/returns";
 import ReturnForm from "./return-form";
 
 export default async function ReturnPage({
@@ -51,6 +51,7 @@ export default async function ReturnPage({
   }
 
   const lines = buildReturnLines(invoice, items ?? [], returned);
+  const allReturned = lines.length > 0 && lines.every((l) => maxReturnable(l) === 0);
 
   return (
     <div className="max-w-2xl space-y-3">
@@ -62,12 +63,19 @@ export default async function ReturnPage({
         </p>
       </div>
 
-      <ReturnForm
-        organizationId={org.id}
-        invoiceId={invoice.id}
-        amountDue={Number(invoice.amount_due)}
-        lines={lines}
-      />
+      {allReturned ? (
+        <div className="bg-card border border-border rounded-lg p-4 space-y-2">
+          <p className="text-sm text-foreground">Everything on this bill is already returned.</p>
+          <Link prefetch={false} href="/sales/returns" className="text-xs text-brand">See the returns</Link>
+        </div>
+      ) : (
+        <ReturnForm
+          organizationId={org.id}
+          invoiceId={invoice.id}
+          amountDue={Number(invoice.amount_due)}
+          lines={lines}
+        />
+      )}
     </div>
   );
 }

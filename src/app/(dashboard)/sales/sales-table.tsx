@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import ReturnedTag from "@/components/returned-tag";
+import type { ReturnState } from "@/lib/returns";
 
 interface Invoice {
   id: string;
@@ -10,6 +12,7 @@ interface Invoice {
   amount_due: number;
   created_at: string;
   customers: { name: string } | null;
+  returned: ReturnState;
 }
 
 export default function SalesTable({ invoices, canEdit = false }: { invoices: Invoice[]; canEdit?: boolean }) {
@@ -39,7 +42,7 @@ export default function SalesTable({ invoices, canEdit = false }: { invoices: In
           <tbody>
             {invoices.map((inv) => (
               <tr key={inv.id} className="border-t border-border hover:bg-muted/50">
-                <td className="px-3 py-1.5 font-medium whitespace-nowrap text-foreground">{inv.invoice_number}</td>
+                <td className="px-3 py-1.5 font-medium whitespace-nowrap text-foreground">{inv.invoice_number} <ReturnedTag state={inv.returned} /></td>
                 <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{inv.customers?.name ?? "Walk-in"}</td>
                 <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{new Date(inv.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</td>
                 <td className="px-3 py-1.5 whitespace-nowrap text-foreground">₹{inv.total}</td>
@@ -52,8 +55,8 @@ export default function SalesTable({ invoices, canEdit = false }: { invoices: In
                   {inv.amount_due > 0 && (
                     <Link prefetch={false} href={`/sales/${inv.id}/payment`} className="text-brand text-xs font-medium">Pay</Link>
                   )}
-                  {canEdit && <Link prefetch={false} href={`/sales/${inv.id}/edit`} className="text-brand text-xs font-medium">Edit</Link>}
-                  <Link prefetch={false} href={`/sales/${inv.id}/return`} className="text-brand text-xs font-medium">Return</Link>
+                  {canEdit && inv.returned === "none" && <Link prefetch={false} href={`/sales/${inv.id}/edit`} className="text-brand text-xs font-medium">Edit</Link>}
+                  {inv.returned !== "all" && <Link prefetch={false} href={`/sales/${inv.id}/return`} className="text-brand text-xs font-medium">Return</Link>}
                 </td>
               </tr>
             ))}
@@ -65,7 +68,7 @@ export default function SalesTable({ invoices, canEdit = false }: { invoices: In
         {invoices.map((inv) => (
           <div key={inv.id} className="p-3 space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="font-medium text-sm text-foreground">{inv.invoice_number}</span>
+              <span className="font-medium text-sm text-foreground">{inv.invoice_number} <ReturnedTag state={inv.returned} /></span>
               <span className="text-xs text-muted-foreground">{new Date(inv.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
             </div>
             <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -83,8 +86,8 @@ export default function SalesTable({ invoices, canEdit = false }: { invoices: In
                 {inv.amount_due > 0 && (
                   <Link prefetch={false} href={`/sales/${inv.id}/payment`} className="text-brand text-xs font-medium">Pay</Link>
                 )}
-                {canEdit && <Link prefetch={false} href={`/sales/${inv.id}/edit`} className="text-brand text-xs font-medium">Edit</Link>}
-                <Link prefetch={false} href={`/sales/${inv.id}/return`} className="text-brand text-xs font-medium">Return</Link>
+                {canEdit && inv.returned === "none" && <Link prefetch={false} href={`/sales/${inv.id}/edit`} className="text-brand text-xs font-medium">Edit</Link>}
+                {inv.returned !== "all" && <Link prefetch={false} href={`/sales/${inv.id}/return`} className="text-brand text-xs font-medium">Return</Link>}
               </div>
             </div>
           </div>

@@ -3,6 +3,7 @@ import { getCurrentOrg } from "@/lib/get-current-org";
 import { canAccess } from "@/lib/permissions";
 import SalesTable from "./sales-table";
 import { canEditBills } from "@/lib/edit-bill";
+import { returnState } from "@/lib/returns";
 import AutoFilters from "@/components/auto-filters";
 
 const PAGE_SIZE = 20;
@@ -24,21 +25,30 @@ export default async function SalesPage({
   const to = from + PAGE_SIZE - 1;
   const q = (params.q ?? "").trim();
 
-  let query = supabase
-    .from("sales_invoices")
-    .select("*, customers(name)", { count: "exact" })
-    .eq("organization_id", org.id)
-    .eq("type", "invoice");
+  const list = (columns: string) => {
+    let query = supabase
+      .from("sales_invoices")
+      .select(columns, { count: "exact" })
+      .eq("organization_id", org.id)
+      .eq("type", "invoice");
 
-  if (q) query = query.ilike("invoice_number", `%${q}%`);
-  if (params.status === "due") query = query.gt("amount_due", 0);
-  if (params.status === "paid") query = query.eq("amount_due", 0);
-  if (params.from) query = query.gte("created_at", `${params.from}T00:00:00+05:30`);
-  if (params.to) query = query.lte("created_at", `${params.to}T23:59:59.999+05:30`);
+    if (q) query = query.ilike("invoice_number", `%${q}%`);
+    if (params.status === "due") query = query.gt("amount_due", 0);
+    if (params.status === "paid") query = query.eq("amount_due", 0);
+    if (params.from) query = query.gte("created_at", `${params.from}T00:00:00+05:30`);
+    if (params.to) query = query.lte("created_at", `${params.to}T23:59:59.999+05:30`);
 
-  const { data: invoices, count } = await query
-    .order("created_at", { ascending: false })
-    .range(from, to);
+    return query.order("created_at", { ascending: false }).range(from, to);
+  };
+
+  // The quantities sold and returned come along, for the "Returned" mark. If that ever fails, the list still shows.
+  let { data: invoices, count, error } = await list("*, customers(name), sales_invoice_items(quantity), credit_notes(credit_note_items(quantity))");
+  if (error) ({ data: invoices, count } = await list("*, customers(name)"));
+
+  const rows = (invoices ?? []).map(({ sales_invoice_items: sold, credit_notes: notes, ...inv }: any) => ({
+    ...inv,
+    returned: returnState(sold ?? [], (notes ?? []).flatMap((n: any) => n.credit_note_items ?? [])),
+  }));
 
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
 
@@ -87,7 +97,7 @@ export default async function SalesPage({
         ]}
       />
 
-      <SalesTable invoices={invoices ?? []} canEdit={canEditBills(role)} />
+      <SalesTable invoices={rows} canEdit={canEditBills(role)} />
 
       {totalPages > 1 && (
         <div className="flex justify-center gap-2">

@@ -72,3 +72,13 @@ export function refundFor(line: ReturnLine, quantity: number): number {
     roundMoney((line.paid * line.returned) / line.sold)
   );
 }
+
+export type ReturnState = "none" | "part" | "all";
+
+// Has everything on the bill come back, a part of it, or nothing?
+export function returnState(sold: { quantity: number | string }[], returned: { quantity: number | string }[]): ReturnState {
+  const add = (rows: { quantity: number | string }[]) => rows.reduce((s, r) => s + Number(r.quantity), 0);
+  const back = add(returned);
+  if (back <= 0) return "none";
+  return back >= add(sold) ? "all" : "part";
+}
