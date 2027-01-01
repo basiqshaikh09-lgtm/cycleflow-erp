@@ -3,14 +3,18 @@ import { redirect } from "next/navigation";
 import { getCurrentOrg } from "@/lib/get-current-org";
 import { canAccess, homePath } from "@/lib/permissions";
 import { formatMoney } from "@/lib/money";
+import { todayIST, weekStart } from "@/lib/dates";
+import { toRevenueRows } from "@/lib/revenue";
 
 export default async function DashboardPage() {
   const { supabase, org, role } = await getCurrentOrg();
   // employees go straight to their work page (login, the home address and the shop switcher all come here)
   if (!canAccess(role, "Dashboard")) redirect(homePath(role));
 
-  const [statsResult, { data: recentInvoices }, { data: activeRepairs }] = await Promise.all([
+  const monday = weekStart(todayIST());
+  const [statsResult, week, { data: recentInvoices }, { data: activeRepairs }] = await Promise.all([
     supabase.rpc("get_dashboard_stats", { p_organization_id: org.id }),
+    supabase.rpc("get_revenue", { p_organization_id: org.id, p_by: "week", p_from: monday }),
     supabase
       .from("sales_invoices")
       .select("id, invoice_number, total, created_at")
@@ -31,9 +35,14 @@ export default async function DashboardPage() {
   const lowStock: { name: string; stock: number; min_stock: number }[] = s.low_stock ?? [];
   const top = s.top_product as { name: string; qty: number } | null | undefined;
 
-  const cards = [
+  const cards: { label: string; value: string | number; hint?: string; href?: string }[] = [
     { label: "Today's Sales", value: formatMoney(s.todays_sales ?? 0) },
-    { label: "Total Revenue (before GST)", value: formatMoney(s.total_revenue ?? 0) },
+    {
+      label: "This Week's Revenue",
+      value: week.error ? "—" : formatMoney(toRevenueRows(week.data).reduce((x, r) => x + r.revenue, 0)),
+      hint: "Since Monday, with GST",
+      href: "/reports/revenue",
+    },
     { label: "Today's Orders", value: s.todays_orders ?? 0 },
     { label: "Inventory Value", value: formatMoney(s.inventory_value ?? 0) },
     { label: "Pending Repairs", value: s.pending_repairs ?? 0 },
@@ -52,17 +61,18 @@ export default async function DashboardPage() {
         <p className="text-muted-foreground text-xs mt-0.5">Welcome back to {org.name}</p>
       </div>
 
-      {statsResult.error && (
+      {(statsResult.error || week.error) && (
         <div className="bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 rounded-lg p-3 text-xs">
-          Dashboard totals are unavailable. Run the latest database update and reload.
+          Some dashboard totals are unavailable. Run the latest database update and reload.
         </div>
       )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
         {cards.map((card) => (
-          <div key={card.label} className="bg-card border border-border rounded-lg p-3 min-w-0">
-            <p className="text-[11px] text-muted-foreground truncate">{card.label}</p>
+          <div key={card.label} className="relative bg-card border border-border rounded-lg p-3 min-w-0">
+            <p className="text-[11px] text-muted-foreground truncate">{card.href ? <Link prefetch={false} href={card.href} className="after:absolute after:inset-0">{card.label}</Link> : card.label}</p>
             <p className="text-base font-bold mt-0.5 break-words leading-tight text-foreground">{card.value}</p>
+            {card.hint && <p className="text-[10px] text-muted-foreground mt-0.5">{card.hint}</p>}
           </div>
         ))}
       </div>

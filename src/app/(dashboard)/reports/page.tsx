@@ -59,6 +59,7 @@ export default async function ReportsPage() {
           <p className="text-muted-foreground text-xs">Sales performance over the last 30 days</p>
         </div>
         <div className="flex flex-wrap gap-1.5">
+          <Link prefetch={false} href="/reports/revenue" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Revenue</Link>
           <Link prefetch={false} href="/reports/profit-loss" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">P&amp;L</Link>
           <Link prefetch={false} href="/reports/trial-balance" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Trial Balance</Link>
           <Link prefetch={false} href="/reports/balance-sheet" className="border border-border rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground">Balance Sheet</Link>
