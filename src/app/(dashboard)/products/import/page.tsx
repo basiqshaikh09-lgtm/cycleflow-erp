@@ -10,6 +10,7 @@ import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 import { getOrCreateDefaultWarehouse } from "@/services/warehouse.service";
 import { recordStockMovement } from "@/services/stock-ledger.service";
 import { getFriendlyErrorMessage } from "@/lib/friendly-error";
+import { GST_CHOICES, autoPrice, guessMapping, readGst, readNumber } from "@/lib/product-import";
 
 const TARGET_FIELDS = [
   { key: "name", label: "Product Name", required: true },
@@ -26,23 +27,6 @@ const TARGET_FIELDS = [
   { key: "gst_rate", label: "GST Rate", required: false },
 ] as const;
 
-const FIELD_ALIASES: Record<string, string[]> = {
-  name: ["name", "product name", "item name", "item", "product"],
-  sku: ["sku", "item code", "code", "product code"],
-  barcode: ["barcode", "bar code", "ean"],
-  category: ["category", "type"],
-  brand: ["brand", "make"],
-  hsn: ["hsn", "hsn code", "hsn/sac"],
-  purchase_price: ["purchase price", "cost", "cost price", "purchase rate", "buy price"],
-  selling_price: ["selling price", "sale price", "price", "rate"],
-  mrp: ["mrp", "max retail price"],
-  stock: ["stock", "opening stock", "qty", "quantity"],
-  min_stock: ["min stock", "minimum stock", "reorder level"],
-  gst_rate: ["gst", "gst rate", "tax", "tax rate", "gst%"],
-};
-
-const VALID_GST_RATES = [0, 5, 18, 40];
-
 interface ValidatedRow {
   index: number;
   name: string;
@@ -56,21 +40,10 @@ interface ValidatedRow {
   mrp: number | null;
   stock: number;
   min_stock: number;
-  gst_rate: number;
+  gst_rate: number | null; // null: not a rate of today, the person has to choose
+  gst_written: string; // what the file says
   autoPriced: boolean;
   errors: string[];
-}
-
-function guessMapping(headers: string[]): Record<string, string> {
-  const mapping: Record<string, string> = {};
-  for (const field of TARGET_FIELDS) {
-    const aliases = FIELD_ALIASES[field.key] ?? [field.key];
-    const exact = headers.find((h) => aliases.includes(h.toLowerCase().trim()));
-    const partial = headers.find((h) => aliases.some((a) => h.toLowerCase().trim().includes(a)));
-    const match = exact ?? partial;
-    if (match) mapping[field.key] = match;
-  }
-  return mapping;
 }
 
 export default function ImportProductsPage() {
@@ -107,7 +80,7 @@ export default function ImportProductsPage() {
   }
 
   function downloadTemplate() {
-    const template = "name,sku,barcode,category,brand,purchase_price,selling_price,mrp,stock,min_stock,gst_rate\nSample Bike,SKU001,,cycle,Hero,8000,11000,12000,5,2,18";
+    const template = "name,sku,barcode,category,brand,purchase_price,selling_price,mrp,stock,min_stock,gst_rate\nSample Bike,SKU001,,cycle,Hero,8000,11000,12000,5,2,5";
     const blob = new Blob([template], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -121,8 +94,12 @@ export default function ImportProductsPage() {
     const errors: string[] = [];
     if (!row.name) errors.push("Missing name");
     if (!row.sku) errors.push("Missing SKU");
-    if (isNaN(row.purchase_price)) errors.push("Invalid purchase price");
-    if (isNaN(row.selling_price)) errors.push("Invalid selling price");
+    if (!(row.purchase_price >= 0)) errors.push("Purchase price is not a number (correct it in the file)");
+    if (!(row.selling_price >= 0)) errors.push("Invalid selling price");
+    if (row.mrp !== null && !(row.mrp >= 0)) errors.push("MRP is not a number (correct it in the file)");
+    if (!Number.isInteger(row.stock) || row.stock < 0) errors.push("Stock must be a whole number (correct it in the file)");
+    if (!Number.isInteger(row.min_stock) || row.min_stock < 0) errors.push("Minimum stock must be a whole number (correct it in the file)");
+    if (row.gst_rate === null) errors.push(row.gst_written ? `GST ${row.gst_written}% is not a rate today: choose the right one` : "Choose the GST rate");
     if (row.sku && seenInFile.has(row.sku.toLowerCase())) errors.push("Duplicate SKU in file");
     if (row.sku && existing.has(row.sku.toLowerCase())) errors.push("SKU already exists in your catalog");
     return { ...row, errors };
@@ -162,37 +139,35 @@ export default function ImportProductsPage() {
     const validated: ValidatedRow[] = rawRows.map((row, index) => {
       const name = mapping.name ? (row[mapping.name] ?? "").trim() : "";
       const sku = mapping.sku ? (row[mapping.sku] ?? "").trim() : "";
-      const purchase_price = mapping.purchase_price ? Number(row[mapping.purchase_price]) || 0 : 0;
+      // "1,200" and "₹1,200" are 1200; a cell that is no number at all is shown as a mistake, never saved as 0
+      const num = (field: string) => (mapping[field] ? readNumber(row[mapping[field]]) : null);
+      const purchase_price = num("purchase_price") ?? 0;
 
-      // an empty GST cell means "not given" (18%), not 0%
-      const gstCell = mapping.gst_rate ? (row[mapping.gst_rate] ?? "").toString().replace("%", "").trim() : "";
-      let gst_rate = gstCell === "" ? 18 : Number(gstCell);
-      if (isNaN(gst_rate) || !VALID_GST_RATES.includes(gst_rate)) gst_rate = 18;
+      const gst = readGst(mapping.gst_rate ? row[mapping.gst_rate] : "");
 
       // Selling prices include GST. A missing price is cost + markup, then GST on top.
-      let selling_price = mapping.selling_price ? Number(row[mapping.selling_price]) : NaN;
+      let selling_price = num("selling_price") ?? 0;
       let autoPriced = false;
-      if (!mapping.selling_price || isNaN(selling_price) || selling_price === 0) {
-        selling_price = Math.round(purchase_price * (1 + markup / 100) * (1 + gst_rate / 100));
+      if (selling_price === 0 && !isNaN(purchase_price)) {
+        selling_price = gst.rate === null ? 0 : autoPrice(purchase_price, markup, gst.rate); // worked out again when the rate is chosen
         autoPriced = true;
       }
 
-      const mrpRaw = mapping.mrp ? row[mapping.mrp] : "";
-      const mrp = mrpRaw ? Number(mrpRaw) : null;
+      const mrp = num("mrp");
 
-      if (sku) seenInFile.add(sku.toLowerCase());
-
-      return validateRow({
+      const checked = validateRow({
         index, name, sku,
         barcode: mapping.barcode ? (row[mapping.barcode] ?? "").trim() : "",
         category: mapping.category ? (row[mapping.category] ?? "").trim().toLowerCase() || "accessory" : "accessory",
         brand: mapping.brand ? (row[mapping.brand] ?? "").trim() : "",
         hsn: mapping.hsn ? (row[mapping.hsn] ?? "").trim() : "",
-        purchase_price, selling_price, mrp: mrp && !isNaN(mrp) ? mrp : null,
-        stock: mapping.stock ? Number(row[mapping.stock]) || 0 : 0,
-        min_stock: mapping.min_stock ? Number(row[mapping.min_stock]) || 0 : 0,
-        gst_rate, autoPriced,
-      }, existing, new Set([...seenInFile].filter((s) => s !== sku.toLowerCase())));
+        purchase_price, selling_price, mrp: mrp || null,
+        stock: num("stock") ?? 0,
+        min_stock: num("min_stock") ?? 0,
+        gst_rate: gst.rate, gst_written: gst.written, autoPriced,
+      }, existing, seenInFile);
+      if (sku) seenInFile.add(sku.toLowerCase()); // after the check, so the second one is the double
+      return checked;
     });
 
     setValidatedRows(validated);
@@ -201,17 +176,27 @@ export default function ImportProductsPage() {
     setStep("preview");
   }
 
-  function updateRow(index: number, changes: Partial<ValidatedRow>) {
+  function change(which: (r: ValidatedRow) => boolean, how: (r: ValidatedRow) => ValidatedRow) {
     setValidatedRows((prev) => {
-      const updated = prev.map((r) => (r.index === index ? { ...r, ...changes } : r));
       const seenInFile = new Set<string>();
-      return updated.map((r) => {
-        const revalidated = validateRow({ ...r }, existingSkus, seenInFile);
-        if (r.sku) seenInFile.add(r.sku.toLowerCase());
+      return prev.map((r) => {
+        const revalidated = validateRow(which(r) ? how(r) : { ...r }, existingSkus, seenInFile);
+        if (revalidated.sku) seenInFile.add(revalidated.sku.toLowerCase());
         return revalidated;
       });
     });
   }
+
+  function updateRow(index: number, changes: Partial<ValidatedRow>) {
+    change((r) => r.index === index, (r) => ({ ...r, ...changes }));
+  }
+
+  // a price CycleFlow worked out itself depends on the GST rate
+  const withGst = (rate: number) => (r: ValidatedRow): ValidatedRow => ({ ...r, gst_rate: rate, selling_price: r.autoPriced ? autoPrice(r.purchase_price, Number(markupPercent) || 0, rate) : r.selling_price });
+
+  // rows without a usable rate, together by what the file says
+  const noGst = new Map<string, number>();
+  for (const r of validatedRows) if (r.gst_rate === null) noGst.set(r.gst_written, (noGst.get(r.gst_written) ?? 0) + 1);
 
   const importableRows = validatedRows.filter((r) => r.errors.length === 0);
 
@@ -232,32 +217,44 @@ export default function ImportProductsPage() {
     }
 
     try {
-      const payload = importableRows.map((r) => ({
-        organization_id: orgId, name: r.name, sku: r.sku, barcode: r.barcode || null,
-        category: r.category, brand: r.brand || null, hsn: r.hsn || null,
-        purchase_price: r.purchase_price, selling_price: r.selling_price, mrp: r.mrp,
-        stock: 0, min_stock: r.min_stock, gst_rate: r.gst_rate, price_type: "inclusive",
-      }));
+      // In parts of 500: one answer never holds more than 1000 products, and the opening stock needs the answer.
+      const idBySku = new Map<string, string>();
+      for (let at = 0; at < importableRows.length; at += 500) {
+        if (importableRows.length > 500) setProgress(`Creating products ${at + 1} to ${Math.min(at + 500, importableRows.length)} of ${importableRows.length}...`);
+        const payload = importableRows.slice(at, at + 500).map((r) => ({
+          organization_id: orgId, name: r.name, sku: r.sku, barcode: r.barcode || null,
+          category: r.category, brand: r.brand || null, hsn: r.hsn || null,
+          purchase_price: r.purchase_price, selling_price: r.selling_price, mrp: r.mrp,
+          stock: 0, min_stock: r.min_stock, gst_rate: r.gst_rate, price_type: "inclusive",
+        }));
+        const { data: inserted, error } = await supabase.from("products").insert(payload).select("id, sku");
+        if (error) {
+          if (idBySku.size === 0) throw error;
+          toast.error(`${idBySku.size} products were created, then it stopped: ${getFriendlyErrorMessage(error)} Import the same file again for the rest.`, { duration: 15000 });
+          break;
+        }
+        for (const p of inserted ?? []) idBySku.set(p.sku, p.id);
+      }
 
-      const { data: inserted, error } = await supabase.from("products").insert(payload).select("id, sku");
-      if (error) throw error;
-
-      const rowsWithStock = importableRows.filter((r) => r.stock > 0);
-      if (rowsWithStock.length > 0 && inserted) {
-        setProgress(`Recording opening stock for ${rowsWithStock.length} product(s)...`);
+      const rowsWithStock = importableRows.filter((r) => r.stock > 0 && idBySku.has(r.sku));
+      const noStock: string[] = [];
+      if (rowsWithStock.length > 0) {
         const warehouse = await getOrCreateDefaultWarehouse(supabase, orgId);
-        const idBySku = new Map(inserted.map((p) => [p.sku, p.id]));
-        for (const r of rowsWithStock) {
-          const productId = idBySku.get(r.sku);
-          if (!productId) continue;
-          await recordStockMovement(supabase, {
-            organizationId: orgId, productId, warehouseId: warehouse.id,
-            type: "opening", quantity: r.stock, notes: "Opening stock from CSV import",
-          });
+        for (const [n, r] of rowsWithStock.entries()) {
+          if (n % 10 === 0) setProgress(`Recording opening stock ${n + 1} of ${rowsWithStock.length}...`);
+          try {
+            await recordStockMovement(supabase, {
+              organizationId: orgId, productId: idBySku.get(r.sku)!, warehouseId: warehouse.id,
+              type: "opening", quantity: r.stock, notes: "Opening stock from CSV import",
+            });
+          } catch {
+            noStock.push(r.sku); // one failure never stops the others
+          }
         }
       }
 
-      toast.success(`Imported ${inserted?.length ?? importableRows.length} products.`);
+      if (noStock.length > 0) toast.error(`The stock of ${noStock.length} product(s) was not saved. Add it with the + button: ${noStock.slice(0, 10).join(", ")}${noStock.length > 10 ? "..." : ""}`, { duration: 20000 });
+      toast.success(`Imported ${idBySku.size} products.`);
       router.push("/products");
       router.refresh();
     } catch (err: any) {
@@ -328,8 +325,21 @@ export default function ImportProductsPage() {
             {validatedRows.length - importableRows.length > 0 && (
               <span className="text-red-600 font-medium">{validatedRows.length - importableRows.length} need fixing</span>
             )}
-            <span className="text-muted-foreground">Click any Name, SKU, or Price cell below to edit it.</span>
+            <span className="text-muted-foreground">Click any Name, SKU, Price or GST cell below to change it.</span>
           </div>
+
+          {noGst.size > 0 && (
+            <div className="rounded-lg border border-amber-600/50 bg-amber-50 dark:bg-amber-950/30 p-3 space-y-2 text-xs text-foreground">
+              <p className="font-semibold">Choose the GST rate</p>
+              <p>Today&apos;s rates are 0%, 5%, 18% and 40%. CycleFlow doesn&apos;t guess: pick the rate for these products. If you are not sure, ask your CA.</p>
+              {[...noGst].map(([written, count]) => (
+                <div key={written || "empty"} className="flex flex-wrap items-center gap-1.5">
+                  <span className="mr-1">{written ? `File says "${written}"` : "No GST in the file"}: {count} {count === 1 ? "product" : "products"}. Set {count === 1 ? "it" : "all"} to</span>
+                  {GST_CHOICES.map((g) => <button key={g} type="button" onClick={() => change((r) => r.gst_rate === null && r.gst_written === written, withGst(g))} className="rounded-full border border-border bg-card px-3 py-1 font-medium">{g}%</button>)}
+                </div>
+              ))}
+            </div>
+          )}
 
           <div className="rounded-lg border border-border bg-card overflow-hidden">
             <div className="overflow-x-auto max-h-96 overflow-y-auto">
@@ -360,7 +370,12 @@ export default function ImportProductsPage() {
                         <input type="number" value={r.selling_price} onChange={(e) => updateRow(r.index, { selling_price: Number(e.target.value), autoPriced: false })} className="w-20 border border-border bg-background rounded p-1 text-[11px]" />
                         {r.autoPriced && <div className="text-[9px] text-amber-600">auto-calculated</div>}
                       </td>
-                      <td className="p-2 text-muted-foreground">{r.gst_rate}%</td>
+                      <td className="p-2">
+                        <select value={r.gst_rate ?? ""} onChange={(e) => change((x) => x.index === r.index, withGst(Number(e.target.value)))} aria-label={`GST of ${r.name}`} className={`border rounded p-1 bg-background text-foreground ${r.gst_rate === null ? "border-red-600" : "border-border"}`}>
+                          {r.gst_rate === null && <option value="" disabled>Choose</option>}
+                          {GST_CHOICES.map((g) => <option key={g} value={g}>{g}%</option>)}
+                        </select>
+                      </td>
                       <td className="p-2 text-red-600">{r.errors.join("; ")}</td>
                     </tr>
                   ))}

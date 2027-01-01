@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import CustomerRowActions from "./customer-row-actions";
 
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 interface Customer {
   id: string;
   name: string;
@@ -47,6 +48,8 @@ export default function CustomersTable({
   const [showColumnMenu, setShowColumnMenu] = useState(false);
   const [editingPhoneId, setEditingPhoneId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
+  const closing = useRef(false);
+  const [, redraw] = useState(0);
 
   function sortLink(column: string) {
     const nextDir = currentSort === column && currentDir === "asc" ? "desc" : "asc";
@@ -59,15 +62,18 @@ export default function CustomersTable({
   }
 
   async function savePhone(customerId: string) {
-    const { error } = await supabase.from("customers").update({ phone: editValue }).eq("id", customerId);
-    if (error) {
-      toast.error(error.message);
-    } else {
-      toast.success("Phone updated.");
-      const c = customers.find((c) => c.id === customerId);
-      if (c) c.phone = editValue;
-    }
+    if (editingPhoneId !== customerId || closing.current) return; // Enter also leaves the box: save once
+    closing.current = true;
+    setTimeout(() => { closing.current = false; }, 0);
     setEditingPhoneId(null);
+    const phone = editValue.trim() || null;
+    const c = customers.find((x) => x.id === customerId);
+    if (!c || (c.phone ?? null) === phone) return; // nothing changed
+    const { error } = await supabase.from("customers").update({ phone }).eq("id", customerId);
+    if (error) { toast.error(getFriendlyErrorMessage(error)); return; }
+    toast.success("Phone updated.");
+    c.phone = phone;
+    redraw((n) => n + 1);
   }
 
   if (customers.length === 0) {
@@ -139,7 +145,7 @@ export default function CustomersTable({
                         onChange={(e) => setEditValue(e.target.value)}
                         onBlur={() => savePhone(c.id)}
                         onKeyDown={(e) => e.key === "Enter" && savePhone(c.id)}
-                        className="w-28 border border-border rounded p-1 text-xs"
+                        className="w-28 border border-border bg-background text-foreground rounded p-1 text-xs"
                       />
                     ) : (
                       <span

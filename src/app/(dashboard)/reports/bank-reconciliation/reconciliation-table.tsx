@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 interface Row {
   id: string;
   date: string;
@@ -21,7 +22,7 @@ export default function ReconciliationTable({ rows: initialRows }: { rows: Row[]
     setRows((prev) => prev.map((r) => (r.id === id ? { ...r, reconciled: !current } : r)));
 const { error } = await supabase.rpc("toggle_reconciled", { p_line_id: id, p_reconciled: !current });
     if (error) {
-      toast.error(error.message);
+      toast.error(getFriendlyErrorMessage(error));
       setRows((prev) => prev.map((r) => (r.id === id ? { ...r, reconciled: current } : r)));
     }
   }

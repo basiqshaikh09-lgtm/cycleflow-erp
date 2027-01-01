@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { fetchAll } from "@/lib/fetch-all";
-import { recordStockMovement } from "@/services/stock-ledger.service";
 import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 interface Product { id: string; name: string; sku: string; }
 interface Warehouse { id: string; name: string; }
 
@@ -53,13 +53,17 @@ export default function StockTransferPage() {
 
     setLoading(true);
     try {
-      await recordStockMovement(supabase, { organizationId: orgId, productId, warehouseId: fromWarehouseId, type: "transfer_out", quantity: -Math.abs(quantity), notes });
-      await recordStockMovement(supabase, { organizationId: orgId, productId, warehouseId: toWarehouseId, type: "transfer_in", quantity: Math.abs(quantity), notes });
+      // out of one and into the other in the same step, so nothing can get lost in between
+      const { error } = await supabase.rpc("transfer_stock", {
+        p_organization_id: orgId, p_product_id: productId, p_from_warehouse: fromWarehouseId, p_to_warehouse: toWarehouseId,
+        p_quantity: Math.abs(Math.round(quantity)), p_notes: notes?.trim() || null,
+      });
+      if (error) throw error;
       toast.success("Stock transferred.");
       router.push("/inventory/stock-ledger");
       router.refresh();
     } catch (err: any) {
-      toast.error(err.message ?? "Failed to transfer stock.");
+      toast.error(getFriendlyErrorMessage(err));
     } finally {
       setLoading(false);
     }

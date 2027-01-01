@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
+import { fetchAll } from "@/lib/fetch-all";
 
 export default async function WarehouseDetailPage({
   params,
@@ -11,19 +12,23 @@ export default async function WarehouseDetailPage({
   const { supabase, org } = await getCurrentOrg();
 
   // all at the same time, instead of one after the other
-  const [{ data: warehouse }, { data: stock }] = await Promise.all([
+  const [{ data: warehouse }, stock] = await Promise.all([
     supabase
       .from("warehouses")
       .select("*")
       .eq("id", id)
       .eq("organization_id", org.id)
       .single(),
-    supabase
-      .from("warehouse_stock")
-      .select("quantity, products(id, name, sku)")
-      .eq("warehouse_id", id)
-      .gt("quantity", 0)
-      .order("quantity", { ascending: false }),
+    fetchAll<any>((from, to) =>
+      supabase
+        .from("warehouse_stock")
+        .select("product_id, quantity, products(id, name, sku)")
+        .eq("warehouse_id", id)
+        .gt("quantity", 0)
+        .order("quantity", { ascending: false })
+        .order("product_id")
+        .range(from, to)
+    ),
   ]);
 
   if (!warehouse) notFound();

@@ -9,6 +9,7 @@ import { getOrCreateDefaultWarehouse } from "@/services/warehouse.service";
 import { recordStockMovement } from "@/services/stock-ledger.service";
 import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 export default function AdjustStockPage() {
   const router = useRouter();
   const supabase = createClient();
@@ -55,7 +56,7 @@ export default function AdjustStockPage() {
       router.push("/inventory/stock-ledger");
       router.refresh();
     } catch (err: any) {
-      toast.error(err.message ?? "Failed to record adjustment.");
+      toast.error(getFriendlyErrorMessage(err));
     } finally {
       setLoading(false);
     }

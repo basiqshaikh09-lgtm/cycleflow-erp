@@ -47,6 +47,8 @@ export default function Sidebar({
   }
 
   const visibleNav = navigation.filter((item) => canAccess(role, item.title));
+  // /sales/123/edit belongs to Sales, /sales/pos to its own item: the longest match wins
+  const current = visibleNav.map((n) => n.href).filter((h) => pathname === h || pathname.startsWith(`${h}/`)).sort((x, y) => y.length - x.length)[0];
 
   const sidebarContent = (
     <>
@@ -64,7 +66,7 @@ export default function Sidebar({
         <div className="space-y-0.5">
           {visibleNav.map((item) => {
             const Icon = item.icon;
-            const active = (pressed ?? pathname) === item.href;
+            const active = (pressed ?? current) === item.href;
             return (
               <Link prefetch={false}
                 key={item.title}

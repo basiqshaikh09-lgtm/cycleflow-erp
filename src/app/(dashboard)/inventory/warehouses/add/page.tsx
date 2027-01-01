@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 export default function AddWarehousePage() {
   const router = useRouter();
   const supabase = createClient();
@@ -28,7 +29,7 @@ export default function AddWarehousePage() {
     });
 
     setLoading(false);
-    if (error) { toast.error(error.message); return; }
+    if (error) { toast.error(getFriendlyErrorMessage(error)); return; }
 
     toast.success("Warehouse added.");
     router.push("/inventory");

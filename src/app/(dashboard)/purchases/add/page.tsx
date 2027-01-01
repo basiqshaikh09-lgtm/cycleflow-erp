@@ -134,7 +134,7 @@ export default function NewPurchasePage() {
                   <input type="number" min="1" value={item.quantity} onChange={(e) => updateItem(index, { quantity: Math.max(0, Math.round(Number(e.target.value))) })} className={input} />
                 </label>
                 <label className="text-[10px] text-muted-foreground">Cost
-                  <input type="number" min="0" value={item.unit_cost} onChange={(e) => updateItem(index, { unit_cost: Number(e.target.value) })} className={input} />
+                  <input type="number" min="0" step="any" value={item.unit_cost} onChange={(e) => updateItem(index, { unit_cost: Number(e.target.value) })} className={input} />
                 </label>
                 <label className="text-[10px] text-muted-foreground">GST
                   <select value={item.gst_rate} onChange={(e) => updateItem(index, { gst_rate: Number(e.target.value) })} className={input}>

@@ -57,7 +57,7 @@ export default async function RepairDetailPage({
         <div className="grid grid-cols-2 gap-3 text-xs">
           <div><span className="text-muted-foreground block">Cycle Details</span><span className="text-foreground">{ticket.cycle_details ?? "—"}</span></div>
           <div><span className="text-muted-foreground block">Mechanic</span><span className="text-foreground">{ticket.employees?.name ?? "Unassigned"}</span></div>
-          <div><span className="text-muted-foreground block">Estimated Cost</span><span className="text-foreground">₹{ticket.estimated_cost ?? "—"}</span></div>
+          <div><span className="text-muted-foreground block">Estimated Cost</span><span className="text-foreground">{ticket.estimated_cost != null ? `₹${ticket.estimated_cost}` : "—"}</span></div>
           <div><span className="text-muted-foreground block">Labour{t.inclusive ? " (incl. GST)" : ""}</span><span className="text-foreground">{formatMoney(t.labour)}</span></div>
           <div><span className="text-muted-foreground block">Parts{t.inclusive ? " (incl. GST)" : ""}</span><span className="text-foreground">{formatMoney(t.parts)}</span></div>
           <div><span className="text-muted-foreground block">Discount</span><span className="text-foreground">{t.discount > 0 ? `-${formatMoney(t.discount)}` : "—"}</span></div>

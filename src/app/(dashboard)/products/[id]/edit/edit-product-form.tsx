@@ -43,7 +43,7 @@ export default function EditProductForm({ product, categories }: { product: any;
     setLoading(false);
 
     if (error) {
-      toast.error(error.message);
+      toast.error(getFriendlyErrorMessage(error));
       return;
     }
 

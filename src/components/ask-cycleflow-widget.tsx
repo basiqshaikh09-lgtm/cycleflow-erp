@@ -4,6 +4,9 @@ import { useState } from "react";
 import { Sparkles, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { fetchAll } from "@/lib/fetch-all";
+import { todayIST } from "@/lib/dates";
+import { toRevenueRows } from "@/lib/revenue";
+import { formatMoney } from "@/lib/money";
 
 interface Message {
   role: "user" | "assistant";
@@ -96,14 +99,16 @@ export default function AskCycleFlowWidget({ organizationId }: { organizationId:
   }
 
   async function answerInactiveCustomers(orgId: string): Promise<string> {
-    const { data: invoices } = await supabase
-      .from("sales_invoices")
-      .select("customer_id, created_at, total, customers(name)")
-      .eq("organization_id", orgId)
-      .eq("type", "invoice")
-      .not("customer_id", "is", null)
-      .order("created_at", { ascending: false })
-      .limit(3000);
+    const invoices = await fetchAll<any>((from, to) =>
+      supabase
+        .from("sales_invoices")
+        .select("id, customer_id, created_at, total, customers(name)")
+        .eq("organization_id", orgId)
+        .eq("type", "invoice")
+        .not("customer_id", "is", null)
+        .order("id")
+        .range(from, to)
+    );
 
     const byCustomer: Record<string, { name: string; last: Date; spend: number }> = {};
     for (const inv of invoices ?? []) {
@@ -176,11 +181,10 @@ export default function AskCycleFlowWidget({ organizationId }: { organizationId:
     }
 
     if (q.includes("today") && q.includes("sale")) {
-      const start = new Date();
-      start.setHours(0, 0, 0, 0);
-      const data = await fetchAll<{ id: string; total: number }>((from, to) => supabase.from("sales_invoices").select("id, total").eq("organization_id", orgId).eq("type", "invoice").gte("created_at", start.toISOString()).order("id").range(from, to));
-      const total = (data ?? []).reduce((s, i) => s + Number(i.total), 0);
-      return `Today's sales: \u20b9${total.toFixed(2)} across ${data?.length ?? 0} invoice(s).`;
+      const { data, error } = await supabase.rpc("get_revenue", { p_organization_id: orgId, p_by: "day", p_from: todayIST() });
+      if (error) throw error;
+      const today = toRevenueRows(data)[0];
+      return `Today's sales: ${formatMoney(today?.kept ?? 0)} across ${today?.bills ?? 0} bill(s).`;
     }
 
     if (q.includes("low stock") || q.includes("out of stock")) {
@@ -212,11 +216,10 @@ export default function AskCycleFlowWidget({ organizationId }: { organizationId:
     }
 
     if (q.includes("revenue this month") || (q.includes("revenue") && q.includes("month"))) {
-      const start = new Date();
-      start.setDate(1);
-      start.setHours(0, 0, 0, 0);
-      const data = await fetchAll<{ id: string; total: number }>((from, to) => supabase.from("sales_invoices").select("id, total").eq("organization_id", orgId).eq("type", "invoice").gte("created_at", start.toISOString()).order("id").range(from, to));
-      const total = (data ?? []).reduce((s, i) => s + Number(i.total), 0);
+      // the same numbers as Reports, Revenue: with GST, less returns and discounts
+      const { data, error } = await supabase.rpc("get_revenue", { p_organization_id: orgId, p_by: "month", p_from: `${todayIST().slice(0, 7)}-01` });
+      if (error) throw error;
+      const total = toRevenueRows(data).reduce((s, r) => s + r.revenue, 0);
       return `Revenue so far this month: \u20b9${total.toFixed(2)}.`;
     }
 
@@ -251,7 +254,7 @@ export default function AskCycleFlowWidget({ organizationId }: { organizationId:
   }
 
   async function handleSend() {
-    if (!input.trim()) return;
+    if (!input.trim() || loading) return;
     const question = input.trim();
     setMessages((prev) => [...prev, { role: "user", text: question }]);
     setInput("");

@@ -49,7 +49,7 @@ export async function POST(request: Request) {
 
   const { data: targetMember, error: targetError } = await admin
     .from("org_members")
-    .select("role, full_name, email")
+    .select("user_id, role, full_name, email")
     .eq("id", memberId)
     .eq("organization_id", organizationId)
     .single();
@@ -74,6 +74,13 @@ export async function POST(request: Request) {
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+
+  // Remember that this login was made by this shop, so the same email can be added here again later.
+  const { count: otherShops } = await admin.from("org_members").select("id", { count: "exact", head: true }).eq("user_id", targetMember.user_id);
+  if (otherShops === 0) {
+    const { error: markError } = await admin.auth.admin.updateUserById(targetMember.user_id, { app_metadata: { removed_from: organizationId } });
+    if (markError) console.error("Could not mark the removed login:", markError.message);
   }
 
   const { error: logError } = await admin.from("audit_log").insert({

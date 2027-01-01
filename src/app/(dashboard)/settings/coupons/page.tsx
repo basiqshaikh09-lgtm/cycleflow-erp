@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 export default function CouponsPage() {
   const supabase = createClient();
   const [coupons, setCoupons] = useState<any[]>([]);
@@ -29,21 +30,24 @@ export default function CouponsPage() {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!orgId) return;
+    const form = new FormData(e.currentTarget);
+    const value = Number(form.get("discount_value"));
+    if (!(value > 0)) { toast.error("The discount must be more than 0."); return; }
+    if (form.get("discount_type") === "percent" && value > 100) { toast.error("A percent discount can't be more than 100."); return; }
     setLoading(true);
 
-    const form = new FormData(e.currentTarget);
 
     const { error } = await supabase.from("coupons").insert({
       organization_id: orgId,
-      code: (form.get("code") as string).toUpperCase(),
+      code: (form.get("code") as string).trim().toUpperCase(),
       discount_type: form.get("discount_type") as string,
-      discount_value: Number(form.get("discount_value")),
+      discount_value: value,
     });
 
     setLoading(false);
 
     if (error) {
-      toast.error(error.message);
+      toast.error(getFriendlyErrorMessage(error));
       return;
     }
 

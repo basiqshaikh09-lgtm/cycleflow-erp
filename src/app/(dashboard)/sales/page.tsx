@@ -6,6 +6,7 @@ import { canEditBills } from "@/lib/edit-bill";
 import { returnState } from "@/lib/returns";
 import AutoFilters from "@/components/auto-filters";
 
+import { toPage } from "@/lib/page-number";
 const PAGE_SIZE = 20;
 
 export default async function SalesPage({
@@ -20,7 +21,7 @@ export default async function SalesPage({
   }
 
   const params = await searchParams;
-  const page = Math.max(1, Number(params.page ?? "1"));
+  const page = toPage(params.page);
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
   const q = (params.q ?? "").trim();
@@ -38,7 +39,7 @@ export default async function SalesPage({
     if (params.from) query = query.gte("created_at", `${params.from}T00:00:00+05:30`);
     if (params.to) query = query.lte("created_at", `${params.to}T23:59:59.999+05:30`);
 
-    return query.order("created_at", { ascending: false }).range(from, to);
+    return query.order("created_at", { ascending: false }).order("id").range(from, to);
   };
 
   // The quantities sold and returned come along, for the "Returned" mark. If that ever fails, the list still shows.

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { recalculateCustomerTiers } from "@/services/loyalty.service";
 
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 export default function RecalculateButton({ orgId }: { orgId: string }) {
   const router = useRouter();
   const supabase = createClient();
@@ -18,7 +19,7 @@ export default function RecalculateButton({ orgId }: { orgId: string }) {
       toast.success("Membership tiers recalculated.");
       router.refresh();
     } catch (err: any) {
-      toast.error(err.message ?? "Failed to recalculate.");
+      toast.error(getFriendlyErrorMessage(err));
     } finally {
       setLoading(false);
     }

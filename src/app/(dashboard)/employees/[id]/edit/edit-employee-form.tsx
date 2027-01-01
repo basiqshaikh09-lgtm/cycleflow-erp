@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 export default function EditEmployeeForm({ employee }: { employee: any }) {
   const router = useRouter();
   const supabase = createClient();
@@ -29,7 +30,7 @@ export default function EditEmployeeForm({ employee }: { employee: any }) {
     setLoading(false);
 
     if (error) {
-      toast.error(error.message);
+      toast.error(getFriendlyErrorMessage(error));
       return;
     }
 

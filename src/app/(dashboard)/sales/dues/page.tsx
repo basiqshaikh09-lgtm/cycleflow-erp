@@ -1,16 +1,26 @@
 import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
+import { fetchAll } from "@/lib/fetch-all";
+import { canAccess } from "@/lib/permissions";
 
 export default async function SalesDuesPage() {
-  const { supabase, org } = await getCurrentOrg();
+  const { supabase, org, role } = await getCurrentOrg();
+  if (!canAccess(role, "Sales")) {
+    return <div className="bg-card border border-border rounded-lg p-6"><p className="text-muted-foreground text-xs">You don&apos;t have access to Sales.</p></div>;
+  }
 
-  const { data: invoices } = await supabase
-    .from("sales_invoices")
-    .select("*, customers(name, phone)")
-    .eq("organization_id", org.id)
-    .in("type", ["invoice", "opening"])
-    .gt("amount_due", 0)
-    .order("created_at", { ascending: false });
+  // fetchAll: the total is right even with more than 1000 open bills
+  const invoices = await fetchAll<any>((from, to) =>
+    supabase
+      .from("sales_invoices")
+      .select("*, customers(name, phone)")
+      .eq("organization_id", org.id)
+      .in("type", ["invoice", "opening"])
+      .gt("amount_due", 0)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to)
+  );
 
   const totalDue = (invoices ?? []).reduce((sum, inv) => sum + Number(inv.amount_due), 0);
 

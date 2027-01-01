@@ -39,10 +39,10 @@ export default function NotificationsBell({ organizationId, showDues, showOfflin
       }
 
       for (const p of (lowStock ?? []) as { id: string; name: string; stock: number }[]) {
-        list.push({ id: `stock-${p.id}`, message: `Low stock: ${p.name} (${p.stock} left)`, href: "/products" });
+        list.push({ id: `stock-${p.id}`, message: `Low stock: ${p.name} (${p.stock} left)`, href: `/products?q=${encodeURIComponent(p.name)}` });
       }
       for (const c of dueCustomers ?? []) {
-        list.push({ id: `due-${c.id}`, message: `${c.name} owes ₹${c.pending_amount}`, href: "/customers" });
+        list.push({ id: `due-${c.id}`, message: `${c.name} owes ₹${c.pending_amount}`, href: "/sales/dues" });
       }
       for (const r of readyRepairs ?? []) {
         list.push({ id: `ready-${r.id}`, message: `Ready for pickup: ${(r.customers as any)?.name} — ${r.problem}`, href: `/repairs/${r.id}` });

@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import ProductRowActions from "./product-row-actions";
 
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
+import { useSearchParams } from "next/navigation";
 interface Product {
   id: string;
   name: string;
@@ -41,6 +43,7 @@ export default function ProductsTable({
   organizationId: string;
 }) {
   const supabase = createClient();
+  const searchParams = useSearchParams();
   const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>(
     Object.fromEntries(ALL_COLUMNS.map((c) => [c.key, c.key !== "purchase_price" || canManage]))
   );
@@ -48,10 +51,15 @@ export default function ProductsTable({
   const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
   const [, forceUpdate] = useState(0);
+  const closing = useRef(false);
 
   function sortLink(column: string) {
     const nextDir = currentSort === column && currentDir === "asc" ? "desc" : "asc";
-    return `/products?sort=${column}&dir=${nextDir}`;
+    const sp = new URLSearchParams(searchParams.toString()); // keeps the search and the filters
+    sp.set("sort", column);
+    sp.set("dir", nextDir);
+    sp.delete("page");
+    return `/products?${sp.toString()}`;
   }
 
   function sortIndicator(column: string) {
@@ -68,21 +76,23 @@ export default function ProductsTable({
   }
 
   async function savePrice(productId: string) {
+    if (editingPriceId !== productId || closing.current) return; // Enter also leaves the box: save once
+    closing.current = true;
+    setTimeout(() => { closing.current = false; }, 0);
+    setEditingPriceId(null);
     const newPrice = Number(editValue);
-    if (isNaN(newPrice) || newPrice < 0) {
-      toast.error("Enter a valid price.");
-      setEditingPriceId(null);
+    if (editValue.trim() === "" || !Number.isFinite(newPrice) || newPrice < 0) {
+      toast.error("Enter a valid price. The old price was kept.");
       return;
     }
-
     const product = products.find((p) => p.id === productId);
     const oldPrice = product?.selling_price ?? 0;
+    if (Number(oldPrice) === newPrice) return; // nothing changed
 
     const { error } = await supabase.from("products").update({ selling_price: newPrice }).eq("id", productId);
 
     if (error) {
-      toast.error(error.message);
-      setEditingPriceId(null);
+      toast.error(getFriendlyErrorMessage(error));
       return;
     }
 
@@ -95,7 +105,7 @@ export default function ProductsTable({
 
     toast.success("Price updated.");
     if (product) product.selling_price = newPrice;
-    setEditingPriceId(null);
+    forceUpdate((n) => n + 1);
   }
 
   if (products.length === 0) {

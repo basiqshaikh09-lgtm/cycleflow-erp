@@ -38,8 +38,8 @@ export default async function HealthScorePage() {
   const totalPending = (customers ?? []).reduce((sum, c) => sum + Number(c.pending_amount ?? 0), 0);
 
   const completedRepairs = (repairs ?? []).filter((r) => r.status === "delivered").length;
-  const totalRepairs = (repairs ?? []).length || 1;
-  const repairCompletionRate = (completedRepairs / totalRepairs) * 100;
+  const totalRepairs = (repairs ?? []).filter((r) => r.status !== "cancelled").length; // a cancelled repair is not an unfinished one
+  const repairCompletionRate = totalRepairs > 0 ? (completedRepairs / totalRepairs) * 100 : 100;
 
   const expenseRatio = revenue > 0 ? (totalExpenses / revenue) * 100 : 0;
   const duesRatio = revenue > 0 ? (totalPending / revenue) * 100 : 0;
@@ -48,12 +48,14 @@ export default async function HealthScorePage() {
   const collectionScore = Math.max(0, Math.min(100, 100 - duesRatio));
   const repairScore = Math.max(0, Math.min(100, repairCompletionRate));
   const activityScore = revenue > 0 ? 100 : 20;
-  const overallScore = Math.round((profitScore + collectionScore + repairScore + activityScore) / 4);
+  // a shop without repairs is not judged on repairs
+  const scores = [profitScore, collectionScore, activityScore, ...(totalRepairs > 0 ? [repairScore] : [])];
+  const overallScore = Math.round(scores.reduce((x, y) => x + y, 0) / scores.length);
 
   const factors = [
     { label: "Profitability", score: Math.round(profitScore) },
     { label: "Collection Health", score: Math.round(collectionScore) },
-    { label: "Repair Completion Rate", score: Math.round(repairScore) },
+    ...(totalRepairs > 0 ? [{ label: "Repair Completion Rate", score: Math.round(repairScore) }] : []),
     { label: "Sales Activity", score: Math.round(activityScore) },
   ];
 

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import StateSelect from "@/components/state-select";
 
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 export default function OnboardingForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -84,7 +85,7 @@ export default function OnboardingForm() {
       });
 
       if (error || !newOrgId) {
-        toast.error(error?.message ?? "Failed to create organization. Please try again.");
+        toast.error(getFriendlyErrorMessage(error));
         setSubmitting(false);
         setStatusText("");
         return;
@@ -107,7 +108,7 @@ export default function OnboardingForm() {
       router.push(isAddingNew ? "/dashboard" : "/getting-started");
       router.refresh();
     } catch (err: any) {
-      toast.error(err?.message ?? "Something went wrong. Please try again.");
+      toast.error(getFriendlyErrorMessage(err));
       setSubmitting(false);
       setStatusText("");
     }
@@ -122,10 +123,10 @@ export default function OnboardingForm() {
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-3">
-          <input name="name" value={form.name} onChange={handleChange} onKeyDown={focusNextField} placeholder="Shop Name" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm bg-background text-foreground disabled:bg-muted" />
-          <input name="owner_name" value={form.owner_name} onChange={handleChange} onKeyDown={focusNextField} placeholder="Owner Name" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm bg-background text-foreground disabled:bg-muted" />
+          <input name="name" required value={form.name} onChange={handleChange} onKeyDown={focusNextField} placeholder="Shop Name" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm bg-background text-foreground disabled:bg-muted" />
+          <input name="owner_name" required value={form.owner_name} onChange={handleChange} onKeyDown={focusNextField} placeholder="Owner Name" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm bg-background text-foreground disabled:bg-muted" />
           <input name="email" value={form.email} onChange={handleChange} onKeyDown={focusNextField} placeholder="Business Email" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm bg-background text-foreground disabled:bg-muted" />
-          <input name="phone" value={form.phone} onChange={handleChange} onKeyDown={focusNextField} placeholder="Phone Number" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm bg-background text-foreground disabled:bg-muted" />
+          <input name="phone" required value={form.phone} onChange={handleChange} onKeyDown={focusNextField} placeholder="Phone Number" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm bg-background text-foreground disabled:bg-muted" />
           <input name="gst_number" value={form.gst_number} onChange={handleChange} onKeyDown={focusNextField} placeholder="GST Number (Optional)" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm bg-background text-foreground disabled:bg-muted" />
           <input name="address" value={form.address} onChange={handleChange} onKeyDown={focusNextField} placeholder="Address" disabled={submitting} className="w-full border rounded-lg p-2.5 text-sm bg-background text-foreground disabled:bg-muted" />
           <div className="grid grid-cols-3 gap-2">

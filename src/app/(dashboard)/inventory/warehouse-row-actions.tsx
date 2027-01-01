@@ -7,6 +7,7 @@ import { Trash2, Pencil } from "lucide-react";
 import ConfirmDialog from "@/components/confirm-dialog";
 import { createClient } from "@/lib/supabase/client";
 
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 export default function WarehouseRowActions({
   warehouseId,
   warehouseName,
@@ -28,7 +29,7 @@ export default function WarehouseRowActions({
       if (error.code === "23503") {
         toast.error("This warehouse has stock history and can't be deleted. You can rename it instead.");
       } else {
-        toast.error(error.message);
+        toast.error(getFriendlyErrorMessage(error));
       }
       return;
     }

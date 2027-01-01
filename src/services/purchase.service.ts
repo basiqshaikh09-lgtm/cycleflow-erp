@@ -1,5 +1,4 @@
 import { SupabaseClient } from "@supabase/supabase-js";
-import { postPurchaseEntry } from "./accounting.service";
 
 export interface PurchaseLineItem {
   product_id: string;
@@ -39,23 +38,6 @@ export async function createPurchaseInvoice(
     .eq("id", invoiceId)
     .single();
 
-  try {
-    await postPurchaseEntry(
-      supabase,
-      input.organizationId,
-      invoiceId,
-      Number(invoice!.total),
-      Number(invoice!.amount_paid)
-    );
-  } catch (err: any) {
-    console.error("Accounting entry failed for purchase:", err);
-    await supabase.from("accounting_failures").insert({
-      organization_id: input.organizationId,
-      reference_type: "purchase",
-      reference_id: invoiceId,
-      error_message: err?.message ?? "Unknown accounting error",
-    });
-  }
-
+  // stock, dues and the accounting entry were saved by complete_purchase in the same step
   return invoice;
 }

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { updateLeadStatus } from "@/services/lead.service";
 
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 const STATUSES = ["new", "contacted", "qualified", "converted", "lost"];
 
 export default function LeadStatusSelect({
@@ -27,7 +28,7 @@ export default function LeadStatusSelect({
       await updateLeadStatus(supabase, leadId, newStatus);
       router.refresh();
     } catch (err: any) {
-      toast.error(err.message ?? "Failed to update status.");
+      toast.error(getFriendlyErrorMessage(err));
     } finally {
       setLoading(false);
     }

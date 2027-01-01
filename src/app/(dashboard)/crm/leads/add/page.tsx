@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { createLead } from "@/services/lead.service";
 import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 export default function AddLeadPage() {
   const router = useRouter();
   const supabase = createClient();
@@ -37,7 +38,7 @@ export default function AddLeadPage() {
       router.push("/crm/leads");
       router.refresh();
     } catch (err: any) {
-      toast.error(err.message ?? "Failed to add lead.");
+      toast.error(getFriendlyErrorMessage(err));
     } finally {
       setLoading(false);
     }

@@ -5,6 +5,7 @@ import ExportButton from "./export-button";
 import ProductsTable from "./products-table";
 import AutoFilters from "@/components/auto-filters";
 
+import { toPage } from "@/lib/page-number";
 const PAGE_SIZE = 20;
 const SORTABLE_COLUMNS = ["name", "sku", "selling_price", "stock"];
 
@@ -25,7 +26,7 @@ export default async function ProductsPage({
   }
 
   const params = await searchParams;
-  const page = Math.max(1, Number(params.page ?? "1"));
+  const page = toPage(params.page);
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
 
@@ -47,7 +48,7 @@ export default async function ProductsPage({
   if (params.noPrice === "true") query = query.eq("selling_price", 0);
 
   const { data: products, count } = await query
-    .order(sortColumn, { ascending: sortAscending })
+    .order(sortColumn, { ascending: sortAscending }).order("id")
     .range(from, to);
 
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
@@ -70,7 +71,7 @@ export default async function ProductsPage({
           <p className="text-muted-foreground text-xs">{count ?? 0} products</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {canManage && <ExportButton products={rows} />}
+          {canManage && <ExportButton organizationId={org.id} />}
           {canManage && (
             <Link prefetch={false} href="/products/import" className="border border-border rounded-md px-3 py-1.5 text-xs font-medium text-center text-foreground">
               Import CSV

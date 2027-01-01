@@ -3,6 +3,7 @@ import { getCurrentOrg } from "@/lib/get-current-org";
 import { canAccess } from "@/lib/permissions";
 import { fetchAll } from "@/lib/fetch-all";
 
+import { toPage } from "@/lib/page-number";
 const PAGE_SIZE = 20;
 
 export default async function ExpensesPage({
@@ -17,7 +18,7 @@ export default async function ExpensesPage({
   }
 
   const params = await searchParams;
-  const page = Math.max(1, Number(params.page ?? "1"));
+  const page = toPage(params.page);
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
 
@@ -26,7 +27,7 @@ export default async function ExpensesPage({
     .from("expenses")
     .select("*, expense_categories(name)", { count: "exact" })
     .eq("organization_id", org.id)
-    .order("expense_date", { ascending: false })
+    .order("expense_date", { ascending: false }).order("id")
     .range(from, to), fetchAll<{ amount: number }>((f, t) =>
     supabase.from("expenses").select("id, amount").eq("organization_id", org.id).order("id").range(f, t)
   ).catch(() => [] as { amount: number }[])]);

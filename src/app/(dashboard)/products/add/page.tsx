@@ -10,6 +10,7 @@ import { recordStockMovement } from "@/services/stock-ledger.service";
 import { getMyActiveOrgId, getMyShop } from "@/lib/get-active-org-client";
 import { canManageCatalogue } from "@/lib/permissions";
 
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 const DEFAULT_CATEGORIES = ["cycle", "accessory", "spare_part", "service_item"];
 
 export default function AddProductPage() {
@@ -38,6 +39,7 @@ export default function AddProductPage() {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (loading) return;
+    if (!new FormData(e.currentTarget).get("gst_rate")) { toast.error("Choose the GST rate."); return; }
     setLoading(true);
 
     const form = new FormData(e.currentTarget);
@@ -66,26 +68,30 @@ export default function AddProductPage() {
       mrp: form.get("mrp") ? Number(form.get("mrp")) : undefined,
       stock: 0,
       min_stock: Number(form.get("min_stock")) || 0,
-      gst_rate: Number(form.get("gst_rate") ?? 18), // 0% is a real rate: never replace it with 18
+      gst_rate: Number(form.get("gst_rate")), // always chosen by the person; 0% is a real rate
       price_type: "inclusive",
     });
 
     if (error || !newProduct) {
-      toast.error(error?.message ?? "Failed to create product.");
+      toast.error(getFriendlyErrorMessage(error));
       setLoading(false);
       return;
     }
 
     if (openingStock > 0) {
-      const warehouse = await getOrCreateDefaultWarehouse(supabase, orgId);
-      await recordStockMovement(supabase, {
-        organizationId: orgId,
-        productId: newProduct.id,
-        warehouseId: warehouse.id,
-        type: "opening",
-        quantity: openingStock,
-        notes: "Opening stock on product creation",
-      });
+      try {
+        const warehouse = await getOrCreateDefaultWarehouse(supabase, orgId);
+        await recordStockMovement(supabase, {
+          organizationId: orgId,
+          productId: newProduct.id,
+          warehouseId: warehouse.id,
+          type: "opening",
+          quantity: openingStock,
+          notes: "Opening stock on product creation",
+        });
+      } catch {
+        toast.error("The product is saved, but its opening stock is not. Add the stock with the + button in the list.", { duration: 10000 });
+      }
     }
 
     setLoading(false);
@@ -127,7 +133,8 @@ export default function AddProductPage() {
         <input name="hsn" placeholder="HSN Code (optional)" className={input} />
         <input name="bin_location" placeholder="Bin / Rack Location (optional)" className={input} />
 
-        <select name="gst_rate" defaultValue="18" className={input}>
+        <select name="gst_rate" defaultValue="" required aria-label="GST rate" className={input}>
+          <option value="" disabled>Choose the GST rate</option>
           <option value="0">GST 0%</option>
           <option value="5">GST 5%</option>
           <option value="18">GST 18%</option>
@@ -151,8 +158,8 @@ export default function AddProductPage() {
         </label>
 
         <div className="grid grid-cols-2 gap-2">
-          <input name="stock" type="number" placeholder="Opening Stock" className={input} />
-          <input name="min_stock" type="number" placeholder="Minimum Stock" className={input} />
+          <input name="stock" type="number" min="0" step="1" placeholder="Opening Stock" className={input} />
+          <input name="min_stock" type="number" min="0" step="1" placeholder="Minimum Stock" className={input} />
         </div>
 
         <button type="submit" disabled={loading} className="w-full bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">

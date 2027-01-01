@@ -8,6 +8,7 @@ import { createEmployee } from "@/services/employee.service";
 import { getMyActiveOrgId, getMyShop } from "@/lib/get-active-org-client";
 import { canAccess } from "@/lib/permissions";
 
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 export default function AddEmployeePage() {
   const router = useRouter();
   const supabase = createClient();
@@ -49,7 +50,7 @@ export default function AddEmployeePage() {
     setLoading(false);
 
     if (error) {
-      toast.error(error.message);
+      toast.error(getFriendlyErrorMessage(error));
       return;
     }
 

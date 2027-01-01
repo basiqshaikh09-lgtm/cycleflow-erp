@@ -1,5 +1,4 @@
 import { SupabaseClient } from "@supabase/supabase-js";
-import { postPurchaseEntry } from "./accounting.service";
 
 export interface POLineItem {
   product_id: string;
@@ -130,31 +129,6 @@ export async function confirmPurchaseBill(
   const invoiceId = row.out_invoice_id as string;
   const created = Boolean(row.out_created);
 
-  // Only post accounting for a bill created by this call, never for a repeated request.
-  if (created) {
-    try {
-      const { data: invoice } = await supabase
-        .from("purchase_invoices")
-        .select("total, amount_paid")
-        .eq("id", invoiceId)
-        .single();
-      await postPurchaseEntry(
-        supabase,
-        input.organizationId,
-        invoiceId,
-        Number(invoice!.total),
-        Number(invoice!.amount_paid)
-      );
-    } catch (err: any) {
-      console.error("Accounting entry failed for purchase bill:", err);
-      await supabase.from("accounting_failures").insert({
-        organization_id: input.organizationId,
-        reference_type: "purchase",
-        reference_id: invoiceId,
-        error_message: err?.message ?? "Unknown accounting error",
-      });
-    }
-  }
-
+  // the accounting entry was saved by the database in the same step
   return { invoiceId, created };
 }

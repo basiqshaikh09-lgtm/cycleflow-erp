@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Plus, X } from "lucide-react";
 import { createCustomer } from "@/services/customer.service";
 
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 interface Customer {
   id: string;
   name: string;
@@ -39,7 +40,7 @@ export default function QuickAddCustomer({
     setLoading(false);
 
     if (error || !data) {
-      toast.error(error?.message ?? "Failed to add customer.");
+      toast.error(getFriendlyErrorMessage(error));
       return;
     }
 

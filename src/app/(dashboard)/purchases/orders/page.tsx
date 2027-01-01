@@ -5,6 +5,7 @@ import { formatMoney } from "@/lib/money";
 import { PO_STATUS_LABELS, PO_STATUS_STYLES } from "@/lib/po-status";
 import AutoFilters from "@/components/auto-filters";
 
+import { toPage } from "@/lib/page-number";
 const PAGE_SIZE = 20;
 
 export default async function PurchaseOrdersPage({
@@ -19,7 +20,7 @@ export default async function PurchaseOrdersPage({
   }
 
   const params = await searchParams;
-  const page = Math.max(1, Number(params.page ?? "1"));
+  const page = toPage(params.page);
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
   const q = (params.q ?? "").trim();
@@ -40,7 +41,7 @@ export default async function PurchaseOrdersPage({
   if (params.supplier) query = query.eq("supplier_id", params.supplier);
 
   const { data: orders, count } = await query
-    .order("created_at", { ascending: false })
+    .order("created_at", { ascending: false }).order("id")
     .range(from, to);
 
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));

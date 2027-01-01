@@ -21,8 +21,9 @@ export default function TeamRowActions({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ organizationId, memberId }),
-    });
-    const result = await res.json();
+    }).catch(() => null);
+    if (!res) { toast.error("No internet. Please try again."); return; }
+    const result = await res.json().catch(() => ({}));
     if (!res.ok) { toast.error(result.error ?? "Failed to remove member."); return; }
     toast.success(`${memberName} removed.`);
     router.refresh();

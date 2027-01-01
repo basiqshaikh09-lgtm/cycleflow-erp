@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { addCommunication } from "@/services/communication.service";
 
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 interface Log {
   id: string;
   type: string;
@@ -46,7 +47,7 @@ export default function CustomerCommunicationLog({
       toast.success("Logged.");
       router.refresh();
     } catch (err: any) {
-      toast.error(err.message ?? "Failed to log communication.");
+      toast.error(getFriendlyErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -56,8 +57,8 @@ export default function CustomerCommunicationLog({
     <div className="bg-card rounded-2xl border p-6 space-y-4">
       <h2 className="font-semibold">Communication Log</h2>
 
-      <div className="flex gap-2">
-        <select value={type} onChange={(e) => setType(e.target.value)} className="border rounded-lg p-2 text-sm">
+      <div className="flex flex-wrap gap-2">
+        <select value={type} onChange={(e) => setType(e.target.value)} className="border border-border bg-background text-foreground rounded-lg p-2 text-sm">
           <option value="call">Call</option>
           <option value="whatsapp">WhatsApp</option>
           <option value="email">Email</option>
@@ -68,7 +69,7 @@ export default function CustomerCommunicationLog({
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="What happened?"
-          className="flex-1 border rounded-lg p-2 text-sm"
+          className="flex-1 min-w-40 border border-border bg-background text-foreground rounded-lg p-2 text-sm"
         />
         <button onClick={handleAdd} disabled={loading} className="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm font-medium">
           {loading ? "..." : "Log"}

@@ -1,27 +1,37 @@
 import { getCurrentOrg } from "@/lib/get-current-org";
 import AutoFilters from "@/components/auto-filters";
 import { istStart, istEnd } from "@/lib/dates";
+import { toPage } from "@/lib/page-number";
+import Link from "next/link";
 
-const MOVEMENT_TYPES = ["sale", "bill_edit", "purchase", "repair", "opening", "restock", "transfer_in", "transfer_out", "damaged", "lost", "found", "correction"];
+const PAGE_SIZE = 50;
+const MOVEMENT_TYPES = ["sale", "bill_edit", "purchase", "repair", "return", "purchase_return", "opening", "restock", "transfer_in", "transfer_out", "damaged", "lost", "found", "correction"];
 
 export default async function StockLedgerPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; to?: string; type?: string }>;
+  searchParams: Promise<{ from?: string; to?: string; type?: string; page?: string }>;
 }) {
   const { supabase, org } = await getCurrentOrg();
   const params = await searchParams;
 
   let query = supabase
     .from("stock_ledger")
-    .select("*, products(name, sku), warehouses(name)")
+    .select("*, products(name, sku), warehouses(name)", { count: "exact" })
     .eq("organization_id", org.id);
 
   if (params.from) query = query.gte("created_at", istStart(params.from));
   if (params.to) query = query.lte("created_at", istEnd(params.to));
   if (params.type) query = query.eq("type", params.type);
 
-  const { data: entries } = await query.order("created_at", { ascending: false }).limit(200);
+  const page = toPage(params.page);
+  const { data: entries, count } = await query.order("created_at", { ascending: false }).order("id").range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+  const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
+  const pageLink = (p: number) => {
+    const sp = new URLSearchParams({ page: String(p) });
+    (["from", "to", "type"] as const).forEach((k) => { if (params[k]) sp.set(k, params[k]!); });
+    return `/inventory/stock-ledger?${sp.toString()}`;
+  };
 
   return (
     <div className="space-y-3">
@@ -75,6 +85,14 @@ export default async function StockLedgerPage({
           </div>
         )}
       </div>
+
+      {totalPages > 1 && (
+        <div className="flex justify-center gap-2">
+          {page > 1 && <Link prefetch={false} href={pageLink(page - 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
+          <span className="px-3 py-1.5 text-xs text-muted-foreground">Page {page} of {totalPages}</span>
+          {page < totalPages && <Link prefetch={false} href={pageLink(page + 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
+        </div>
+      )}
     </div>
   );
 }

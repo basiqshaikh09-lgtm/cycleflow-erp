@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getCurrentOrg } from "@/lib/get-current-org";
 import { canAccess } from "@/lib/permissions";
 import { formatMoney } from "@/lib/money";
+import { todayIST } from "@/lib/dates";
 
 export default async function QuotationsPage() {
   const { supabase, org, role } = await getCurrentOrg();
@@ -22,7 +23,7 @@ export default async function QuotationsPage() {
     .order("created_at", { ascending: false })
     .limit(200);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIST();
   const showDate = (d: string) => new Date(d).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" });
 
   function status(q: any) {

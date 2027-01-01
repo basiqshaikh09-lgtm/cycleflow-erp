@@ -9,6 +9,7 @@ import { getMyActiveOrgId, getMyShop } from "@/lib/get-active-org-client";
 import { canAccess } from "@/lib/permissions";
 import StateSelect from "@/components/state-select";
 
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 export default function AddSupplierPage() {
   const router = useRouter();
   const supabase = createClient();
@@ -58,7 +59,7 @@ export default function AddSupplierPage() {
     setLoading(false);
 
     if (error) {
-      toast.error(error.message);
+      toast.error(getFriendlyErrorMessage(error));
       return;
     }
 

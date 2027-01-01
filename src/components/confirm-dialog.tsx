@@ -22,8 +22,11 @@ export default function ConfirmDialog({
 
   async function handleConfirm() {
     setLoading(true);
-    await onConfirm();
-    setLoading(false);
+    try {
+      await onConfirm();
+    } finally {
+      setLoading(false);
+    }
     setOpen(false);
   }
 

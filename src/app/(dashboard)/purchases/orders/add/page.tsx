@@ -128,7 +128,7 @@ export default function NewPurchaseOrderPage() {
                   <input type="number" min="1" value={line.quantity} onChange={(e) => updateLine(index, { quantity: Math.max(0, Math.round(Number(e.target.value))) })} className={input} />
                 </label>
                 <label className="text-[10px] text-muted-foreground">Expected cost
-                  <input type="number" min="0" value={line.unit_cost} onChange={(e) => updateLine(index, { unit_cost: Number(e.target.value) })} className={input} />
+                  <input type="number" min="0" step="any" value={line.unit_cost} onChange={(e) => updateLine(index, { unit_cost: Number(e.target.value) })} className={input} />
                 </label>
                 <button type="button" onClick={() => setLines((prev) => prev.length === 1 ? prev : prev.filter((_, i) => i !== index))} className="text-red-600 text-xs pb-2 text-left">Remove</button>
               </div>

@@ -9,6 +9,7 @@ import BrandingUpload from "./branding-upload";
 import UpiCard from "./upi-card";
 import StateSelect from "@/components/state-select";
 
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 export default function SettingsPage() {
   const supabase = createClient();
   const [orgId, setOrgId] = useState<string | null>(null);
@@ -66,6 +67,13 @@ export default function SettingsPage() {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!orgId || saving) return;
+    if (!form.name.trim()) { toast.error("The shop name can't be empty. It is printed on every bill."); return; }
+    try {
+      new Intl.DateTimeFormat("en-IN", { timeZone: form.timezone }); // a wrong name here would stop the reports
+    } catch {
+      toast.error('Write the timezone as "Asia/Kolkata".');
+      return;
+    }
     setSaving(true);
 
     const prefix = form.invoice_prefix.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 3) || "INV";
@@ -77,7 +85,7 @@ export default function SettingsPage() {
     setSaving(false);
 
     if (error) {
-      toast.error(error.message);
+      toast.error(getFriendlyErrorMessage(error));
       return;
     }
     setForm((prev) => ({ ...prev, invoice_prefix: prefix }));

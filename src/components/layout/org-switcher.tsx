@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ChevronsUpDown, Check, Plus } from "lucide-react";
+import { toast } from "sonner";
 
 interface OrgOption {
   id: string;
@@ -34,10 +35,11 @@ export default function OrgSwitcher({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ organizationId: targetOrgId }),
-    });
+    }).catch(() => null);
     setSwitching(false);
     setOpen(false);
-    if (res.ok) {
+    if (!res?.ok) { toast.error("Could not switch the shop. Please try again."); return; }
+    {
       router.push("/dashboard");
       router.refresh();
     }

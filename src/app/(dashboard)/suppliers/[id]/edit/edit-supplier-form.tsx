@@ -39,7 +39,7 @@ export default function EditSupplierForm({ supplier }: { supplier: any }) {
     setLoading(false);
 
     if (error) {
-      toast.error(error.message);
+      toast.error(getFriendlyErrorMessage(error));
       return;
     }
 

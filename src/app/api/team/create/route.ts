@@ -12,6 +12,22 @@ const createMemberSchema = z.object({
   role: z.enum(["admin", "manager", "staff", "mechanic", "accountant"]),
 });
 
+// The login of a person whom this shop removed earlier (marked by /api/team/remove) and who has no shop now.
+async function findRemovedMember(admin: ReturnType<typeof createAdminClient>, email: string, organizationId: string): Promise<string | null> {
+  for (let page = 1; page <= 20; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) return null;
+    const user = data.users.find((u) => u.email?.toLowerCase() === email.toLowerCase());
+    if (user) {
+      if (user.app_metadata?.removed_from !== organizationId) return null;
+      const { count, error: countError } = await admin.from("org_members").select("id", { count: "exact", head: true }).eq("user_id", user.id);
+      return !countError && count === 0 ? user.id : null;
+    }
+    if (data.users.length < 1000) return null;
+  }
+  return null;
+}
+
 export async function POST(request: Request) {
   const supabase = await createClient();
 
@@ -55,21 +71,29 @@ export async function POST(request: Request) {
     password,
     email_confirm: true,
   });
+  let userId = newUser?.user?.id ?? null;
+  const isNew = userId !== null;
 
-  if (createError || !newUser.user) {
+  if (!userId) {
     const message = (createError?.message ?? "").toLowerCase();
-    if (message.includes("already been registered") || message.includes("already registered") || message.includes("already exists")) {
+    if (!message.includes("already been registered") && !message.includes("already registered") && !message.includes("already exists")) {
+      return NextResponse.json({ error: createError?.message || "Failed to create user" }, { status: 400 });
+    }
+    // Someone this same shop removed earlier, and who belongs to no shop now, can come back with a new password.
+    userId = await findRemovedMember(admin, email, organizationId);
+    if (!userId) {
       return NextResponse.json(
         { error: "This email already has a CycleFlow account. Adding an existing person to a second shop isn't supported yet. Use a different email for this shop." },
         { status: 409 }
       );
     }
-    return NextResponse.json({ error: createError?.message || "Failed to create user" }, { status: 400 });
+    const { error: backError } = await admin.auth.admin.updateUserById(userId, { password, app_metadata: { removed_from: null } });
+    if (backError) return NextResponse.json({ error: backError.message }, { status: 400 });
   }
 
   const { error: memberError } = await admin.from("org_members").insert({
     organization_id: organizationId,
-    user_id: newUser.user.id,
+    user_id: userId,
     role,
     full_name: fullName,
     email,
@@ -77,7 +101,8 @@ export async function POST(request: Request) {
 
   if (memberError) {
     // Don't leave a login behind that belongs to no shop.
-    await admin.auth.admin.deleteUser(newUser.user.id);
+    if (isNew) await admin.auth.admin.deleteUser(userId);
+    else await admin.auth.admin.updateUserById(userId, { app_metadata: { removed_from: organizationId } });
     return NextResponse.json({ error: memberError.message }, { status: 400 });
   }
 

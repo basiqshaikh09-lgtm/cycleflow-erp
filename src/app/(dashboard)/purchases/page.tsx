@@ -4,6 +4,7 @@ import { canAccess } from "@/lib/permissions";
 import PurchasesTable from "./purchases-table";
 import AutoFilters from "@/components/auto-filters";
 
+import { toPage } from "@/lib/page-number";
 const PAGE_SIZE = 20;
 
 export default async function PurchasesPage({
@@ -18,7 +19,7 @@ export default async function PurchasesPage({
   }
 
   const params = await searchParams;
-  const page = Math.max(1, Number(params.page ?? "1"));
+  const page = toPage(params.page);
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
   const q = (params.q ?? "").replace(/[,()%*\\]/g, " ").trim();
@@ -42,7 +43,7 @@ export default async function PurchasesPage({
   if (params.to) query = query.lte("created_at", `${params.to}T23:59:59.999+05:30`);
 
   const { data: invoices, count } = await query
-    .order("created_at", { ascending: false })
+    .order("created_at", { ascending: false }).order("id")
     .range(from, to);
 
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));

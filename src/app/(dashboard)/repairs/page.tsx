@@ -3,6 +3,7 @@ import { getCurrentOrg } from "@/lib/get-current-org";
 import { canAccess } from "@/lib/permissions";
 import RepairsTable from "./repairs-table";
 
+import { toPage } from "@/lib/page-number";
 const PAGE_SIZE = 20;
 
 export default async function RepairsPage({
@@ -17,7 +18,7 @@ export default async function RepairsPage({
   }
 
   const params = await searchParams;
-  const page = Math.max(1, Number(params.page ?? "1"));
+  const page = toPage(params.page);
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
 
@@ -25,7 +26,7 @@ export default async function RepairsPage({
     .from("repair_tickets")
     .select("*, customers(name), employees(name)", { count: "exact" })
     .eq("organization_id", org.id)
-    .order("created_at", { ascending: false })
+    .order("created_at", { ascending: false }).order("id")
     .range(from, to);
 
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));

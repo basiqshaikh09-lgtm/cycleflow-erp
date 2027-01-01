@@ -6,6 +6,7 @@ import { MessageSquarePlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 export default function FeedbackWidget({ organizationId }: { organizationId: string }) {
   const supabase = createClient();
   const pathname = usePathname();
@@ -40,7 +41,7 @@ export default function FeedbackWidget({ organizationId }: { organizationId: str
     setLoading(false);
 
     if (error) {
-      toast.error(error.message);
+      toast.error(getFriendlyErrorMessage(error));
       return;
     }
 

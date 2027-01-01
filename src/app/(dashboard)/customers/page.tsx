@@ -3,6 +3,7 @@ import { getCurrentOrg } from "@/lib/get-current-org";
 import { canAccess } from "@/lib/permissions";
 import CustomersTable from "./customers-table";
 
+import { toPage } from "@/lib/page-number";
 const PAGE_SIZE = 20;
 const SORTABLE_COLUMNS = ["name", "loyalty_points", "pending_amount"];
 
@@ -18,7 +19,7 @@ export default async function CustomersPage({
   }
 
   const params = await searchParams;
-  const page = Math.max(1, Number(params.page ?? "1"));
+  const page = toPage(params.page);
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
 
@@ -29,9 +30,15 @@ export default async function CustomersPage({
     .from("customers")
     .select("*", { count: "exact" })
     .eq("organization_id", org.id)
-    .order(sortColumn, { ascending: sortAscending })
+    .order(sortColumn, { ascending: sortAscending }).order("id")
     .range(from, to);
 
+  const pageLink = (p: number) => {
+    const sp = new URLSearchParams({ page: String(p) });
+    if (params.sort) sp.set("sort", params.sort); // the chosen order stays on the next page
+    if (params.dir) sp.set("dir", params.dir);
+    return `/customers?${sp.toString()}`;
+  };
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
   const isAdmin = role === "owner" || role === "admin";
 
@@ -61,9 +68,9 @@ export default async function CustomersPage({
 
       {totalPages > 1 && (
         <div className="flex justify-center gap-2">
-          {page > 1 && <Link prefetch={false} href={`/customers?page=${page - 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
+          {page > 1 && <Link prefetch={false} href={pageLink(page - 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Previous</Link>}
           <span className="px-3 py-1.5 text-xs text-muted-foreground">Page {page} of {totalPages}</span>
-          {page < totalPages && <Link prefetch={false} href={`/customers?page=${page + 1}`} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
+          {page < totalPages && <Link prefetch={false} href={pageLink(page + 1)} className="border border-border rounded-md px-3 py-1.5 text-xs text-foreground">Next</Link>}
         </div>
       )}
     </div>

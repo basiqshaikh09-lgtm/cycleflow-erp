@@ -84,10 +84,19 @@ export default function NewQuotationPage() {
     loadData();
   }, []);
 
-  function priceFor(product: Product) {
-    const customer = customers.find((c) => c.id === customerId);
+  function priceFor(product: Product, forCustomer = customerId) {
+    const customer = customers.find((c) => c.id === forCustomer);
     if (customer?.pricing_tier === "dealer" && product.dealer_price) return Number(product.dealer_price);
     return Number(product.selling_price);
+  }
+
+  // A dealer has other prices. Lines with a price typed by hand keep it.
+  function changeCustomer(id: string) {
+    setItems((prev) => prev.map((item) => {
+      const product = products.find((p) => p.id === item.product_id);
+      return product && item.unit_price === priceFor(product) ? { ...item, unit_price: priceFor(product, id) } : item;
+    }));
+    setCustomerId(id);
   }
 
   function updateItem(index: number, changes: Partial<LineItem>) {
@@ -151,7 +160,7 @@ export default function NewQuotationPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-4 space-y-3">
-        <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className={input}>
+        <select value={customerId} onChange={(e) => changeCustomer(e.target.value)} className={input}>
           <option value="">Select customer</option>
           {customers.map((c) => (
             <option key={c.id} value={c.id}>{c.name} {c.pricing_tier === "dealer" ? "(Dealer)" : ""}</option>
@@ -170,7 +179,7 @@ export default function NewQuotationPage() {
                   <input type="number" min="1" value={item.quantity} onChange={(e) => updateItem(index, { quantity: Math.max(1, Math.round(Number(e.target.value))) })} className={input} />
                 </label>
                 <label className="text-[10px] text-muted-foreground">Rate (incl. GST)
-                  <input type="number" min="0" value={item.unit_price} onChange={(e) => updateItem(index, { unit_price: Number(e.target.value) })} className={input} />
+                  <input type="number" min="0" step="any" value={item.unit_price} onChange={(e) => updateItem(index, { unit_price: Number(e.target.value) })} className={input} />
                 </label>
                 <button type="button" onClick={() => setItems((prev) => prev.length === 1 ? prev : prev.filter((_, i) => i !== index))} className="text-red-600 text-xs pb-2 text-left">Remove</button>
               </div>

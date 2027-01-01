@@ -55,7 +55,7 @@ export default function RepairsTable({ repairs }: { repairs: Repair[] }) {
                     {r.status.replace(/_/g, " ")}
                   </span>
                 </td>
-                <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">₹{r.estimated_cost ?? "—"}</td>
+                <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{r.estimated_cost != null ? `₹${r.estimated_cost}` : "—"}</td>
                 <td className="px-3 py-1.5">
                   <Link prefetch={false} href={`/repairs/${r.id}`} className="text-brand text-xs font-medium">View</Link>
                 </td>
@@ -77,7 +77,7 @@ export default function RepairsTable({ repairs }: { repairs: Repair[] }) {
             <p className="text-xs text-muted-foreground">{r.problem}</p>
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>{r.employees?.name ?? "Unassigned"}</span>
-              <span className="text-foreground font-medium">₹{r.estimated_cost ?? "—"}</span>
+              <span className="text-foreground font-medium">{r.estimated_cost != null ? `₹${r.estimated_cost}` : "—"}</span>
             </div>
           </Link>
         ))}

@@ -26,9 +26,10 @@ export default function AddMemberForm({ organizationId }: { organizationId: stri
         password: form.get("password"),
         role: form.get("role"),
       }),
-    });
+    }).catch(() => null);
+    if (!res) { toast.error("No internet. Please try again."); setLoading(false); return; }
 
-    const result = await res.json();
+    const result = await res.json().catch(() => ({}));
     setLoading(false);
 
     if (!res.ok) { toast.error(result.error ?? "Failed to add team member."); return; }

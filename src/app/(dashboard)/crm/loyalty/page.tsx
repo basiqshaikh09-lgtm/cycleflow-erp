@@ -1,5 +1,6 @@
 import { getCurrentOrg } from "@/lib/get-current-org";
 import RecalculateButton from "./recalculate-button";
+import { fetchAll } from "@/lib/fetch-all";
 
 const TIER_COLORS: Record<string, string> = {
   silver: "bg-slate-200 text-slate-700",
@@ -11,11 +12,15 @@ const TIER_COLORS: Record<string, string> = {
 export default async function LoyaltyPage() {
   const { supabase, org } = await getCurrentOrg();
 
-  const { data: customers } = await supabase
-    .from("customers")
-    .select("id, name, phone, loyalty_points, membership_tier, pending_amount")
-    .eq("organization_id", org.id)
-    .order("loyalty_points", { ascending: false });
+  const customers = await fetchAll<any>((from, to) =>
+    supabase
+      .from("customers")
+      .select("id, name, phone, loyalty_points, membership_tier, pending_amount")
+      .eq("organization_id", org.id)
+      .order("loyalty_points", { ascending: false })
+      .order("id")
+      .range(from, to)
+  );
 
   return (
     <div className="space-y-6">

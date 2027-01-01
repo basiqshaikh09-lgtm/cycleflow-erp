@@ -69,26 +69,12 @@ export default function SalePaymentPage() {
     async function handleWriteOff() {
     setWriteOffLoading(true);
 
-    const writeOffAmount = Number(invoice.amount_due);
     const { error } = await supabase.rpc("write_off_sale_balance", { p_invoice_id: invoiceId });
 
     if (error) {
       toast.error(getFriendlyErrorMessage(error));
       setWriteOffLoading(false);
       return;
-    }
-
-    try {
-      const { postSaleWriteOffEntry } = await import("@/services/accounting.service");
-      await postSaleWriteOffEntry(supabase, invoice.organization_id, invoiceId, writeOffAmount);
-    } catch (err: any) {
-      console.error("Accounting entry failed for write-off:", err);
-      await supabase.from("accounting_failures").insert({
-        organization_id: invoice.organization_id,
-        reference_type: "sale_writeoff",
-        reference_id: invoiceId,
-        error_message: err?.message ?? "Unknown accounting error",
-      });
     }
 
     setWriteOffLoading(false);

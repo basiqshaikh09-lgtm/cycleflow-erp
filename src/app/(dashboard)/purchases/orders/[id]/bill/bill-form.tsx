@@ -107,7 +107,7 @@ export default function BillForm({
   const [reviewed, setReviewed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [showNew, setShowNew] = useState(false);
-  const [np, setNp] = useState({ name: "", sku: "", category: "accessory", selling_price: 0, gst_rate: 18, unit_cost: 0, quantity: 1 });
+  const [np, setNp] = useState({ name: "", sku: "", category: "accessory", selling_price: 0, gst_rate: null as number | null, unit_cost: 0, quantity: 1 });
 
   function updateLine(key: string, changes: Partial<Line>) {
     setLines((prev) => prev.map((l) => (l.key === key ? { ...l, ...changes } : l)));
@@ -125,6 +125,8 @@ export default function BillForm({
 
   function addNewProduct() {
     if (!np.name.trim() || !np.sku.trim()) { toast.error("Enter the new product's name and SKU."); return; }
+    const gstRate = np.gst_rate;
+    if (gstRate === null) { toast.error("Choose the GST rate of the new product."); return; }
     const sku = np.sku.trim().toLowerCase();
     if (lines.some((l) => l.sku.trim().toLowerCase() === sku) || catalog.some((c) => c.sku.toLowerCase() === sku)) {
       toast.error("That SKU already exists. Pick the existing product instead.");
@@ -132,10 +134,10 @@ export default function BillForm({
     }
     setLines((prev) => [...prev, {
       key: `new-${crypto.randomUUID()}`, product_id: null, name: np.name.trim(), sku: np.sku.trim(), isNew: true,
-      ordered: 0, alreadyReceived: 0, quantity: Math.max(1, np.quantity), unit_cost: np.unit_cost, gst_rate: np.gst_rate,
+      ordered: 0, alreadyReceived: 0, quantity: Math.max(1, np.quantity), unit_cost: np.unit_cost, gst_rate: gstRate,
       selling_price: np.selling_price, category: np.category.trim().toLowerCase() || "accessory",
     }]);
-    setNp({ name: "", sku: "", category: "accessory", selling_price: 0, gst_rate: 18, unit_cost: 0, quantity: 1 });
+    setNp({ name: "", sku: "", category: "accessory", selling_price: 0, gst_rate: null, unit_cost: 0, quantity: 1 });
     setShowNew(false);
   }
 
@@ -286,7 +288,8 @@ export default function BillForm({
               <input placeholder="Product name" value={np.name} onChange={(e) => setNp({ ...np, name: e.target.value })} className={input} />
               <input placeholder="SKU" value={np.sku} onChange={(e) => setNp({ ...np, sku: e.target.value })} className={input} />
               <input placeholder="Category" value={np.category} onChange={(e) => setNp({ ...np, category: e.target.value })} className={input} />
-              <select value={np.gst_rate} onChange={(e) => setNp({ ...np, gst_rate: Number(e.target.value) })} className={input}>
+              <select value={np.gst_rate ?? ""} aria-label="GST rate" onChange={(e) => setNp({ ...np, gst_rate: Number(e.target.value) })} className={input}>
+                <option value="" disabled>Choose GST</option>
                 {GST_RATES.map((r) => <option key={r} value={r}>GST {r}%</option>)}
               </select>
               <label className="text-[10px] text-muted-foreground">Qty

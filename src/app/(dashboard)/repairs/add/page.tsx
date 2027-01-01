@@ -9,6 +9,7 @@ import { createRepairTicket } from "@/services/repair.service";
 import { getMyActiveOrgId } from "@/lib/get-active-org-client";
 import QuickAddCustomer from "@/components/quick-add-customer";
 
+import { getFriendlyErrorMessage } from "@/lib/friendly-error";
 interface Customer { id: string; name: string; }
 interface Employee { id: string; name: string; }
 
@@ -30,7 +31,7 @@ export default function NewRepairPage() {
       setOrgId(id);
 
       // both lists at the same time
-      supabase.from("employees").select("id, name").eq("organization_id", id).order("name").then(({ data }) => setEmployees(data ?? []));
+      supabase.from("employees").select("id, name").eq("organization_id", id).neq("status", "terminated").order("name").then(({ data }) => setEmployees(data ?? []));
       try {
         setCustomers(await fetchAll<Customer>((from, to) => supabase.from("customers").select("id, name").eq("organization_id", id).order("name").order("id").range(from, to)));
       } catch {
@@ -79,7 +80,7 @@ export default function NewRepairPage() {
       router.push(`/repairs/${ticket.id}`);
       router.refresh();
     } catch (err: any) {
-      toast.error(err.message ?? "Failed to create repair ticket.");
+      toast.error(getFriendlyErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -118,9 +119,9 @@ export default function NewRepairPage() {
         </select>
 
         <div className="grid grid-cols-3 gap-2">
-          <input name="estimated_cost" type="number" step="0.01" placeholder="Est. Cost" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-          <input name="labor_cost" type="number" step="0.01" placeholder="Labour (incl. GST)" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
-          <input name="warranty_days" type="number" placeholder="Warranty (days)" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+          <input name="estimated_cost" type="number" min="0" step="0.01" placeholder="Est. Cost" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+          <input name="labor_cost" type="number" min="0" step="0.01" placeholder="Labour (incl. GST)" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
+          <input name="warranty_days" type="number" min="0" placeholder="Warranty (days)" className="border border-border bg-background text-foreground rounded-md p-2 text-xs" />
         </div>
 
         <button type="submit" disabled={loading} className="w-full bg-brand text-brand-foreground rounded-md p-2 text-xs font-medium">
