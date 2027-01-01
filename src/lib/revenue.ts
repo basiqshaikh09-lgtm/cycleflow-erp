@@ -3,7 +3,7 @@ import { addDays } from "./dates";
 export const PERIODS = ["day", "week", "month", "year"] as const;
 export type Period = (typeof PERIODS)[number];
 
-export interface RevenueRow { start: string; bills: number; sales: number; returns: number; revenue: number }
+export interface RevenueRow { start: string; bills: number; sales: number; returns: number; letOff: number; revenue: number; kept: number }
 
 export function toPeriod(v: string | undefined): Period {
   return (PERIODS as readonly string[]).includes(v ?? "") ? (v as Period) : "week";
@@ -17,7 +17,8 @@ export function toDay(v: string | undefined): string | null {
 export function toRevenueRows(data: unknown): RevenueRow[] {
   if (!Array.isArray(data)) return [];
   return data.filter((r: any) => r && typeof r.start === "string").map((r: any) => ({
-    start: r.start, bills: Number(r.bills) || 0, sales: Number(r.sales) || 0, returns: Number(r.returns) || 0, revenue: Number(r.revenue) || 0,
+    start: r.start, bills: Number(r.bills) || 0, sales: Number(r.sales) || 0, returns: Number(r.returns) || 0, letOff: Number(r.let_off) || 0, revenue: Number(r.revenue) || 0,
+    kept: Number(r.kept ?? r.sales) || 0, // the bills of that time less what was later written off on them
   }));
 }
 

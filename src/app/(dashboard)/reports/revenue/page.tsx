@@ -7,6 +7,8 @@ import { PERIODS, periodEnd, periodName, toDay, toPeriod, toRevenueRows, type Pe
 
 const NAMES: Record<Period, string> = { day: "Daily", week: "Weekly", month: "Monthly", year: "Yearly" };
 
+const less = (returns: number, letOff: number) => `${returns > 0 ? `, less returns ${formatMoney(returns)}` : ""}${letOff > 0 ? `, less balance written off ${formatMoney(letOff)}` : ""}`;
+
 // The whole revenue history, with GST, as on the bills. The dashboard shows only this week.
 export default async function RevenuePage({ searchParams }: { searchParams: Promise<{ by?: string; from?: string; to?: string }> }) {
   const { supabase, org, role } = await getCurrentOrg();
@@ -25,7 +27,7 @@ export default async function RevenuePage({ searchParams }: { searchParams: Prom
 
   const { data, error } = await supabase.rpc("get_revenue", { p_organization_id: org.id, p_by: by, p_from: from, p_to: to });
   const rows = toRevenueRows(data);
-  const sum = (k: "bills" | "sales" | "returns" | "revenue") => rows.reduce((s, r) => s + r[k], 0);
+  const sum = (k: "bills" | "sales" | "returns" | "letOff" | "revenue") => rows.reduce((s, r) => s + r[k], 0);
   const most = Math.max(...rows.map((r) => r.revenue), 1);
 
   const link = (p: Period) => {
@@ -46,7 +48,7 @@ export default async function RevenuePage({ searchParams }: { searchParams: Prom
       <div>
         <Link prefetch={false} href="/reports" className="text-xs text-brand">← Back to Reports</Link>
         <h1 className="text-xl font-bold text-foreground mt-1">Revenue</h1>
-        <p className="text-muted-foreground text-xs">With GST, as on your bills, less returns</p>
+        <p className="text-muted-foreground text-xs">With GST, as on your bills, less returns and discounts</p>
       </div>
 
       <div className="bg-card border border-border rounded-lg p-3 space-y-3">
@@ -71,7 +73,7 @@ export default async function RevenuePage({ searchParams }: { searchParams: Prom
           <div className="p-3 border-b border-border">
             <p className="text-[11px] text-muted-foreground">{lastDays ? "Revenue of the last 60 days" : from || to ? "Revenue of the chosen dates" : "Revenue since your first bill"}</p>
             <p className="text-xl font-bold text-foreground">{formatMoney(sum("revenue"))}</p>
-            <p className="text-[11px] text-muted-foreground">{sum("bills")} bills, {formatMoney(sum("sales"))}{sum("returns") > 0 ? `, less returns ${formatMoney(sum("returns"))}` : ""}</p>
+            <p className="text-[11px] text-muted-foreground">{sum("bills")} bills, {formatMoney(sum("sales"))}{less(sum("returns"), sum("letOff"))}</p>
           </div>
           {rows.length === 0 ? (
             <p className="p-4 text-muted-foreground text-xs">No bills in this time.</p>
@@ -85,7 +87,7 @@ export default async function RevenuePage({ searchParams }: { searchParams: Prom
                       <span className="text-sm font-semibold text-foreground whitespace-nowrap">{formatMoney(r.revenue)}</span>
                     </div>
                     <div className="mt-1.5 h-1.5 rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full bg-brand" style={{ width: `${Math.max((r.revenue / most) * 100, 0)}%` }} /></div>
-                    <p className="mt-1 text-[11px] text-muted-foreground">{r.bills} {r.bills === 1 ? "bill" : "bills"}{r.returns > 0 ? `, ${formatMoney(r.sales)} less returns ${formatMoney(r.returns)}` : ""}</p>
+                    <p className="mt-1 text-[11px] text-muted-foreground">{r.bills} {r.bills === 1 ? "bill" : "bills"}{r.returns > 0 || r.letOff > 0 ? `, ${formatMoney(r.sales)}${less(r.returns, r.letOff)}` : ""}</p>
                   </Link>
                 </li>
               ))}
@@ -93,7 +95,7 @@ export default async function RevenuePage({ searchParams }: { searchParams: Prom
           )}
         </div>
       )}
-      <p className="text-[11px] text-muted-foreground">A week runs from Monday to Sunday, a year from April to March. A return counts on the day it came back. Repairs are not included. GST is not your income: for profit, see <Link prefetch={false} href="/reports/profit-loss" className="text-brand">Profit &amp; Loss</Link>.</p>
+      <p className="text-[11px] text-muted-foreground">A week runs from Monday to Sunday, a year from April to March. Discounts are already taken off. A return counts on the day it came back, a balance written off as discount on the day you wrote it off. Repairs are not included. GST is not your income: for profit, see <Link prefetch={false} href="/reports/profit-loss" className="text-brand">Profit &amp; Loss</Link>.</p>
     </div>
   );
 }

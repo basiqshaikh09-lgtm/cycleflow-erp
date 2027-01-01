@@ -28,6 +28,6 @@ describe("revenue periods", () => {
     expect(toDay("2027-01-01")).toBe("2027-01-01");
     for (const bad of [undefined, "", "2027-02-31", "1/1/2027", "2027-13-01"]) expect(toDay(bad)).toBeNull();
     expect(toRevenueRows(null)).toEqual([]);
-    expect(toRevenueRows([{ start: "2027-01-01", bills: 1, sales: "118", returns: 0, revenue: "118" }, null])).toEqual([{ start: "2027-01-01", bills: 1, sales: 118, returns: 0, revenue: 118 }]);
+    expect(toRevenueRows([{ start: "2027-01-01", bills: 1, sales: "118", returns: 0, let_off: "18", revenue: "100", kept: 100 }, null])).toEqual([{ start: "2027-01-01", bills: 1, sales: 118, returns: 0, letOff: 18, revenue: 100, kept: 100 }]);
   });
 });

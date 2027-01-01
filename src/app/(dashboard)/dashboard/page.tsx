@@ -11,10 +11,11 @@ export default async function DashboardPage() {
   // employees go straight to their work page (login, the home address and the shop switcher all come here)
   if (!canAccess(role, "Dashboard")) redirect(homePath(role));
 
-  const monday = weekStart(todayIST());
+  const today = todayIST();
+  const monday = weekStart(today);
   const [statsResult, week, { data: recentInvoices }, { data: activeRepairs }] = await Promise.all([
     supabase.rpc("get_dashboard_stats", { p_organization_id: org.id }),
-    supabase.rpc("get_revenue", { p_organization_id: org.id, p_by: "week", p_from: monday }),
+    supabase.rpc("get_revenue", { p_organization_id: org.id, p_by: "day", p_from: monday }),
     supabase
       .from("sales_invoices")
       .select("id, invoice_number, total, created_at")
@@ -32,14 +33,15 @@ export default async function DashboardPage() {
   ]);
 
   const s: any = statsResult.data ?? {};
+  const days = toRevenueRows(week.data); // this week, day by day
   const lowStock: { name: string; stock: number; min_stock: number }[] = s.low_stock ?? [];
   const top = s.top_product as { name: string; qty: number } | null | undefined;
 
   const cards: { label: string; value: string | number; hint?: string; href?: string }[] = [
-    { label: "Today's Sales", value: formatMoney(s.todays_sales ?? 0) },
+    { label: "Today's Sales", value: formatMoney(week.error ? s.todays_sales ?? 0 : days.find((d) => d.start === today)?.kept ?? 0) },
     {
       label: "This Week's Revenue",
-      value: week.error ? "—" : formatMoney(toRevenueRows(week.data).reduce((x, r) => x + r.revenue, 0)),
+      value: week.error ? "—" : formatMoney(days.reduce((x, d) => x + d.revenue, 0)),
       hint: "Since Monday, with GST",
       href: "/reports/revenue",
     },
